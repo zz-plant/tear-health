@@ -107,6 +107,42 @@ describe("tear-health CLI", () => {
     }
   });
 
+  test("verify recomputes the seal and rejects tampering", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "tear-health-verify-"));
+    try {
+      const receiptPath = join(dir, "receipt.json");
+      const run = runCli([
+        "run",
+        "--guarded",
+        "--invariant",
+        "HC-01",
+        "--seed",
+        "7",
+        "--out",
+        receiptPath,
+        "--json",
+      ]);
+      expect(run.code).toBe(0);
+      const verified = runCli(["verify", "--receipt", receiptPath, "--json"]);
+      expect(verified.code).toBe(0);
+      const result = JSON.parse(verified.stdout);
+      expect(result).toMatchObject({
+        valid: true,
+        sealValid: true,
+        receiptIdValid: true,
+      });
+
+      const receipt = JSON.parse(readFileSync(receiptPath, "utf8"));
+      receipt.summary.passed = 99;
+      await Bun.write(receiptPath, JSON.stringify(receipt));
+      const tampered = runCli(["verify", "--receipt", receiptPath, "--json"]);
+      expect(tampered.code).toBe(1);
+      expect(JSON.parse(tampered.stdout).valid).toBe(false);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   test("tear and replay commands round-trip a token", () => {
     const tear = runCli(["tear", "--invariant", "HC-01", "--runs", "1", "--json"]);
     expect(tear.code).toBe(0);

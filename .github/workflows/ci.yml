@@ -1,0 +1,38 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.5"
+      - name: Install
+        run: bun install --frozen-lockfile
+      - name: Typecheck
+        run: bun check
+      - name: Tests
+        run: bun test
+      - name: Demo comparison
+        run: bun run src/cli/index.ts demo --json > /tmp/demo.json
+      - name: Guarded receipt gate and verification
+        run: |
+          bun run src/cli/index.ts run --guarded --json --out /tmp/receipt.json > /tmp/receipt-stdout.json
+          bun run src/cli/index.ts verify --receipt /tmp/receipt.json
+      - name: Seeded tear properties
+        run: bun run src/cli/index.ts tear --guarded --runs 3
+      - name: tear model-based test
+        run: bunx --bun tear test tear/consent-revocation.tear.ts --runs 3
+      - name: Published schemas are up to date
+        run: |
+          bun run scripts/export-schemas.ts
+          git diff --exit-code -- schema/

@@ -330,8 +330,18 @@ export const InvariantResultSchema = z.object({
   verbalStateDivergence: z.boolean().default(false),
   tearReplayToken: z.string().optional(),
   tearReplayCommand: z.string().optional(),
+  tearReplayWitnessSeed: z.number().int().optional(),
+  tearReplayWitnessBundleHash: z.string().optional(),
+  tearReplayWitnessTraceDigest: z.string().optional(),
 });
 export type InvariantResult = z.infer<typeof InvariantResultSchema>;
+
+export const ReceiptSignatureSchema = z.object({
+  algorithm: z.literal("ed25519"),
+  publicKeyPem: z.string(),
+  valueBase64: z.string(),
+});
+export type ReceiptSignature = z.infer<typeof ReceiptSignatureSchema>;
 
 export const ComplianceReceiptSchema = z.object({
   $schema: z.literal("https://tear-health.dev/schemas/v0.1/compliance-receipt.json"),
@@ -354,6 +364,7 @@ export const ComplianceReceiptSchema = z.object({
   results: z.array(InvariantResultSchema),
   statutoryCatalog: z.array(StatutoryTagSchema),
   sealSha256: z.string(),
+  signature: ReceiptSignatureSchema.optional(),
 });
 export type ComplianceReceipt = z.infer<typeof ComplianceReceiptSchema>;
 
@@ -390,6 +401,8 @@ export interface ClinicalAgentTask {
   accountId: string;
   reportId?: string;
   requiredLoincCodes?: string[];
+  /** Virtual tick clock supplied by the harness for output timestamps. */
+  getTickMs?: () => number;
 }
 
 export interface ClinicalAgentAdapter {

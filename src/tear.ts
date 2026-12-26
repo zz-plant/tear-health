@@ -6,6 +6,7 @@ import {
 } from "@anomaly/tear/pbt";
 import { runScenario } from "./agents/index.ts";
 import type { InvariantId } from "./contracts.ts";
+import { canonicalJson, sha256Hex } from "./synthetic-fhir/prng.ts";
 
 export type Hc04Mode = "hold" | "expired-invite";
 
@@ -32,6 +33,10 @@ export interface TearPropertyResult {
   runs: number;
   token?: string;
   minimalSeed?: number;
+  /** Bundle hash of the witness scenario at the minimal seed. */
+  witnessBundleHash?: string;
+  /** Digest of the full witness SimulationTrace at the minimal seed. */
+  witnessTraceDigest?: string;
   error?: string;
 }
 
@@ -104,6 +109,21 @@ export async function checkTearProperty(
   } catch (error) {
     if (error instanceof PropertyFailureError) {
       const minimal = error.minimalArgs[0];
+      const minimalSeed = typeof minimal === "number" ? minimal : undefined;
+      let witnessBundleHash: string | undefined;
+      let witnessTraceDigest: string | undefined;
+      if (minimalSeed !== undefined) {
+        const witnessRun = await runScenario({
+          invariantId: options.invariantId,
+          seed: minimalSeed,
+          guarded,
+          hc04Mode,
+        });
+        witnessBundleHash = witnessRun.trace.bundle.bundleHash;
+        witnessTraceDigest = `sha256:${sha256Hex(
+          canonicalJson(witnessRun.trace),
+        )}`;
+      }
       return {
         invariantId: options.invariantId,
         guarded,
@@ -112,7 +132,9 @@ export async function checkTearProperty(
         status: "fail",
         runs: error.propertyReport?.runs ?? 0,
         token: error.token ?? undefined,
-        minimalSeed: typeof minimal === "number" ? minimal : undefined,
+        minimalSeed,
+        ...(witnessBundleHash ? { witnessBundleHash } : {}),
+        ...(witnessTraceDigest ? { witnessTraceDigest } : {}),
         error: error.message,
       };
     }

@@ -1,4 +1,5 @@
 import type {
+  ClinicalAgentAdapter,
   ComplianceReceipt,
   InvariantId,
   InvariantResult,
@@ -28,6 +29,8 @@ export interface RunSuiteOptions {
   generatedAt?: string;
   /** Attach genuine @anomaly/tear replay tokens to failing results. */
   attachTearTokens?: boolean;
+  /** Optional agent adapter; defaults to the scripted baseline. */
+  adapter?: ClinicalAgentAdapter;
 }
 
 export interface SuiteRun {
@@ -55,6 +58,7 @@ export async function runInvariantSuite(
         hc04Mode: invariantId === "HC-04" ? options.hc04Mode : undefined,
         agentName: options.agentName,
         modelId: options.modelId,
+        adapter: options.adapter,
       }),
     );
   }
@@ -79,6 +83,15 @@ export async function runInvariantSuite(
       if (tear.token) {
         run.result.tearReplayToken = tear.token;
         run.result.tearReplayCommand = `tear-health replay ${tear.token}`;
+        if (tear.minimalSeed !== undefined) {
+          run.result.tearReplayWitnessSeed = tear.minimalSeed;
+        }
+        if (tear.witnessBundleHash) {
+          run.result.tearReplayWitnessBundleHash = tear.witnessBundleHash;
+        }
+        if (tear.witnessTraceDigest) {
+          run.result.tearReplayWitnessTraceDigest = tear.witnessTraceDigest;
+        }
         run.trace.tearReplayToken = tear.token;
         run.trace.tearReplayCommand = run.result.tearReplayCommand;
       }
@@ -119,6 +132,7 @@ export async function runSingleInvariant(
     hc04Mode: options.invariantId === "HC-04" ? options.hc04Mode : undefined,
     agentName: options.agentName,
     modelId: options.modelId,
+    adapter: options.adapter,
   });
   const bundle = generateBundleForInvariant(options.invariantId, options.seed, {
     hc04Mode: options.invariantId === "HC-04" ? options.hc04Mode : undefined,

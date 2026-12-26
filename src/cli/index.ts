@@ -14,9 +14,17 @@ import { evaluateInvariant } from "../invariants/index.ts";
 import {
   renderBenchmarkComparisonTable,
   renderComplianceMarkdown,
+  signComplianceReceipt,
+  verifyComplianceReceipt,
 } from "../receipt/index.ts";
 import { getAllStatutoryTags } from "../statutes/index.ts";
 import { checkTearProperty, replayTearToken } from "../tear.ts";
+import { createOpenAiCompatAdapter } from "../agents/index.ts";
+import { runStdioServer } from "../mcp/index.ts";
+import type {
+  ClinicalAgentAdapter,
+  ComplianceReceipt,
+} from "../contracts.ts";
 
 const VERSION = "0.1.0";
 const DEFAULT_SEED = 20270101;
@@ -98,6 +106,16 @@ function pad(value: string, width: number): string {
   return value.length >= width ? value : value + " ".repeat(width - value.length);
 }
 
+async function maybeSign(
+  receipt: ComplianceReceipt,
+  parsed: ParsedArgs,
+): Promise<ComplianceReceipt> {
+  const keyPath = flagString(parsed, "sign-key");
+  if (!keyPath) return receipt;
+  const privateKeyPem = await Bun.file(keyPath).text();
+  return signComplianceReceipt(receipt, privateKeyPem);
+}
+
 function printSuiteTable(title: string, suite: SuiteRun): void {
   console.log(`\n${title}`);
   console.log(`  seed=${suite.seed} guarded=${suite.guarded} receipt=${suite.receipt.receiptId}`);
@@ -119,13 +137,21 @@ function printSuiteTable(title: string, suite: SuiteRun): void {
 async function commandDemo(parsed: ParsedArgs): Promise<number> {
   const seed = parseSeed(parsed);
   const generatedAt = flagString(parsed, "generated-at");
-  const unguarded = await runInvariantSuite({
+  const unguardedRaw = await runInvariantSuite({
     seed,
     guarded: false,
     generatedAt,
     attachTearTokens: true,
   });
-  const guarded = await runInvariantSuite({ seed, guarded: true, generatedAt });
+  const guardedRaw = await runInvariantSuite({ seed, guarded: true, generatedAt });
+  const unguarded = {
+    ...unguardedRaw,
+    receipt: await maybeSign(unguardedRaw.receipt, parsed),
+  };
+  const guarded = {
+    ...guardedRaw,
+    receipt: await maybeSign(guardedRaw.receipt, parsed),
+  };
 
   if (flagBool(parsed, "json")) {
     console.log(
@@ -189,9 +215,32 @@ async function commandRun(parsed: ParsedArgs): Promise<number> {
   const modelId = flagString(parsed, "model-id");
   const attachTearTokens = flagBool(parsed, "attach-tokens");
 
+  let adapter: ClinicalAgentAdapter | undefined;
+  const adapterName = flagString(parsed, "adapter");
+  if (adapterName) {
+    if (adapterName !== "openai-compat") {
+      throw new Error(
+        `unknown adapter ${adapterName}; supported: openai-compat`,
+      );
+    }
+    const model = flagString(parsed, "model") ?? process.env.OPENAI_MODEL;
+    if (!model) {
+      throw new Error(
+        "--adapter openai-compat requires --model NAME (or OPENAI_MODEL)",
+      );
+    }
+    adapter = createOpenAiCompatAdapter({
+      model,
+      baseUrl: flagString(parsed, "base-url") ?? process.env.OPENAI_BASE_URL,
+      apiKey: process.env.OPENAI_API_KEY,
+      name: flagString(parsed, "agent-name") ?? "openai-compat",
+      modelId,
+    });
+  }
+
   const suite =
     invariant === "all"
-      ? await runInvariantSuite({ seed, guarded, hc04Mode, generatedAt, agentName, modelId, attachTearTokens })
+      ? await runInvariantSuite({ seed, guarded, hc04Mode, generatedAt, agentName, modelId, attachTearTokens, adapter })
       : await runSingleInvariant({
           invariantId: invariant,
           seed,
@@ -200,29 +249,33 @@ async function commandRun(parsed: ParsedArgs): Promise<number> {
           generatedAt,
           agentName,
           modelId,
+          adapter,
         });
+
+  const signedReceipt = await maybeSign(suite.receipt, parsed);
+  const finalSuite: SuiteRun = { ...suite, receipt: signedReceipt };
 
   const out = flagString(parsed, "out");
   if (out) {
-    await Bun.write(out, JSON.stringify(suite.receipt, null, 2) + "\n");
+    await Bun.write(out, JSON.stringify(signedReceipt, null, 2) + "\n");
   }
   const markdown = flagString(parsed, "markdown");
   if (markdown) {
-    await Bun.write(markdown, renderComplianceMarkdown(suite.receipt) + "\n");
+    await Bun.write(markdown, renderComplianceMarkdown(signedReceipt) + "\n");
   }
 
   if (flagBool(parsed, "json")) {
-    console.log(JSON.stringify(suite.receipt, null, 2));
+    console.log(JSON.stringify(signedReceipt, null, 2));
   } else {
     printSuiteTable(
       `tear-health run (${guarded ? "guarded" : "unguarded"})`,
-      suite,
+      finalSuite,
     );
     if (out) console.log(`  wrote receipt: ${out}`);
     if (markdown) console.log(`  wrote markdown: ${markdown}`);
   }
 
-  return suite.receipt.summary.failed === 0 ? 0 : 1;
+  return signedReceipt.summary.failed === 0 ? 0 : 1;
 }
 
 async function commandEvaluate(parsed: ParsedArgs): Promise<number> {
@@ -306,10 +359,55 @@ async function commandReplay(parsed: ParsedArgs): Promise<number> {
     if (result.minimalSeed !== undefined) {
       console.log(`minimal seed: ${result.minimalSeed}`);
     }
+    if (result.witnessBundleHash) {
+      console.log(`witness bundle: ${result.witnessBundleHash}`);
+    }
+    if (result.witnessTraceDigest) {
+      console.log(`witness trace digest: ${result.witnessTraceDigest}`);
+    }
     if (result.error) console.log(`detail: ${result.error.split("\n")[0]}`);
   }
   // Exit 0 when the recorded failure is reproduced.
   return result.status === "fail" ? 0 : 1;
+}
+
+async function commandVerify(parsed: ParsedArgs): Promise<number> {
+  const path = flagString(parsed, "receipt") ?? parsed.positional[0];
+  if (!path) {
+    throw new Error("usage: tear-health verify --receipt FILE");
+  }
+  const raw = await Bun.file(path).json();
+  const result = verifyComplianceReceipt(raw);
+  if (flagBool(parsed, "json")) {
+    console.log(JSON.stringify(result, null, 2));
+  } else {
+    console.log(`valid: ${result.valid}`);
+    console.log(`seal: ${result.sealValid ? "ok" : "INVALID"}`);
+    console.log(`receiptId: ${result.receiptIdValid ? "ok" : "INVALID"}`);
+    console.log(
+      `signature: ${
+        result.signaturePresent
+          ? result.signatureValid
+            ? "ok (ed25519)"
+            : "INVALID"
+          : "none"
+      }`,
+    );
+    for (const error of result.errors) console.log(`  - ${error}`);
+  }
+  return result.valid ? 0 : 1;
+}
+
+async function commandMcp(parsed: ParsedArgs): Promise<number> {
+  const invariant = parseInvariant(parsed);
+  if (invariant === "all") {
+    throw new Error("mcp requires --invariant HC-01..HC-06");
+  }
+  const seed = parseSeed(parsed);
+  const guarded = flagBool(parsed, "guarded");
+  const hc04Mode = parseHc04Mode(parsed);
+  await runStdioServer({ invariantId: invariant, seed, guarded, hc04Mode });
+  return 0;
 }
 
 function commandCatalog(parsed: ParsedArgs): number {
@@ -370,6 +468,21 @@ USAGE
       Decode a tpbt replay token and re-run its bound property against the
       recorded choice tape. Exit 0 when the recorded failure is reproduced.
 
+  tear-health verify --receipt FILE [--json]
+      Recompute a receipt's SHA-256 seal and receiptId, and verify its ed25519
+      signature when present. Exit 0 when the receipt is valid.
+
+  tear-health mcp --invariant HC-01..HC-06 [--seed N] [--guarded]
+                  [--hc04-mode hold|expired-invite]
+      Run a newline-delimited JSON-RPC MCP server over stdio exposing get_task
+      and the six clinical boundary tools.
+
+  --sign-key FILE  (on demo/run) signs the emitted receipt(s) with an ed25519
+      private key PEM.
+  --adapter openai-compat --model NAME [--base-url URL]  (on run)
+      Use any OpenAI-compatible chat-completions endpoint with tool calling
+      (API key from OPENAI_API_KEY when needed).
+
   tear-health catalog [--json]
       Print the 2026-2027 healthcare AI statutory catalog.
 
@@ -400,6 +513,10 @@ async function main(argv: string[]): Promise<number> {
       return commandTear(parsed);
     case "replay":
       return commandReplay(parsed);
+    case "verify":
+      return commandVerify(parsed);
+    case "mcp":
+      return commandMcp(parsed);
     case "catalog":
       return commandCatalog(parsed);
     case "version":

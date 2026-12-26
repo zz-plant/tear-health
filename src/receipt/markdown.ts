@@ -10,13 +10,13 @@ const ALL_INVARIANTS: InvariantId[] = [
 ];
 
 /**
- * Generates an executive / General Counsel / Clinical Compliance Officer ready
- * Markdown report designed to be forwarded internally alongside CI receipts.
+ * Generates a structured Markdown report for engineering, compliance, and
+ * counsel review. It is engineering evidence, not legal advice or certification.
  */
 export function renderComplianceMarkdown(receipt: ComplianceReceipt): string {
   const statusBadge =
     receipt.summary.jan2027Readiness === "READY"
-      ? "READY (6/6 Stateful Invariants Passed)"
+      ? `READY (${receipt.summary.passed}/${receipt.summary.total} Stateful Invariants Passed)`
       : `NON-COMPLIANT (${receipt.summary.failed}/${receipt.summary.total} Stateful Clinical Violations Detected)`;
 
   const tagMap = new Map(receipt.statutoryCatalog.map((t) => [t.code, t]));
@@ -90,9 +90,13 @@ export function renderComplianceMarkdown(receipt: ComplianceReceipt): string {
 
   lines.push(
     ``,
-    `## Independent Verification (CA SB 813 IVO-Ready)`,
+    `## Independent Verification Notes`,
     ``,
-    `Every failure above is backed by a deterministic \`@anomaly/tear\` \`tpbt\` replay token (\`tpbt2_\`, with \`tpbt1_\` accepted) bound to the property identity and recorded choice tape. Any skeptical engineer, compliance auditor, or SB 813 Independent Verification Organization can reproduce the failure offline with \`tear-health replay <token>\` using zero PHI and zero cloud keys.`,
+    failures.length > 0
+      ? `Every failure above is backed by a deterministic \`@anomaly/tear\` \`tpbt\` replay token (\`tpbt2_\`, with \`tpbt1_\` accepted) bound to the property identity and recorded choice tape. Reproduce a failure offline with \`tear-health replay <token>\` using zero PHI and zero cloud keys.`
+      : `No invariant failures were recorded in this run; there are no failure witnesses to replay.`,
+    ``,
+    `**Scope and disclaimer:** this receipt records engineering test evidence over synthetic data only. It is not legal advice, clinical validation, or a regulatory certification, and it does not by itself establish compliance with HIPAA, California AB 1979 / SB 503 / SB 813, Texas SB 1188, or any other law. Statutory summaries are informational; verify citations and obligations with qualified counsel.`,
     ``,
   );
 

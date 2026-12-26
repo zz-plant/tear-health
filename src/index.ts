@@ -12,3 +12,4 @@ export * from "./receipt/index.ts";
 export * from "./agents/index.ts";
 export * from "./suite.ts";
 export * from "./tear.ts";
+export * from "./mcp/index.ts";

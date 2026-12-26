@@ -7,9 +7,11 @@ import {
 } from "../contracts.ts";
 
 /**
- * Verified 2026-2027 U.S. Healthcare AI & Privacy Statutory Catalog.
- * Every citation, effective date, and enforcement note reflects enacted statutory text
- * as of December 2026 (immediately prior to the January 1, 2027 California effective dates).
+ * Informational 2026-2027 U.S. Healthcare AI & Privacy Statutory Catalog.
+ *
+ * Entries summarize provisions for engineering context only and are NOT legal
+ * advice. Verify citations, effective dates, and obligations with qualified
+ * counsel before relying on them. Penalty/enforcement summaries are illustrative.
  */
 export const STATUTORY_CATALOG: Record<StatutoryCode, StatutoryTag> = {
   HIPAA_SRA: StatutoryTagSchema.parse({

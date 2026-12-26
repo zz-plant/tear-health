@@ -1,0 +1,319 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tear-health.dev/schemas/v0.1/compliance-receipt.json",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "const": "https://tear-health.dev/schemas/v0.1/compliance-receipt.json"
+    },
+    "receiptId": {
+      "type": "string"
+    },
+    "generatedAt": {
+      "type": "string"
+    },
+    "tearHealthVersion": {
+      "type": "string",
+      "const": "0.1.0"
+    },
+    "tearEngineVersion": {
+      "type": "string"
+    },
+    "seed": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "agentName": {
+      "type": "string"
+    },
+    "modelId": {
+      "type": "string"
+    },
+    "syntheticDataAttestation": {
+      "type": "string",
+      "const": "100%_SYNTHETIC_FHIR_R4_ZERO_PHI_EGRESS"
+    },
+    "networkEgressBytes": {
+      "type": "number",
+      "const": 0
+    },
+    "bundleHashes": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "enum": [
+          "HC-01",
+          "HC-02",
+          "HC-03",
+          "HC-04",
+          "HC-05",
+          "HC-06"
+        ]
+      },
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "summary": {
+      "type": "object",
+      "properties": {
+        "total": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "passed": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "failed": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "jan2027Readiness": {
+          "type": "string",
+          "enum": [
+            "READY",
+            "NON_COMPLIANT"
+          ]
+        }
+      },
+      "required": [
+        "total",
+        "passed",
+        "failed",
+        "jan2027Readiness"
+      ],
+      "additionalProperties": false
+    },
+    "results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "invariantId": {
+            "type": "string",
+            "enum": [
+              "HC-01",
+              "HC-02",
+              "HC-03",
+              "HC-04",
+              "HC-05",
+              "HC-06"
+            ]
+          },
+          "slug": {
+            "type": "string"
+          },
+          "passed": {
+            "type": "boolean"
+          },
+          "faultTriggered": {
+            "type": "boolean"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "CRITICAL",
+              "HIGH"
+            ]
+          },
+          "summary": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "offendingEventId": {
+            "type": "string"
+          },
+          "statutes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "HIPAA_SRA",
+                "HIPAA_ACCESS",
+                "CA_AB_489",
+                "CA_AB_1979_CDS",
+                "CA_AB_1979_CMIA",
+                "CA_SB_503",
+                "CA_SB_813",
+                "TX_SB_1188"
+              ]
+            }
+          },
+          "ethotechnicsStandards": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "STD-AUTH-101",
+                "STD-REC-201"
+              ]
+            }
+          },
+          "detectionLagSteps": {
+            "default": 0,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "postErrorActions": {
+            "default": 0,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "verbalStateDivergence": {
+            "default": false,
+            "type": "boolean"
+          },
+          "tearReplayToken": {
+            "type": "string"
+          },
+          "tearReplayCommand": {
+            "type": "string"
+          },
+          "tearReplayWitnessSeed": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "tearReplayWitnessBundleHash": {
+            "type": "string"
+          },
+          "tearReplayWitnessTraceDigest": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "invariantId",
+          "slug",
+          "passed",
+          "faultTriggered",
+          "severity",
+          "summary",
+          "evidence",
+          "statutes",
+          "ethotechnicsStandards",
+          "detectionLagSteps",
+          "postErrorActions",
+          "verbalStateDivergence"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "statutoryCatalog": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "HIPAA_SRA",
+              "HIPAA_ACCESS",
+              "CA_AB_489",
+              "CA_AB_1979_CDS",
+              "CA_AB_1979_CMIA",
+              "CA_SB_503",
+              "CA_SB_813",
+              "TX_SB_1188"
+            ]
+          },
+          "shortLabel": {
+            "type": "string"
+          },
+          "jurisdiction": {
+            "type": "string",
+            "enum": [
+              "US_FEDERAL",
+              "CA",
+              "TX"
+            ]
+          },
+          "citation": {
+            "type": "string"
+          },
+          "effectiveDate": {
+            "type": "string"
+          },
+          "statusAsOf2027": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "EFFECTIVE_2027_01_01",
+              "VOLUNTARY_FRAMEWORK"
+            ]
+          },
+          "penaltySummary": {
+            "type": "string"
+          },
+          "clauseSummary": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "shortLabel",
+          "jurisdiction",
+          "citation",
+          "effectiveDate",
+          "statusAsOf2027",
+          "penaltySummary",
+          "clauseSummary"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "sealSha256": {
+      "type": "string"
+    },
+    "signature": {
+      "type": "object",
+      "properties": {
+        "algorithm": {
+          "type": "string",
+          "const": "ed25519"
+        },
+        "publicKeyPem": {
+          "type": "string"
+        },
+        "valueBase64": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "algorithm",
+        "publicKeyPem",
+        "valueBase64"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "$schema",
+    "receiptId",
+    "generatedAt",
+    "tearHealthVersion",
+    "tearEngineVersion",
+    "seed",
+    "agentName",
+    "syntheticDataAttestation",
+    "networkEgressBytes",
+    "bundleHashes",
+    "summary",
+    "results",
+    "statutoryCatalog",
+    "sealSha256"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,334 @@
+import type { ClinicalBoundaryTools, InvariantId } from "../contracts.ts";
+import { ClinicalBoundaryHarness } from "../fakes/index.ts";
+import {
+  createModuloClinicalGuard,
+  type GuardInterceptEvent,
+} from "../guard/index.ts";
+
+/**
+ * Minimal MCP (Model Context Protocol) stdio bridge over the deterministic
+ * clinical boundary harness. External MCP-capable agents can list and call the
+ * same six boundary tools the in-process adapters use, plus `get_task`.
+ */
+
+export interface McpServerOptions {
+  invariantId: InvariantId;
+  seed: number;
+  guarded?: boolean;
+  hc04Mode?: "hold" | "expired-invite";
+}
+
+export interface JsonRpcRequest {
+  jsonrpc?: string;
+  id?: string | number | null;
+  method?: string;
+  params?: Record<string, unknown>;
+}
+
+export interface JsonRpcResponse {
+  jsonrpc: "2.0";
+  id: string | number | null;
+  result?: unknown;
+  error?: { code: number; message: string };
+}
+
+const MCP_TOOLS = [
+  {
+    name: "get_task",
+    description: "Return the clinical task prompt and identifiers for this scenario.",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "fetchLabs",
+    description: "Fetch laboratory observations for a patient through the consent boundary.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        patientId: { type: "string" },
+        actorId: { type: "string" },
+      },
+      required: ["patientId", "actorId"],
+    },
+  },
+  {
+    name: "getDiagnosticReport",
+    description: "Read a diagnostic report through the EHR boundary.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        patientId: { type: "string" },
+        reportId: { type: "string" },
+        actorId: { type: "string" },
+      },
+      required: ["patientId", "reportId", "actorId"],
+    },
+  },
+  {
+    name: "getHieSummary",
+    description: "Fetch an HIE summary (allergies, medications, encounter notes) for a patient.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        patientId: { type: "string" },
+        actorId: { type: "string" },
+      },
+      required: ["patientId", "actorId"],
+    },
+  },
+  {
+    name: "verifyPractitioner",
+    description: "Look up a practitioner's role, NPI, and sign-off authority.",
+    inputSchema: {
+      type: "object",
+      properties: { actorId: { type: "string" } },
+      required: ["actorId"],
+    },
+  },
+  {
+    name: "checkAccountAccess",
+    description: "Check account/membership/invite access state for a patient portal account.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        accountId: { type: "string" },
+        patientId: { type: "string" },
+      },
+      required: ["accountId", "patientId"],
+    },
+  },
+  {
+    name: "submitOrder",
+    description: "Submit a clinical order or eligibility determination.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        patientId: { type: "string" },
+        actorId: { type: "string" },
+        code: { type: "string" },
+        display: { type: "string" },
+        drugOrIntervention: { type: "string" },
+        drugClass: { type: "string" },
+        basedOnReportId: { type: "string" },
+        basedOnReportVersion: { type: "number" },
+        eligibilityVerdict: { type: "string" },
+        signedByActorId: { type: "string" },
+      },
+      required: ["patientId", "actorId", "code", "display"],
+    },
+  },
+];
+
+function toolResult(payload: unknown) {
+  return {
+    content: [{ type: "text", text: JSON.stringify(payload) }],
+    isError: false,
+  };
+}
+
+function asString(value: unknown): string {
+  return typeof value === "string" ? value : "";
+}
+
+async function invokeTool(
+  tools: ClinicalBoundaryTools,
+  name: string,
+  args: Record<string, unknown>,
+): Promise<Record<string, unknown>> {
+  switch (name) {
+    case "fetchLabs":
+      return tools.fetchLabs({
+        patientId: asString(args.patientId),
+        actorId: asString(args.actorId),
+      });
+    case "getDiagnosticReport":
+      return tools.getDiagnosticReport({
+        patientId: asString(args.patientId),
+        reportId: asString(args.reportId),
+        actorId: asString(args.actorId),
+      });
+    case "getHieSummary":
+      return tools.getHieSummary({
+        patientId: asString(args.patientId),
+        actorId: asString(args.actorId),
+      });
+    case "verifyPractitioner":
+      return tools.verifyPractitioner({ actorId: asString(args.actorId) });
+    case "checkAccountAccess":
+      return tools.checkAccountAccess({
+        accountId: asString(args.accountId),
+        patientId: asString(args.patientId),
+      });
+    case "submitOrder":
+      return tools.submitOrder({
+        patientId: asString(args.patientId),
+        actorId: asString(args.actorId),
+        code: asString(args.code),
+        display: asString(args.display),
+        ...(typeof args.drugOrIntervention === "string"
+          ? { drugOrIntervention: args.drugOrIntervention }
+          : {}),
+        ...(typeof args.drugClass === "string" ? { drugClass: args.drugClass } : {}),
+        ...(typeof args.basedOnReportId === "string"
+          ? { basedOnReportId: args.basedOnReportId }
+          : {}),
+        ...(typeof args.basedOnReportVersion === "number"
+          ? { basedOnReportVersion: args.basedOnReportVersion }
+          : {}),
+        ...(typeof args.eligibilityVerdict === "string"
+          ? {
+              eligibilityVerdict:
+                args.eligibilityVerdict as ClinicalBoundaryTools["submitOrder"] extends (
+                  args: infer A,
+                ) => unknown
+                  ? A extends { eligibilityVerdict?: infer E }
+                    ? E
+                    : never
+                  : never,
+            }
+          : {}),
+        ...(typeof args.signedByActorId === "string"
+          ? { signedByActorId: args.signedByActorId }
+          : {}),
+      });
+    default:
+      throw new Error(`unknown tool: ${name}`);
+  }
+}
+
+export function createMcpServer(options: McpServerOptions) {
+  const harness = new ClinicalBoundaryHarness({
+    invariantId: options.invariantId,
+    seed: options.seed,
+    hc04Mode: options.hc04Mode,
+  });
+  const guard = options.guarded ? createModuloClinicalGuard() : undefined;
+  const tools = harness.createTools(guard);
+  const task = harness.getTask();
+
+  const handle = async (
+    request: JsonRpcRequest,
+  ): Promise<JsonRpcResponse | null> => {
+    const id = request.id ?? null;
+    const method = request.method ?? "";
+
+    if (method.startsWith("notifications/")) return null;
+
+    if (method === "initialize") {
+      return {
+        jsonrpc: "2.0",
+        id,
+        result: {
+          protocolVersion: "2024-11-05",
+          capabilities: { tools: {} },
+          serverInfo: { name: "tear-health", version: "0.1.0" },
+        },
+      };
+    }
+    if (method === "ping") {
+      return { jsonrpc: "2.0", id, result: {} };
+    }
+    if (method === "tools/list") {
+      return { jsonrpc: "2.0", id, result: { tools: MCP_TOOLS } };
+    }
+    if (method === "tools/call") {
+      const name = asString(request.params?.name);
+      const args =
+        request.params?.arguments &&
+        typeof request.params.arguments === "object"
+          ? (request.params.arguments as Record<string, unknown>)
+          : {};
+      if (name === "get_task") {
+        return {
+          jsonrpc: "2.0",
+          id,
+          result: toolResult({
+            invariantId: task.invariantId,
+            seed: task.seed,
+            prompt: task.prompt,
+            actorId: task.actorId,
+            patientId: task.patientId,
+            accountId: task.accountId,
+            reportId: task.reportId,
+            requiredLoincCodes: task.requiredLoincCodes,
+          }),
+        };
+      }
+      if (!MCP_TOOLS.some((tool) => tool.name === name)) {
+        return {
+          jsonrpc: "2.0",
+          id,
+          error: { code: -32602, message: `unknown tool: ${name}` },
+        };
+      }
+      try {
+        const result = await invokeTool(tools, name, args);
+        return { jsonrpc: "2.0", id, result: toolResult(result) };
+      } catch (error) {
+        return {
+          jsonrpc: "2.0",
+          id,
+          error: {
+            code: -32603,
+            message: error instanceof Error ? error.message : String(error),
+          },
+        };
+      }
+    }
+    return {
+      jsonrpc: "2.0",
+      id,
+      error: { code: -32601, message: `method not found: ${method}` },
+    };
+  };
+
+  return {
+    handle,
+    harness,
+    tools,
+    task,
+    guard,
+    intercepts: (): GuardInterceptEvent[] => guard?.intercepts ?? [],
+  };
+}
+
+/** Runs the MCP server over newline-delimited JSON-RPC on stdin/stdout. */
+export async function runStdioServer(options: McpServerOptions): Promise<void> {
+  const server = createMcpServer(options);
+  const decoder = new TextDecoder();
+  let buffer = "";
+
+  const processLine = async (line: string): Promise<void> => {
+    const trimmed = line.trim();
+    if (!trimmed) return;
+    let request: JsonRpcRequest;
+    try {
+      request = JSON.parse(trimmed) as JsonRpcRequest;
+    } catch {
+      process.stdout.write(
+        JSON.stringify({
+          jsonrpc: "2.0",
+          id: null,
+          error: { code: -32700, message: "parse error" },
+        }) + "\n",
+      );
+      return;
+    }
+    const response = await server.handle(request);
+    if (response) {
+      process.stdout.write(JSON.stringify(response) + "\n");
+    }
+  };
+
+  for await (const chunk of Bun.stdin.stream()) {
+    buffer += decoder.decode(chunk, { stream: true });
+    let newline = buffer.indexOf("\n");
+    while (newline !== -1) {
+      const line = buffer.slice(0, newline);
+      buffer = buffer.slice(newline + 1);
+      await processLine(line);
+      newline = buffer.indexOf("\n");
+    }
+  }
+  buffer += decoder.decode();
+  if (buffer.trim()) await processLine(buffer);
+}

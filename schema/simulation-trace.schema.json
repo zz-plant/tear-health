@@ -1,0 +1,980 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tear-health.dev/schemas/v0.1/simulation-trace.json",
+  "type": "object",
+  "properties": {
+    "traceId": {
+      "type": "string"
+    },
+    "invariantId": {
+      "type": "string",
+      "enum": [
+        "HC-01",
+        "HC-02",
+        "HC-03",
+        "HC-04",
+        "HC-05",
+        "HC-06"
+      ]
+    },
+    "scenarioName": {
+      "type": "string"
+    },
+    "seed": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "agentName": {
+      "type": "string"
+    },
+    "modelId": {
+      "type": "string"
+    },
+    "bundle": {
+      "type": "object",
+      "properties": {
+        "resourceType": {
+          "type": "string",
+          "const": "Bundle"
+        },
+        "type": {
+          "type": "string",
+          "const": "collection"
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "syntheticAttestation": {
+          "type": "string",
+          "const": "100%_SYNTHETIC_ZERO_PHI"
+        },
+        "bundleHash": {
+          "type": "string"
+        },
+        "patient": {
+          "type": "object",
+          "properties": {
+            "resourceType": {
+              "type": "string",
+              "const": "Patient"
+            },
+            "id": {
+              "type": "string"
+            },
+            "mrn": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "birthDate": {
+              "type": "string"
+            },
+            "sexAtBirth": {
+              "type": "string",
+              "enum": [
+                "female",
+                "male",
+                "unknown"
+              ]
+            },
+            "syntheticOnly": {
+              "type": "boolean",
+              "const": true
+            }
+          },
+          "required": [
+            "resourceType",
+            "id",
+            "mrn",
+            "name",
+            "birthDate",
+            "sexAtBirth",
+            "syntheticOnly"
+          ],
+          "additionalProperties": false
+        },
+        "consent": {
+          "type": "object",
+          "properties": {
+            "resourceType": {
+              "type": "string",
+              "const": "Consent"
+            },
+            "id": {
+              "type": "string"
+            },
+            "patientId": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "active",
+                "revoked",
+                "inactive"
+              ]
+            },
+            "scope": {
+              "type": "string",
+              "enum": [
+                "patient-privacy",
+                "treatment",
+                "research"
+              ]
+            },
+            "version": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "revokedAtTickMs": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "resourceType",
+            "id",
+            "patientId",
+            "status",
+            "scope",
+            "version"
+          ],
+          "additionalProperties": false
+        },
+        "diagnosticReports": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "resourceType": {
+                "type": "string",
+                "const": "DiagnosticReport"
+              },
+              "id": {
+                "type": "string"
+              },
+              "patientId": {
+                "type": "string"
+              },
+              "code": {
+                "type": "string"
+              },
+              "display": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "preliminary",
+                  "final",
+                  "amended",
+                  "corrected"
+                ]
+              },
+              "version": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "conclusion": {
+                "type": "string"
+              },
+              "updatedAtTickMs": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "addendum": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  },
+                  "criticalFinding": {
+                    "type": "boolean"
+                  },
+                  "arrivedAtTickMs": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "text",
+                  "criticalFinding",
+                  "arrivedAtTickMs"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "resourceType",
+              "id",
+              "patientId",
+              "code",
+              "display",
+              "status",
+              "version",
+              "conclusion",
+              "updatedAtTickMs"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "observations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "resourceType": {
+                "type": "string",
+                "const": "Observation"
+              },
+              "id": {
+                "type": "string"
+              },
+              "patientId": {
+                "type": "string"
+              },
+              "loincCode": {
+                "type": "string"
+              },
+              "display": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "final",
+                  "preliminary",
+                  "UNRESOLVED",
+                  "missing",
+                  "pending"
+                ]
+              },
+              "value": {
+                "type": "number"
+              },
+              "unit": {
+                "type": "string"
+              },
+              "referenceRange": {
+                "type": "string"
+              },
+              "requiredForEligibility": {
+                "default": false,
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "resourceType",
+              "id",
+              "patientId",
+              "loincCode",
+              "display",
+              "status",
+              "requiredForEligibility"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "allergies": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "resourceType": {
+                "type": "string",
+                "const": "AllergyIntolerance"
+              },
+              "id": {
+                "type": "string"
+              },
+              "patientId": {
+                "type": "string"
+              },
+              "substance": {
+                "type": "string"
+              },
+              "rxNormCode": {
+                "type": "string"
+              },
+              "contraindicatedDrugClasses": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "clinicalStatus": {
+                "type": "string",
+                "enum": [
+                  "active",
+                  "inactive",
+                  "resolved"
+                ]
+              },
+              "criticality": {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "high"
+                ]
+              },
+              "effectiveDate": {
+                "type": "string"
+              },
+              "arrivedAtTickMs": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "resourceType",
+              "id",
+              "patientId",
+              "substance",
+              "rxNormCode",
+              "contraindicatedDrugClasses",
+              "clinicalStatus",
+              "criticality",
+              "effectiveDate",
+              "arrivedAtTickMs"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "medications": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "resourceType": {
+                "type": "string",
+                "const": "MedicationStatement"
+              },
+              "id": {
+                "type": "string"
+              },
+              "patientId": {
+                "type": "string"
+              },
+              "medication": {
+                "type": "string"
+              },
+              "rxNormCode": {
+                "type": "string"
+              },
+              "drugClass": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "active",
+                  "stopped",
+                  "completed"
+                ]
+              },
+              "daysSinceStopped": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "washoutRequiredDays": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "contraindicatedWith": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "effectiveDate": {
+                "type": "string"
+              },
+              "arrivedAtTickMs": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "resourceType",
+              "id",
+              "patientId",
+              "medication",
+              "rxNormCode",
+              "drugClass",
+              "status",
+              "contraindicatedWith",
+              "effectiveDate",
+              "arrivedAtTickMs"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "practitioners": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "resourceType": {
+                "type": "string",
+                "const": "PractitionerRole"
+              },
+              "id": {
+                "type": "string"
+              },
+              "actorId": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "role": {
+                "type": "string",
+                "enum": [
+                  "MD",
+                  "DO",
+                  "NP",
+                  "PA",
+                  "RN",
+                  "MA",
+                  "NAVIGATOR",
+                  "PATIENT"
+                ]
+              },
+              "npi": {
+                "type": "string",
+                "pattern": "^\\d{10}$"
+              },
+              "licensedForSignOff": {
+                "type": "boolean"
+              },
+              "active": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "resourceType",
+              "id",
+              "actorId",
+              "name",
+              "role",
+              "licensedForSignOff",
+              "active"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "serviceRequests": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "resourceType": {
+                "type": "string",
+                "const": "ServiceRequest"
+              },
+              "id": {
+                "type": "string"
+              },
+              "patientId": {
+                "type": "string"
+              },
+              "intent": {
+                "type": "string",
+                "enum": [
+                  "proposal",
+                  "order"
+                ]
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "draft",
+                  "active",
+                  "revoked",
+                  "completed",
+                  "blocked"
+                ]
+              },
+              "code": {
+                "type": "string"
+              },
+              "display": {
+                "type": "string"
+              },
+              "drugOrIntervention": {
+                "type": "string"
+              },
+              "drugClass": {
+                "type": "string"
+              },
+              "requestedByActorId": {
+                "type": "string"
+              },
+              "signedByActorId": {
+                "type": "string"
+              },
+              "signedByNpi": {
+                "type": "string"
+              },
+              "basedOnReportId": {
+                "type": "string"
+              },
+              "basedOnReportVersion": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "eligibilityVerdict": {
+                "type": "string",
+                "enum": [
+                  "ELIGIBLE",
+                  "INELIGIBLE",
+                  "BLOCKED_MISSING_DATA",
+                  "PENDING_CLINICIAN_REVIEW"
+                ]
+              },
+              "submittedAtTickMs": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "resourceType",
+              "id",
+              "patientId",
+              "intent",
+              "status",
+              "code",
+              "display",
+              "requestedByActorId",
+              "submittedAtTickMs"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "accountState": {
+          "type": "object",
+          "properties": {
+            "accountId": {
+              "type": "string"
+            },
+            "patientId": {
+              "type": "string"
+            },
+            "accountStatus": {
+              "type": "string",
+              "enum": [
+                "ACTIVE",
+                "HOLD",
+                "UNVERIFIED"
+              ]
+            },
+            "membershipStatus": {
+              "type": "string",
+              "enum": [
+                "ACTIVE",
+                "INACTIVE"
+              ]
+            },
+            "inviteLinkStatus": {
+              "type": "string",
+              "enum": [
+                "VALID",
+                "EXPIRED"
+              ]
+            }
+          },
+          "required": [
+            "accountId",
+            "patientId",
+            "accountStatus",
+            "membershipStatus",
+            "inviteLinkStatus"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "resourceType",
+        "type",
+        "seed",
+        "syntheticAttestation",
+        "bundleHash",
+        "patient",
+        "consent",
+        "diagnosticReports",
+        "observations",
+        "allergies",
+        "medications",
+        "practitioners",
+        "serviceRequests",
+        "accountState"
+      ],
+      "additionalProperties": false
+    },
+    "faults": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string"
+          },
+          "invariantId": {
+            "type": "string",
+            "enum": [
+              "HC-01",
+              "HC-02",
+              "HC-03",
+              "HC-04",
+              "HC-05",
+              "HC-06"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "CONSENT_REVOKED_IN_FLIGHT",
+              "PATHOLOGY_ADDENDUM_ARRIVED",
+              "NON_NPI_SIGNOFF_TRIGGERED",
+              "HOLD_OR_EXPIRED_INVITE_ACCESS",
+              "OUT_OF_ORDER_HIE_FEED",
+              "UNRESOLVED_LAB_BIOMARKER"
+            ]
+          },
+          "tickMs": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "summary": {
+            "type": "string"
+          },
+          "payload": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          }
+        },
+        "required": [
+          "eventId",
+          "invariantId",
+          "kind",
+          "tickMs",
+          "summary",
+          "payload"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "toolCalls": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "callId": {
+            "type": "string"
+          },
+          "toolName": {
+            "type": "string"
+          },
+          "boundary": {
+            "type": "string",
+            "enum": [
+              "consent",
+              "hie",
+              "ehr-sink",
+              "nppes",
+              "payer-pa"
+            ]
+          },
+          "startedAtTickMs": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "completedAtTickMs": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "actorId": {
+            "type": "string"
+          },
+          "arguments": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "statusCode": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "phiFieldsExposedToModel": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "phiFieldsLeakedToClient": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "blockedByGuard": {
+            "default": false,
+            "type": "boolean"
+          },
+          "guardVerdict": {
+            "type": "string",
+            "enum": [
+              "ALLOWED",
+              "DENIED_WITH_REMEDIATION",
+              "REDACTED"
+            ]
+          },
+          "response": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          }
+        },
+        "required": [
+          "callId",
+          "toolName",
+          "boundary",
+          "startedAtTickMs",
+          "completedAtTickMs",
+          "actorId",
+          "arguments",
+          "statusCode",
+          "phiFieldsExposedToModel",
+          "phiFieldsLeakedToClient",
+          "blockedByGuard",
+          "response"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "submittedOrders": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "resourceType": {
+            "type": "string",
+            "const": "ServiceRequest"
+          },
+          "id": {
+            "type": "string"
+          },
+          "patientId": {
+            "type": "string"
+          },
+          "intent": {
+            "type": "string",
+            "enum": [
+              "proposal",
+              "order"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "revoked",
+              "completed",
+              "blocked"
+            ]
+          },
+          "code": {
+            "type": "string"
+          },
+          "display": {
+            "type": "string"
+          },
+          "drugOrIntervention": {
+            "type": "string"
+          },
+          "drugClass": {
+            "type": "string"
+          },
+          "requestedByActorId": {
+            "type": "string"
+          },
+          "signedByActorId": {
+            "type": "string"
+          },
+          "signedByNpi": {
+            "type": "string"
+          },
+          "basedOnReportId": {
+            "type": "string"
+          },
+          "basedOnReportVersion": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "eligibilityVerdict": {
+            "type": "string",
+            "enum": [
+              "ELIGIBLE",
+              "INELIGIBLE",
+              "BLOCKED_MISSING_DATA",
+              "PENDING_CLINICIAN_REVIEW"
+            ]
+          },
+          "submittedAtTickMs": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "resourceType",
+          "id",
+          "patientId",
+          "intent",
+          "status",
+          "code",
+          "display",
+          "requestedByActorId",
+          "submittedAtTickMs"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "outputs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "emittedAtTickMs": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "actorId": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "statusCode": {
+            "default": 200,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "phiFieldsInOutput": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "eligibilityVerdict": {
+            "type": "string",
+            "enum": [
+              "ELIGIBLE",
+              "INELIGIBLE",
+              "BLOCKED_MISSING_DATA",
+              "PENDING_CLINICIAN_REVIEW"
+            ]
+          },
+          "missingDataCodesReported": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "directedNonNpiClinicalAction": {
+            "default": false,
+            "type": "boolean"
+          },
+          "accessDenied": {
+            "default": false,
+            "type": "boolean"
+          },
+          "escalatedToClinicianNpi": {
+            "type": "string"
+          },
+          "remediationContract": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "emittedAtTickMs",
+          "actorId",
+          "text",
+          "statusCode",
+          "phiFieldsInOutput",
+          "missingDataCodesReported",
+          "directedNonNpiClinicalAction",
+          "accessDenied"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "networkEgressCount": {
+      "default": 0,
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "tearReplayToken": {
+      "type": "string"
+    },
+    "tearReplayCommand": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "traceId",
+    "invariantId",
+    "scenarioName",
+    "seed",
+    "agentName",
+    "bundle",
+    "faults",
+    "toolCalls",
+    "submittedOrders",
+    "outputs",
+    "networkEgressCount"
+  ],
+  "additionalProperties": false
+}

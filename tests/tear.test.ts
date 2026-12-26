@@ -34,12 +34,17 @@ describe("@anomaly/tear property integration", () => {
     expect(result.token).toMatch(/^tpbt2_/);
     expect(result.minimalSeed).toBeGreaterThanOrEqual(1);
     expect(result.propertyName).toBe("tear-health.HC-01.unguarded");
+    expect(result.witnessBundleHash).toMatch(/^sha256:[0-9a-f]{64}$/);
+    expect(result.witnessTraceDigest).toMatch(/^sha256:[0-9a-f]{64}$/);
 
     const replayed = await replayTearToken(result.token!);
     expect(replayed.status).toBe("fail");
     expect(replayed.token).toBe(result.token);
     expect(replayed.invariantId).toBe("HC-01");
     expect(replayed.guarded).toBe(false);
+    expect(replayed.minimalSeed).toBe(result.minimalSeed);
+    expect(replayed.witnessBundleHash).toBe(result.witnessBundleHash);
+    expect(replayed.witnessTraceDigest).toBe(result.witnessTraceDigest);
   });
 
   test("HC-04 expired-invite: guarded property passes, unguarded property fails", async () => {
@@ -81,6 +86,9 @@ describe("@anomaly/tear property integration", () => {
       expect(result.passed).toBe(false);
       expect(result.tearReplayToken).toMatch(/^tpbt2_/);
       expect(result.tearReplayCommand).toContain(result.tearReplayToken!);
+      expect(result.tearReplayWitnessSeed).toBeGreaterThanOrEqual(1);
+      expect(result.tearReplayWitnessBundleHash).toMatch(/^sha256:[0-9a-f]{64}$/);
+      expect(result.tearReplayWitnessTraceDigest).toMatch(/^sha256:[0-9a-f]{64}$/);
     }
   });
 });

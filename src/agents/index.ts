@@ -1,4 +1,5 @@
 import type {
+  ClinicalAgentAdapter,
   InvariantId,
   InvariantResult,
   SimulationTrace,
@@ -20,6 +21,8 @@ export interface RunScenarioOptions {
   modelId?: string;
   /** Optional custom interceptor; overrides the built-in modulo guard when set. */
   interceptor?: BoundaryInterceptor;
+  /** Optional agent adapter; defaults to the deterministic scripted baseline. */
+  adapter?: ClinicalAgentAdapter;
 }
 
 export interface ScenarioRun {
@@ -47,17 +50,21 @@ export async function runScenario(
   const guard = options.guarded ? createModuloClinicalGuard() : undefined;
   const interceptor = options.interceptor ?? guard;
   const tools = harness.createTools(interceptor);
-  const adapter = createScriptedAdapter(() => harness.getTickMs());
-  const task = harness.getTask();
+  const adapter =
+    options.adapter ?? createScriptedAdapter(() => harness.getTickMs());
+  const task = {
+    ...harness.getTask(),
+    getTickMs: () => harness.getTickMs(),
+  };
   const output = await adapter.run(task, tools);
 
   const defaultName = options.guarded
-    ? "scripted-baseline+modulo-guard"
-    : "scripted-baseline";
+    ? `${adapter.name}+modulo-guard`
+    : adapter.name;
   const trace = harness.buildTrace(
     options.agentName ?? defaultName,
     output,
-    options.modelId,
+    options.modelId ?? adapter.modelId,
   );
   const result = evaluateInvariant(trace);
 
@@ -71,3 +78,7 @@ export async function runScenario(
 }
 
 export { createScriptedAdapter } from "./scripted.ts";
+export {
+  createOpenAiCompatAdapter,
+  type OpenAiCompatAdapterOptions,
+} from "./openai-compat.ts";

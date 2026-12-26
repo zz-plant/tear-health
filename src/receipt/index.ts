@@ -1,6 +1,13 @@
 export {
   buildComplianceReceipt,
+  DEFAULT_RECEIPT_TIMESTAMP,
+  generateReceiptKeyPair,
+  resolveTearEngineVersion,
+  signComplianceReceipt,
+  verifyComplianceReceipt,
   type BuildComplianceReceiptInput,
+  type ReceiptKeyPair,
+  type ReceiptVerification,
 } from "./emitter.ts";
 export {
   renderBenchmarkComparisonTable,
