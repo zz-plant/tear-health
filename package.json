@@ -1,0 +1,43 @@
+{
+  "name": "tear-health",
+  "version": "0.1.0",
+  "description": "Deterministic clinical AI chaos & compliance verification suite built on @anomaly/tear. Catches stateful failures across HIPAA, CA AB 1979, CA SB 503, CA AB 489, and TX SB 1188 with reproducible tpbt replay tokens.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "tear-health": "./src/cli/index.ts"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./contracts": "./src/contracts.ts"
+  },
+  "scripts": {
+    "check": "bun check",
+    "typecheck": "bun check",
+    "test": "bun test",
+    "demo": "bun run src/cli/index.ts demo",
+    "tear": "bun run src/cli/index.ts tear",
+    "replay": "bun run src/cli/index.ts replay"
+  },
+  "keywords": [
+    "healthcare-ai",
+    "clinical-ai",
+    "fhir",
+    "deterministic-simulation",
+    "tear",
+    "hipaa",
+    "ab-1979",
+    "sb-503",
+    "tx-sb-1188",
+    "compliance",
+    "agent-eval"
+  ],
+  "dependencies": {
+    "@anomaly/tear": "^0.4.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.5.0",
+    "typescript": "^7.1.2"
+  }
+}

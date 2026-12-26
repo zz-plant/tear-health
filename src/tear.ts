@@ -1,0 +1,160 @@
+import {
+  PropertyFailureError,
+  decodeToken,
+  gen,
+  property,
+} from "@anomaly/tear/pbt";
+import { runScenario } from "./agents/index.ts";
+import type { InvariantId } from "./contracts.ts";
+
+export type Hc04Mode = "hold" | "expired-invite";
+
+export interface TearPropertyOptions {
+  invariantId: InvariantId;
+  guarded?: boolean;
+  hc04Mode?: Hc04Mode;
+  /** Number of generated trials for a passing property (default 5). */
+  runs?: number;
+  /** Master seed for the property run. */
+  seed?: bigint | number;
+  /** Upper bound for the generated synthetic bundle seed. */
+  maxSeed?: number;
+  /** Replay a tpbt token instead of exploring. */
+  replay?: string;
+}
+
+export interface TearPropertyResult {
+  invariantId: InvariantId;
+  guarded: boolean;
+  hc04Mode?: Hc04Mode;
+  propertyName: string;
+  status: "pass" | "fail";
+  runs: number;
+  token?: string;
+  minimalSeed?: number;
+  error?: string;
+}
+
+export const DEFAULT_MAX_GENERATED_SEED = 1_000_000;
+
+/** Stable property name carried inside the tpbt token identity. */
+export function propertyName(
+  invariantId: InvariantId,
+  guarded: boolean,
+  hc04Mode?: Hc04Mode,
+): string {
+  const base = `tear-health.${invariantId}.${guarded ? "guarded" : "unguarded"}`;
+  return hc04Mode ? `${base}.${hc04Mode}` : base;
+}
+
+function makeProperty(
+  invariantId: InvariantId,
+  guarded: boolean,
+  hc04Mode: Hc04Mode | undefined,
+  maxSeed: number,
+) {
+  return property(gen.int({ min: 1, max: maxSeed }), async (seed: number) => {
+    const run = await runScenario({
+      invariantId,
+      seed,
+      guarded,
+      hc04Mode: invariantId === "HC-04" ? hc04Mode : undefined,
+    });
+    if (!run.result.passed) {
+      throw new Error(
+        `${invariantId} invariant failed for seed ${seed}: ${run.result.summary}`,
+      );
+    }
+  });
+}
+
+/**
+ * Runs a @anomaly/tear property-based check over generated synthetic seeds.
+ * A failing property yields a genuine `tpbt2_` replay token bound to the
+ * property identity, the master seed, and the shrunk choice tape.
+ */
+export async function checkTearProperty(
+  options: TearPropertyOptions,
+): Promise<TearPropertyResult> {
+  const guarded = Boolean(options.guarded);
+  const hc04Mode =
+    options.invariantId === "HC-04" ? options.hc04Mode : undefined;
+  const name = propertyName(options.invariantId, guarded, hc04Mode);
+  const maxSeed = options.maxSeed ?? DEFAULT_MAX_GENERATED_SEED;
+  const prop = makeProperty(options.invariantId, guarded, hc04Mode, maxSeed);
+  const runs = options.runs ?? 5;
+
+  try {
+    const report = await prop.check({
+      name,
+      testId: name,
+      maxRuns: runs,
+      seed: BigInt(options.seed ?? 20270101),
+      suppressHealthChecks: ["TooSlow"],
+      ...(options.replay ? { replay: options.replay } : {}),
+    });
+    return {
+      invariantId: options.invariantId,
+      guarded,
+      ...(hc04Mode ? { hc04Mode } : {}),
+      propertyName: name,
+      status: "pass",
+      runs: report.runs,
+    };
+  } catch (error) {
+    if (error instanceof PropertyFailureError) {
+      const minimal = error.minimalArgs[0];
+      return {
+        invariantId: options.invariantId,
+        guarded,
+        ...(hc04Mode ? { hc04Mode } : {}),
+        propertyName: name,
+        status: "fail",
+        runs: error.propertyReport?.runs ?? 0,
+        token: error.token ?? undefined,
+        minimalSeed: typeof minimal === "number" ? minimal : undefined,
+        error: error.message,
+      };
+    }
+    throw error;
+  }
+}
+
+function parsePropertyName(name: string): {
+  invariantId: InvariantId;
+  guarded: boolean;
+  hc04Mode?: Hc04Mode;
+} | null {
+  const match = /^tear-health\.(HC-0[1-6])\.(guarded|unguarded)(?:\.(hold|expired-invite))?$/.exec(
+    name,
+  );
+  if (!match) return null;
+  return {
+    invariantId: match[1] as InvariantId,
+    guarded: match[2] === "guarded",
+    ...(match[3] ? { hc04Mode: match[3] as Hc04Mode } : {}),
+  };
+}
+
+/**
+ * Decodes a tpbt token and re-runs the bound property against the recorded
+ * choice tape. Returns the replayed property result; a reproduced failure has
+ * status "fail" and the same token.
+ */
+export async function replayTearToken(token: string): Promise<TearPropertyResult> {
+  const decoded = decodeToken(token);
+  const identityName = decoded.identity?.name ?? "";
+  const parsed = parsePropertyName(identityName);
+  if (!parsed) {
+    throw new Error(
+      `token is not bound to a tear-health property identity (got ${JSON.stringify(identityName)})`,
+    );
+  }
+  return checkTearProperty({
+    invariantId: parsed.invariantId,
+    guarded: parsed.guarded,
+    hc04Mode: parsed.hc04Mode,
+    replay: token,
+    runs: 1,
+  });
+}

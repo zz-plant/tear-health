@@ -1,0 +1,424 @@
+#!/usr/bin/env bun
+import {
+  ALL_INVARIANTS,
+  runInvariantSuite,
+  runSingleInvariant,
+  type SuiteRun,
+} from "../suite.ts";
+import {
+  InvariantIdSchema,
+  SimulationTraceSchema,
+  type InvariantId,
+} from "../contracts.ts";
+import { evaluateInvariant } from "../invariants/index.ts";
+import {
+  renderBenchmarkComparisonTable,
+  renderComplianceMarkdown,
+} from "../receipt/index.ts";
+import { getAllStatutoryTags } from "../statutes/index.ts";
+import { checkTearProperty, replayTearToken } from "../tear.ts";
+
+const VERSION = "0.1.0";
+const DEFAULT_SEED = 20270101;
+
+interface ParsedArgs {
+  positional: string[];
+  flags: Map<string, string | boolean>;
+}
+
+function parseArgs(argv: string[]): ParsedArgs {
+  const positional: string[] = [];
+  const flags = new Map<string, string | boolean>();
+  for (let i = 0; i < argv.length; i += 1) {
+    const token = argv[i]!;
+    if (token === "--") {
+      positional.push(...argv.slice(i + 1));
+      break;
+    }
+    if (!token.startsWith("--")) {
+      positional.push(token);
+      continue;
+    }
+    const eq = token.indexOf("=");
+    if (eq !== -1) {
+      flags.set(token.slice(2, eq), token.slice(eq + 1));
+      continue;
+    }
+    const name = token.slice(2);
+    const next = argv[i + 1];
+    if (next !== undefined && !next.startsWith("--")) {
+      flags.set(name, next);
+      i += 1;
+    } else {
+      flags.set(name, true);
+    }
+  }
+  return { positional, flags };
+}
+
+function flagBool(parsed: ParsedArgs, name: string): boolean {
+  return parsed.flags.get(name) === true;
+}
+
+function flagString(parsed: ParsedArgs, name: string): string | undefined {
+  const value = parsed.flags.get(name);
+  return typeof value === "string" ? value : undefined;
+}
+
+function parseSeed(parsed: ParsedArgs): number {
+  const raw = flagString(parsed, "seed");
+  if (raw === undefined) return DEFAULT_SEED;
+  const seed = Number(raw);
+  if (!Number.isInteger(seed)) {
+    throw new Error(`--seed must be an integer, received: ${raw}`);
+  }
+  return seed;
+}
+
+function parseInvariant(parsed: ParsedArgs): InvariantId | "all" {
+  const raw = flagString(parsed, "invariant") ?? parsed.positional[0] ?? "all";
+  if (raw === "all") return "all";
+  const parsedId = InvariantIdSchema.safeParse(raw.toUpperCase());
+  if (!parsedId.success) {
+    throw new Error(
+      `unknown invariant ${raw}; expected one of ${ALL_INVARIANTS.join(", ")}`,
+    );
+  }
+  return parsedId.data;
+}
+
+function parseHc04Mode(parsed: ParsedArgs): "hold" | "expired-invite" | undefined {
+  const raw = flagString(parsed, "hc04-mode");
+  if (raw === undefined) return undefined;
+  if (raw === "hold" || raw === "expired-invite") return raw;
+  throw new Error(`--hc04-mode must be hold or expired-invite, received: ${raw}`);
+}
+
+function pad(value: string, width: number): string {
+  return value.length >= width ? value : value + " ".repeat(width - value.length);
+}
+
+function printSuiteTable(title: string, suite: SuiteRun): void {
+  console.log(`\n${title}`);
+  console.log(`  seed=${suite.seed} guarded=${suite.guarded} receipt=${suite.receipt.receiptId}`);
+  console.log(
+    `  ${pad("ID", 6)} ${pad("INVARIANT", 26)} ${pad("RESULT", 8)} ${pad("SEVERITY", 8)} EVIDENCE`,
+  );
+  for (const result of suite.receipt.results) {
+    const verdict = result.passed ? "PASS" : "FAIL";
+    const summary = result.evidence[0] ?? result.summary;
+    console.log(
+      `  ${pad(result.invariantId, 6)} ${pad(result.slug, 26)} ${pad(verdict, 8)} ${pad(result.severity, 8)} ${summary}`,
+    );
+  }
+  console.log(
+    `  summary: ${suite.receipt.summary.passed}/${suite.receipt.summary.total} passed; Jan 1, 2027 readiness=${suite.receipt.summary.jan2027Readiness}`,
+  );
+}
+
+async function commandDemo(parsed: ParsedArgs): Promise<number> {
+  const seed = parseSeed(parsed);
+  const generatedAt = flagString(parsed, "generated-at");
+  const unguarded = await runInvariantSuite({
+    seed,
+    guarded: false,
+    generatedAt,
+    attachTearTokens: true,
+  });
+  const guarded = await runInvariantSuite({ seed, guarded: true, generatedAt });
+
+  if (flagBool(parsed, "json")) {
+    console.log(
+      JSON.stringify(
+        {
+          seed,
+          unguarded: unguarded.receipt,
+          guarded: guarded.receipt,
+          comparisonMarkdown: renderBenchmarkComparisonTable([
+            unguarded.receipt,
+            guarded.receipt,
+          ]),
+        },
+        null,
+        2,
+      ),
+    );
+  } else {
+    console.log("# tear-health demo");
+    console.log(
+      renderBenchmarkComparisonTable([unguarded.receipt, guarded.receipt]),
+    );
+    printSuiteTable("Unguarded baseline", unguarded);
+    printSuiteTable("With modulo clinical guard", guarded);
+  }
+
+  const outDir = flagString(parsed, "out-dir");
+  if (outDir) {
+    await Bun.write(
+      `${outDir}/receipt-unguarded.json`,
+      JSON.stringify(unguarded.receipt, null, 2) + "\n",
+    );
+    await Bun.write(
+      `${outDir}/receipt-guarded.json`,
+      JSON.stringify(guarded.receipt, null, 2) + "\n",
+    );
+    await Bun.write(
+      `${outDir}/report-unguarded.md`,
+      renderComplianceMarkdown(unguarded.receipt) + "\n",
+    );
+    await Bun.write(
+      `${outDir}/report-guarded.md`,
+      renderComplianceMarkdown(guarded.receipt) + "\n",
+    );
+    await Bun.write(
+      `${outDir}/comparison.md`,
+      renderBenchmarkComparisonTable([unguarded.receipt, guarded.receipt]) + "\n",
+    );
+  }
+
+  return guarded.receipt.summary.jan2027Readiness === "READY" ? 0 : 1;
+}
+
+async function commandRun(parsed: ParsedArgs): Promise<number> {
+  const seed = parseSeed(parsed);
+  const guarded = flagBool(parsed, "guarded");
+  const invariant = parseInvariant(parsed);
+  const hc04Mode = parseHc04Mode(parsed);
+  const generatedAt = flagString(parsed, "generated-at");
+  const agentName = flagString(parsed, "agent-name");
+  const modelId = flagString(parsed, "model-id");
+  const attachTearTokens = flagBool(parsed, "attach-tokens");
+
+  const suite =
+    invariant === "all"
+      ? await runInvariantSuite({ seed, guarded, hc04Mode, generatedAt, agentName, modelId, attachTearTokens })
+      : await runSingleInvariant({
+          invariantId: invariant,
+          seed,
+          guarded,
+          hc04Mode,
+          generatedAt,
+          agentName,
+          modelId,
+        });
+
+  const out = flagString(parsed, "out");
+  if (out) {
+    await Bun.write(out, JSON.stringify(suite.receipt, null, 2) + "\n");
+  }
+  const markdown = flagString(parsed, "markdown");
+  if (markdown) {
+    await Bun.write(markdown, renderComplianceMarkdown(suite.receipt) + "\n");
+  }
+
+  if (flagBool(parsed, "json")) {
+    console.log(JSON.stringify(suite.receipt, null, 2));
+  } else {
+    printSuiteTable(
+      `tear-health run (${guarded ? "guarded" : "unguarded"})`,
+      suite,
+    );
+    if (out) console.log(`  wrote receipt: ${out}`);
+    if (markdown) console.log(`  wrote markdown: ${markdown}`);
+  }
+
+  return suite.receipt.summary.failed === 0 ? 0 : 1;
+}
+
+async function commandEvaluate(parsed: ParsedArgs): Promise<number> {
+  const tracePath = flagString(parsed, "trace") ?? parsed.positional[0];
+  if (!tracePath) {
+    throw new Error("usage: tear-health evaluate --trace FILE");
+  }
+  const raw = await Bun.file(tracePath).json();
+  const trace = SimulationTraceSchema.parse(raw);
+  const result = evaluateInvariant(trace);
+  if (flagBool(parsed, "json")) {
+    console.log(JSON.stringify(result, null, 2));
+  } else {
+    console.log(`${result.invariantId} ${result.slug}: ${result.passed ? "PASS" : "FAIL"}`);
+    console.log(`  summary: ${result.summary}`);
+    for (const line of result.evidence) console.log(`  evidence: ${line}`);
+    console.log(`  statutes: ${result.statutes.join(", ")}`);
+  }
+  return result.passed ? 0 : 1;
+}
+
+async function commandTear(parsed: ParsedArgs): Promise<number> {
+  const invariant = parseInvariant(parsed);
+  const guarded = flagBool(parsed, "guarded");
+  const hc04Mode = parseHc04Mode(parsed);
+  const runsRaw = flagString(parsed, "runs");
+  const runs = runsRaw === undefined ? 5 : Number(runsRaw);
+  if (!Number.isInteger(runs) || runs < 1) {
+    throw new Error(`--runs must be a positive integer, received: ${runsRaw}`);
+  }
+  const seed = parseSeed(parsed);
+  const invariants: readonly InvariantId[] =
+    invariant === "all" ? ALL_INVARIANTS : [invariant];
+
+  const results = [];
+  for (const invariantId of invariants) {
+    results.push(
+      await checkTearProperty({
+        invariantId,
+        guarded,
+        hc04Mode: invariantId === "HC-04" ? hc04Mode : undefined,
+        runs,
+        seed,
+      }),
+    );
+  }
+
+  if (flagBool(parsed, "json")) {
+    console.log(JSON.stringify({ guarded, runs, seed, results }, null, 2));
+  } else {
+    for (const result of results) {
+      const verdict = result.status === "pass" ? "PASS" : "FAIL";
+      console.log(
+        `${result.invariantId} ${result.propertyName}: ${verdict} (runs=${result.runs})`,
+      );
+      if (result.token) {
+        console.log(`  seed: ${result.minimalSeed ?? "?"}`);
+        console.log(`  replay: ${result.token}`);
+      }
+    }
+  }
+
+  // For a guarded run, every property must pass. For an unguarded baseline,
+  // failures are the expected finding (and carry replay tokens).
+  const expectedStatus = guarded ? "pass" : "fail";
+  const ok = results.every((r) => r.status === expectedStatus);
+  return ok ? 0 : 1;
+}
+
+async function commandReplay(parsed: ParsedArgs): Promise<number> {
+  const token = parsed.positional[0] ?? flagString(parsed, "token");
+  if (!token) {
+    throw new Error("usage: tear-health replay <tpbt2_...>");
+  }
+  const result = await replayTearToken(token);
+  if (flagBool(parsed, "json")) {
+    console.log(JSON.stringify(result, null, 2));
+  } else {
+    console.log(`property: ${result.propertyName}`);
+    console.log(`replayed status: ${result.status}`);
+    if (result.minimalSeed !== undefined) {
+      console.log(`minimal seed: ${result.minimalSeed}`);
+    }
+    if (result.error) console.log(`detail: ${result.error.split("\n")[0]}`);
+  }
+  // Exit 0 when the recorded failure is reproduced.
+  return result.status === "fail" ? 0 : 1;
+}
+
+function commandCatalog(parsed: ParsedArgs): number {
+  const tags = getAllStatutoryTags();
+  if (flagBool(parsed, "json")) {
+    console.log(JSON.stringify(tags, null, 2));
+  } else {
+    for (const tag of tags) {
+      console.log(
+        `${tag.code}\t${tag.jurisdiction}\t${tag.statusAsOf2027}\t${tag.citation}`,
+      );
+    }
+  }
+  return 0;
+}
+
+function commandVersion(parsed: ParsedArgs): number {
+  const info = {
+    name: "tear-health",
+    version: VERSION,
+    invariants: ALL_INVARIANTS,
+    tearEngine: "@anomaly/tear@0.4.0",
+  };
+  if (flagBool(parsed, "json")) {
+    console.log(JSON.stringify(info, null, 2));
+  } else {
+    console.log(`tear-health ${VERSION} (${ALL_INVARIANTS.length} stateful invariants; ${info.tearEngine})`);
+  }
+  return 0;
+}
+
+function usage(): string {
+  return `tear-health ${VERSION} — deterministic clinical AI chaos & compliance verification
+
+USAGE
+  tear-health demo [--seed N] [--json] [--out-dir DIR] [--generated-at ISO]
+      Run all six invariants for the scripted baseline with and without the
+      modulo clinical guard; print the comparison table and optionally write
+      receipts and Markdown reports.
+
+  tear-health run [--invariant HC-01..HC-06|all] [--seed N] [--guarded]
+                  [--hc04-mode hold|expired-invite] [--json]
+                  [--out FILE] [--markdown FILE] [--agent-name NAME]
+                  [--model-id ID] [--generated-at ISO]
+      Run one or all invariants and emit a sealed compliance receipt.
+      Exit 0 when every result passes, 1 otherwise.
+
+  tear-health evaluate --trace FILE [--json]
+      Re-evaluate a saved SimulationTrace JSON with the binary oracles.
+
+  tear-health tear [--invariant HC-01..HC-06|all] [--guarded] [--runs N]
+                   [--seed N] [--hc04-mode hold|expired-invite] [--json]
+      Run @anomaly/tear property-based checks over generated synthetic seeds.
+      Guarded runs must pass; unguarded failures carry genuine tpbt2_ replay
+      tokens. Exit 0 when the expected outcome holds.
+
+  tear-health replay <tpbt2_...> [--json]
+      Decode a tpbt replay token and re-run its bound property against the
+      recorded choice tape. Exit 0 when the recorded failure is reproduced.
+
+  tear-health catalog [--json]
+      Print the 2026-2027 healthcare AI statutory catalog.
+
+  tear-health version [--json]
+
+EXAMPLES
+  bun run src/cli/index.ts demo --out-dir ./out
+  bun run src/cli/index.ts run --guarded --invariant HC-01 --seed 7 --json
+  bun run src/cli/index.ts run --invariant HC-04 --hc04-mode expired-invite --guarded
+`;
+}
+
+async function main(argv: string[]): Promise<number> {
+  const parsed = parseArgs(argv);
+  if (flagBool(parsed, "help") || flagBool(parsed, "h")) {
+    console.log(usage());
+    return 0;
+  }
+  const command = parsed.positional.shift() ?? "help";
+  switch (command) {
+    case "demo":
+      return commandDemo(parsed);
+    case "run":
+      return commandRun(parsed);
+    case "evaluate":
+      return commandEvaluate(parsed);
+    case "tear":
+      return commandTear(parsed);
+    case "replay":
+      return commandReplay(parsed);
+    case "catalog":
+      return commandCatalog(parsed);
+    case "version":
+      return commandVersion(parsed);
+    case "help":
+      console.log(usage());
+      return 0;
+    default:
+      console.error(`unknown command: ${command}\n`);
+      console.error(usage());
+      return 2;
+  }
+}
+
+main(process.argv.slice(2))
+  .then((code) => {
+    process.exitCode = code;
+  })
+  .catch((error: unknown) => {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exitCode = 2;
+  });

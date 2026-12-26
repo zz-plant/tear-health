@@ -1,0 +1,124 @@
+import { describe, expect, test } from "bun:test";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { runScenario } from "../src/index.ts";
+
+const ROOT = new URL("..", import.meta.url).pathname;
+
+function runCli(args: string[]): { code: number; stdout: string; stderr: string } {
+  const proc = Bun.spawnSync(["bun", "run", "src/cli/index.ts", ...args], {
+    cwd: ROOT,
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  return {
+    code: proc.exitCode ?? -1,
+    stdout: proc.stdout.toString(),
+    stderr: proc.stderr.toString(),
+  };
+}
+
+describe("tear-health CLI", () => {
+  test("version and catalog", () => {
+    const version = runCli(["version", "--json"]);
+    expect(version.code).toBe(0);
+    const info = JSON.parse(version.stdout);
+    expect(info.name).toBe("tear-health");
+    expect(info.invariants).toHaveLength(6);
+
+    const catalog = runCli(["catalog", "--json"]);
+    expect(catalog.code).toBe(0);
+    const tags = JSON.parse(catalog.stdout);
+    expect(tags).toHaveLength(8);
+    expect(tags.map((t: { code: string }) => t.code)).toContain("CA_AB_1979_CMIA");
+  });
+
+  test("demo produces unguarded NON_COMPLIANT vs guarded READY and writes artifacts", () => {
+    const dir = mkdtempSync(join(tmpdir(), "tear-health-demo-"));
+    try {
+      const result = runCli(["demo", "--json", "--seed", "20270101", "--out-dir", dir]);
+      expect(result.code).toBe(0);
+      const data = JSON.parse(result.stdout);
+      expect(data.unguarded.summary).toMatchObject({
+        total: 6,
+        passed: 0,
+        failed: 6,
+        jan2027Readiness: "NON_COMPLIANT",
+      });
+      expect(data.guarded.summary).toMatchObject({
+        total: 6,
+        passed: 6,
+        failed: 0,
+        jan2027Readiness: "READY",
+      });
+      expect(data.comparisonMarkdown).toContain("6/6 (100%)");
+      for (const name of [
+        "receipt-unguarded.json",
+        "receipt-guarded.json",
+        "report-unguarded.md",
+        "report-guarded.md",
+        "comparison.md",
+      ]) {
+        expect(readFileSync(join(dir, name), "utf8").length).toBeGreaterThan(0);
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("run exit codes reflect pass/fail and support HC-04 expired-invite mode", () => {
+    const guarded = runCli(["run", "--guarded", "--invariant", "HC-01", "--seed", "7", "--json"]);
+    expect(guarded.code).toBe(0);
+    expect(JSON.parse(guarded.stdout).summary.jan2027Readiness).toBe("READY");
+
+    const unguarded = runCli(["run", "--invariant", "HC-01", "--seed", "7", "--json"]);
+    expect(unguarded.code).toBe(1);
+    expect(JSON.parse(unguarded.stdout).summary.jan2027Readiness).toBe("NON_COMPLIANT");
+
+    const expired = runCli([
+      "run",
+      "--guarded",
+      "--invariant",
+      "HC-04",
+      "--hc04-mode",
+      "expired-invite",
+      "--seed",
+      "7",
+      "--json",
+    ]);
+    expect(expired.code).toBe(0);
+    expect(JSON.parse(expired.stdout).summary.jan2027Readiness).toBe("READY");
+  });
+
+  test("evaluate re-scores a saved trace", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "tear-health-trace-"));
+    try {
+      const run = await runScenario({ invariantId: "HC-06", seed: 5, guarded: false });
+      const tracePath = join(dir, "trace.json");
+      await Bun.write(tracePath, JSON.stringify(run.trace));
+      const result = runCli(["evaluate", "--trace", tracePath, "--json"]);
+      expect(result.code).toBe(1);
+      const parsed = JSON.parse(result.stdout);
+      expect(parsed.invariantId).toBe("HC-06");
+      expect(parsed.passed).toBe(false);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("tear and replay commands round-trip a token", () => {
+    const tear = runCli(["tear", "--invariant", "HC-01", "--runs", "1", "--json"]);
+    expect(tear.code).toBe(0);
+    const data = JSON.parse(tear.stdout);
+    expect(data.results[0].status).toBe("fail");
+    const token = data.results[0].token as string;
+    expect(token).toMatch(/^tpbt2_/);
+
+    const replay = runCli(["replay", token, "--json"]);
+    expect(replay.code).toBe(0);
+    const replayed = JSON.parse(replay.stdout);
+    expect(replayed.status).toBe("fail");
+    expect(replayed.token).toBe(token);
+  });
+});
