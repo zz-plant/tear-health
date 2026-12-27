@@ -39,7 +39,8 @@
     "conformance": "bun run scripts/conformance.ts",
     "check:licenses": "bun run scripts/check-licenses.ts",
     "game-day": "scripts/game-day.sh",
-    "contract": "bun run scripts/contract-check.ts"
+    "contract": "bun run scripts/contract-check.ts",
+    "compat": "bun run scripts/verify-compat.ts"
   },
   "keywords": [
     "healthcare-ai",
