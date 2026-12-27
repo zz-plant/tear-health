@@ -16,3 +16,12 @@ Report vulnerabilities privately through GitHub Security Advisories for this rep
 ## No PHI
 
 Never include real protected health information, real NPIs, or credentials in issues, tests, traces, or fixtures.
+
+## Supply chain and release integrity
+
+- Lockfile: CI installs with `bun install --frozen-lockfile`. Do not commit lockfile-bypassing installs.
+- Dependency updates: Dependabot PRs are grouped, cooled down, and require CI (typecheck, tests, conformance, license check).
+- License drift: `bun run check:licenses` fails on GPL/AGPL/SSPL/UNLICENSED or unknown dependency licenses outside the allowlist.
+- Releases: tag-triggered workflow builds, attests SLSA provenance, signs artifacts with Sigstore, and publishes to npm via OIDC trusted publishing (no long-lived registry token). A `CROSS_REPO_TOKEN` is optional for private cross-repo contract checks.
+- No secrets in git: local `.env` files are gitignored; never commit API keys or Cloudflare tokens.
+- Agent boundaries: see `docs/agent-boundaries.md` and `docs/operations.md`.

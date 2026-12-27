@@ -34,7 +34,11 @@
     "tear:mbt": "sh -c 'for f in tear/*.tear.ts; do bunx --bun tear test \"$f\" || exit 1; done'",
     "replay": "bun run src/cli/index.ts replay",
     "bench": "bun run scripts/bench.ts",
-    "bench:cf": "bun run scripts/bench.ts --provider cloudflare"
+    "bench:cf": "bun run scripts/bench.ts --provider cloudflare",
+    "conformance": "bun run scripts/conformance.ts",
+    "check:licenses": "bun run scripts/check-licenses.ts",
+    "game-day": "scripts/game-day.sh",
+    "contract": "bun run scripts/contract-check.ts"
   },
   "keywords": [
     "healthcare-ai",

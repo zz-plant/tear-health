@@ -53,3 +53,10 @@ Bun + TypeScript. See `CLAUDE.md` for Bun tooling conventions.
 - A passing guarded run must stay passing for all seeds; never weaken an oracle to make a demo pass.
 - Do not add real patient data, real NPIs, or real credentials to fixtures or committed files.
 - Statutory catalog text is informational, not legal advice; keep citations verifiable against chaptered statutes.
+
+## Supply chain and operations
+
+- Bootstrap: `scripts/bootstrap.sh`; machine-readable repo map: `repo-map.json`; pinned tool version: `.tool-versions` (Bun 1.4.5).
+- Release integrity: `release-please` updates `CHANGELOG.md` from Conventional Commits; tag releases run `.github/workflows/release.yml` (SLSA attestation, Sigstore signing, OIDC npm publish gated by `PUBLISH_NPM`).
+- Conformance: `bun run conformance` (fixtures in `conformance/`), license check: `bun run check:licenses`, game-day drill: `scripts/game-day.sh`, cross-repo contract: `bun run contract`.
+- Boundaries and compatibility: `docs/agent-boundaries.md`, `docs/compatibility.md`, `docs/operations.md`.

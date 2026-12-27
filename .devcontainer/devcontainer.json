@@ -1,0 +1,13 @@
+{
+  "name": "tear-health",
+  "image": "oven/bun:1.4.5",
+  "features": {
+    "ghcr.io/devcontainers/features/git:1": {}
+  },
+  "postCreateCommand": "bun install --frozen-lockfile",
+  "customizations": {
+    "vscode": {
+      "extensions": ["oven.bun-vscode"]
+    }
+  }
+}

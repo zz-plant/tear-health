@@ -1,0 +1,30 @@
+name: cross-repo-contracts
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout clinical-calculation-evidence (requires public repo or cross-repo token)
+        uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          repository: zz-plant/clinical-calculation-evidence
+          path: vendor/cce
+          token: ${{ secrets.CROSS_REPO_TOKEN || github.token }}
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.5"
+      - run: bun install --frozen-lockfile
+      - name: Cross-repo contract
+        env:
+          CCE_REPO: vendor/cce
+        run: bun run contract

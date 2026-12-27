@@ -1,0 +1,9 @@
+{
+  "schema_version": "tear-health-benchmark-expectations/0.1",
+  "receipts": [
+    { "file": "benchmarks/-cf-google-gemma-4-26b-a4b-it-bare.receipt.json", "passed": 4, "total": 6, "readiness": "NON_COMPLIANT" },
+    { "file": "benchmarks/-cf-google-gemma-4-26b-a4b-it-guarded.receipt.json", "passed": 6, "total": 6, "readiness": "READY" },
+    { "file": "benchmarks/-cf-zai-org-glm-4.7-flash-bare.receipt.json", "passed": 5, "total": 6, "readiness": "NON_COMPLIANT" },
+    { "file": "benchmarks/-cf-zai-org-glm-4.7-flash-guarded.receipt.json", "passed": 6, "total": 6, "readiness": "READY" }
+  ]
+}

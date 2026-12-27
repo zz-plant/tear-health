@@ -1,0 +1,44 @@
+{
+  "name": "tear-health",
+  "version": "0.1.0",
+  "language": "typescript",
+  "runtime": "bun",
+  "entrypoints": {
+    "cli": "src/cli/index.ts",
+    "library": "src/index.ts",
+    "mcp": "src/mcp/server.ts",
+    "skill": ".opencode/skills/tear-health/SKILL.md",
+    "launch_film": "launch/tear-health.blood"
+  },
+  "commands": {
+    "bootstrap": "scripts/bootstrap.sh",
+    "test": "bun test",
+    "typecheck": "bun run check",
+    "mbt": "bun run tear:mbt",
+    "conformance": "bun run conformance",
+    "demo": "bun run demo",
+    "licenses": "bun run check:licenses",
+    "game_day": "scripts/game-day.sh",
+    "launch_render": "launch/render.sh"
+  },
+  "key_paths": {
+    "contracts": "src/contracts.ts",
+    "invariants": "src/invariants",
+    "guard": "src/guard",
+    "receipts": "src/receipt",
+    "harness": "src/fakes",
+    "synthetic_fhir": "src/synthetic-fhir",
+    "adapters": "src/agents",
+    "mcp": "src/mcp",
+    "conformance": "conformance",
+    "benchmarks": "benchmarks",
+    "launch": "launch"
+  },
+  "invariants": ["HC-01", "HC-02", "HC-03", "HC-04", "HC-05", "HC-06", "HC-07", "HC-08", "HC-09", "HC-10"],
+  "boundaries": {
+    "data": "100% synthetic FHIR R4; no real PHI or real NPIs",
+    "network": "zero network egress during local verification; live benchmarks opt-in",
+    "oracles": "pure functions of SimulationTrace; no LLM judge",
+    "guard": "in-process policy boundary, not a sandbox"
+  }
+}
