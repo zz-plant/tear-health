@@ -2,6 +2,7 @@
 ![invariants](https://img.shields.io/badge/invariants-10%20stateful-3dd9b0)
 ![receipts](https://img.shields.io/badge/receipts-sealed%20%2B%20ed25519-121513)
 ![license](https://img.shields.io/badge/license-MIT-d6422c)
+[![replay](https://img.shields.io/badge/replay-in%20browser-d6422c)](https://zz-plant.github.io/tear-health/replay/)
 
 ![TEAR/HEALTH](assets/tear-health-og-banner.svg)
 
