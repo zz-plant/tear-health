@@ -37,6 +37,14 @@ Bun + TypeScript. See `CLAUDE.md` for Bun tooling conventions.
 - `benchmarks/` - sealed benchmark receipts, reports, and SVG dumbbell charts
 - `launch/` - Bloodshot launch film (`tear-health.blood`), MP4/WAV, stills, captions, and launch copy
 
+## Launch film and copy
+
+- The launch film is a native Bloodshot film in Blood, not a JSON project. Re-render with `./launch/render.sh` (set `BLOODSHOT_REPO` to a Bloodshot checkout; the script clones and sets one up in `~/.cache/bloodshot-checkout` if missing).
+- `launch/tear-health.blood` has an absolute `FONT_DIR`; `render.sh` rewrites it in a temporary copy. Keep `launch/fonts/` with the OFL licenses.
+- Before shipping copy changes, read the `ai-writing-decontamination` skill. Cut "not X, it's Y" reframing, transformation chains, "Ultimately," slogan triads, bold-term coinages, and restatement tics. Use concrete numbers and commands.
+- Keep the disclaimers in `launch/LAUNCH.md`: synthetic data only, in-process guard (not a sandbox), statutory catalog is informational (not legal advice), scripted baseline is not a model evaluation.
+- Update `tear-health.blood`, `tear-health-launch.srt`, `LAUNCH.md`, and the render together whenever film copy changes.
+
 ## Invariants
 
 - All data is synthetic; zero network egress and zero PHI during local verification.

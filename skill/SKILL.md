@@ -47,3 +47,7 @@ bun run src/cli/index.ts verify --receipt ./out/receipt-guarded.json
 - Never introduce real PHI, real patient identifiers, or real NPIs into fixtures or tests.
 - Never replace pure-function oracles (`src/invariants/oracles.ts`) with an LLM-as-a-judge.
 - Keep all verification runs air-gapped (`networkEgressBytes: 0`) unless explicitly running a live model benchmark via `--adapter openai-compat`.
+
+## Launch film
+
+The launch film is native Bloodshot source in `launch/tear-health.blood` (20 s, 1080p60). Re-render with `./launch/render.sh`; set `BLOODSHOT_REPO` to a Bloodshot checkout if one is not in the default locations. Copy lives in `launch/LAUNCH.md`; before editing it, load the `ai-writing-decontamination` skill and keep the disclaimers (synthetic data only, in-process guard, informational statutes, scripted baseline is not a model evaluation).

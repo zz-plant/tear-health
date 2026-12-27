@@ -1,23 +1,29 @@
 # Launch film
 
-`tear-health-launch.mp4` is a 20-second native Bloodshot film rendered from `tear-health.blood` in the Bloodshot checkout.
+`tear-health-launch.mp4` is a 20-second native Bloodshot film rendered from `tear-health.blood`.
 
-## Source and render
+## Re-render
 
 ```sh
-# Copy the film into a Bloodshot checkout
-cp tear-health.blood /path/to/bloodshot/src/examples/flagship/
+./launch/render.sh
+```
 
-# If the repository moved, update FONT_DIR at the top of the copied source
+The script finds a Bloodshot checkout (`BLOODSHOT_REPO`, `~/Dev/bloodshot`, `~/bloodshot`, `~/.cache/bloodshot-checkout`, or the last temp checkout). If none exists it clones `anomalyco/bloodshot` into `~/.cache/bloodshot-checkout` and runs `./scripts/bloodshot setup`. It rewrites `FONT_DIR` in a temporary copy of the film, verifies, renders the MP4 and WAV, regenerates the six stills, and builds the contact sheet when the standalone `bloodshot` CLI is available (`BLOODSHOT_BIN` overrides).
+
+Provenance for the checked-in render: Bloodshot 0.1.1 standalone CLI for the contact sheet, Bloodshot checkout `848f08d` for project commands, pinned Blood `0.0.23`, rendered on macOS arm64.
+
+## Manual render
+
+```sh
+cp tear-health.blood /path/to/bloodshot/src/examples/flagship/
+# Update FONT_DIR in the copied source if the repository moved.
 cd /path/to/bloodshot
 ./scripts/bloodshot verify tear_health
 ./scripts/bloodshot render tear_health target/tear_health.mp4
-
-# Stills
 ./target/tear_health --stills target/th_stills --at f90,f420,f560,f760,f1000,f1160
 ```
 
-The film uses the Newsreader and Fragment Mono faces in `fonts/` (SIL OFL, licenses included). The film source reads them from `FONT_DIR`; the checked-in copy points at `/Users/kanav/Dev/tear-health/launch/fonts`.
+The film uses the Newsreader and Fragment Mono faces in `fonts/` (SIL OFL, licenses included). The checked-in source points `FONT_DIR` at `/Users/kanav/Dev/tear-health/launch/fonts`; `render.sh` rewrites that line for the active checkout.
 
 ## Checks
 
@@ -38,3 +44,10 @@ The film uses the Newsreader and Fragment Mono faces in `fonts/` (SIL OFL, licen
 | 1080–1199 | 18.0–20.0 s | Dark CTA: repo link and commands |
 
 Hard cuts are declared at frames 200, 500, 840, and 1080. Sound is sparse and cued to the scene changes, row arrivals, node flips, and the final chord.
+
+## Copy rules
+
+- Keep claims concrete and numeric. Name the invariant, the command, or the receipt field.
+- Avoid the AI-writing tics: "not X, it's Y" reframing, transformation chains, "Ultimately," slogan triads, bold-term coinages, and restating the same point twice.
+- Keep the disclaimers: synthetic data only, guard is an in-process policy boundary, statutory catalog is informational, scripted baseline is not a model evaluation.
+- When the film copy changes, update `tear-health.blood`, `tear-health-launch.srt`, `LAUNCH.md`, and re-render.
