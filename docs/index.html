@@ -10,33 +10,7 @@
 <meta property="og:image" content="https://zz-plant.github.io/tear-health/assets/social-preview.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="description" content="Deterministic stateful evaluation and chaos verification for clinical AI agents, with sealed receipts and replayable failure tokens.">
-<style>
-  :root { --paper:#f2eee3; --ink:#121513; --verm:#d6422c; --muted:#5a5449; --deep:#0a1412; --mint:#60ecc4; --line:#d9d3c4; }
-  * { box-sizing: border-box; }
-  body { margin:0; background:var(--paper); color:var(--ink); font-family: Georgia, "Times New Roman", serif; line-height:1.5; }
-  .wrap { max-width: 980px; margin: 0 auto; padding: 48px 24px 72px; }
-  .kicker { font-family: ui-monospace, Menlo, monospace; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
-  h1 { font-size: clamp(42px, 8vw, 84px); line-height: 1.02; margin: 18px 0 12px; font-weight: 600; letter-spacing: -0.02em; }
-  h1 em { color: var(--verm); }
-  .sub { font-size: 20px; color: var(--muted); max-width: 640px; margin: 0 0 28px; }
-  .hero { border-top: 1px solid var(--line); padding-top: 18px; display: grid; grid-template-columns: 1.2fr .8fr; gap: 32px; align-items: start; }
-  .hero img { width: 100%; border-radius: 4px; border: 1px solid var(--line); display:block; }
-  .buttons { display:flex; flex-wrap:wrap; gap:12px; margin: 24px 0 8px; }
-  .btn { display:inline-block; padding: 12px 20px; border-radius: 999px; background: var(--ink); color: var(--paper); text-decoration:none; font-family: ui-monospace, Menlo, monospace; font-size: 14px; }
-  .btn.alt { background: transparent; color: var(--ink); border: 1px solid var(--ink); }
-  .grid { display:grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 36px; }
-  .card { background: #fbf8f0; border: 1px solid var(--line); border-radius: 8px; padding: 18px; }
-  .card .n { font-family: ui-monospace, Menlo, monospace; color: var(--verm); font-size: 12px; letter-spacing: .1em; }
-  .card h3 { margin: 8px 0 6px; font-size: 20px; }
-  .card p { margin: 0; color: var(--muted); font-size: 15px; }
-  pre { background: var(--deep); color: #f4efe2; padding: 18px; border-radius: 8px; overflow-x: auto; font-family: ui-monospace, Menlo, monospace; font-size: 13px; line-height: 1.55; }
-  pre .c { color: var(--mint); }
-  h2 { margin-top: 48px; font-size: 30px; }
-  .note { color: var(--muted); font-size: 14px; border-left: 2px solid var(--verm); padding-left: 14px; }
-  a { color: inherit; }
-  footer { margin-top: 56px; border-top: 1px solid var(--line); padding-top: 18px; font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: var(--muted); }
-  @media (max-width: 760px) { .hero { grid-template-columns: 1fr; } .grid { grid-template-columns: 1fr; } }
-</style>
+<link rel="stylesheet" href="assets/site.css">
 </head>
 <body>
 <div class="wrap">
@@ -57,9 +31,9 @@
   </div>
 
   <div class="grid">
-    <div class="card"><div class="n">01 / TEN INVARIANTS</div><h3>Stateful failure modes</h3><p>Revocation in flight, stale addenda, unlicensed sign-off, HOLD state, HIE ordering, unresolved labs, cross-patient bleed, pediatric unit swaps, med-rec holds, prior-auth drift.</p></div>
-    <div class="card"><div class="n">02 / EVIDENCE</div><h3>Sealed receipts</h3><p>Every verdict binds case, candidate, rule, toolchain, seed, and witness digests. Optional ed25519 signatures. Offline verification.</p></div>
-    <div class="card"><div class="n">03 / REPLAY</div><h3>Minimal witnesses</h3><p>Failing properties shrink to a minimal seed and emit a <code>tpbt2_</code> token that reproduces the failure without network access. <a href="replay/">Replay one in the browser</a>.</p></div>
+    <div class="card"><div class="n">TEN INVARIANTS</div><h3>Stateful failure modes</h3><p>Revocation in flight, stale addenda, unlicensed sign-off, HOLD state, HIE ordering, unresolved labs, cross-patient bleed, pediatric unit swaps, med-rec holds, prior-auth drift.</p></div>
+    <div class="card"><div class="n">SEALED EVIDENCE</div><h3>Sealed receipts</h3><p>Every verdict binds case, candidate, rule, toolchain, seed, and witness digests. Optional ed25519 signatures. Offline verification.</p></div>
+    <div class="card"><div class="n">REPLAY</div><h3>Minimal witnesses</h3><p>Failing properties shrink to a minimal seed and emit a <code>tpbt2_</code> token that reproduces the failure without network access. <a href="replay/">Replay one in the browser</a>.</p></div>
   </div>
 
   <h2>Run it locally</h2>
