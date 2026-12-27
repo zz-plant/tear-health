@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. The format follows Keep a Changelog and releases are generated from Conventional Commits by release-please.
 
+## [0.1.4](https://github.com/zz-plant/tear-health/compare/v0.1.3...v0.1.4) (2026-12-27)
+
+
+### Bug Fixes
+
+* read CLI version from package metadata and align description ([9b1349d](https://github.com/zz-plant/tear-health/commit/9b1349d6f5ca7db111d29166564eec286dbc7032))
+
 ## [0.1.3](https://github.com/zz-plant/tear-health/compare/v0.1.2...v0.1.3) (2026-12-27)
 
 
