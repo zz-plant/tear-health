@@ -1033,3 +1033,129 @@ td.num {
     gap: 4px;
   }
 }
+
+
+/* Evidence plate + audit stamp motif */
+
+.plate {
+  position: relative;
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-top: 3px solid var(--ink);
+  border-radius: 4px;
+  padding: 18px 18px 16px;
+  box-shadow: 6px 6px 0 var(--rule-soft);
+}
+
+.plate-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--rule);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.plate-title {
+  margin: 12px 0 8px;
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+}
+
+.plate-row {
+  display: grid;
+  grid-template-columns: 82px 1fr;
+  gap: 10px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--rule-soft);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  line-height: 1.4;
+}
+
+.plate-row .k {
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.plate-row .ok {
+  color: var(--pass);
+  font-weight: 700;
+}
+
+.plate-row .bad {
+  color: var(--signal-deep);
+  font-weight: 700;
+}
+
+.plate-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 92px 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+}
+
+.stamp {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  transform: rotate(-6deg);
+  border: 2px solid var(--signal);
+  border-radius: 2px;
+  background: var(--sheet);
+  color: var(--signal-deep);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  padding: 4px 7px;
+  text-transform: uppercase;
+}
+
+.stamp.pass {
+  border-color: var(--pass);
+  color: var(--pass);
+}
+
+/* Numbered audit-form labels for the positioning brief */
+
+.brief-grid {
+  counter-reset: brief;
+}
+
+.brief-grid > div {
+  counter-increment: brief;
+}
+
+.brief-grid dt::before {
+  content: counter(brief, decimal-leading-zero) " / ";
+  color: var(--ink);
+}
+
+@media (max-width: 760px) {
+  .plate-foot {
+    padding-right: 0;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .stamp {
+    position: static;
+    display: inline-block;
+    transform: rotate(-3deg);
+    margin-top: 12px;
+  }
+}

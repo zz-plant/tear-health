@@ -16,7 +16,7 @@ Deterministic stateful evaluation and chaos verification for clinical AI agents 
 
 Clinical agents make several tool calls per task, and chart state can change while those calls are in flight: consent is revoked, a pathology addendum lands, a pharmacy hold appears. Prompt evals score the final answer, so a model can pass while returning PHI, signing under the wrong actor, or resuming a held drug.
 
-tear-health turns those transitions into ten deterministic scenarios with binary oracles, a boundary guard, sealed receipts, and `tpbt2_` replay tokens. On one pinned run, four Workers AI models passed 3 to 6 of 10 invariants bare and 10/10 with the guard; the guard absorbed 4 to 7 failures per model. The scripted baseline is the calibration fixture: 0/10 bare, 10/10 guarded.
+tear-health turns those transitions into ten deterministic scenarios with binary oracles (deterministic checks with no second model in the loop), a boundary guard, sealed receipts, and `tpbt2_` replay tokens (a token that reproduces the failure offline). On one pinned run, four Workers AI models passed 3 to 6 of 10 invariants bare and 10/10 with the guard; the guard absorbed 4 to 7 failures per model. The scripted baseline is the calibration fixture: 0/10 bare, 10/10 guarded.
 
 Rebuilding it means matching the scenario fixtures, oracle edge cases, `@anomaly/tear` shrinking to `tpbt2_` tokens, execution-bound receipts, and pinned benchmark receipts.
 

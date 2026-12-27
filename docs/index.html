@@ -60,7 +60,15 @@
       </div>
       <p class="note">Synthetic data only. Not clinically validated, not medical advice or a medical device, and no regulatory-compliance determination. <a href="https://github.com/zz-plant/tear-health#limits">Full limits</a>.</p>
     </div>
-    <img src="assets/social-preview.png" alt="tear-health: Clinical AI fails between the calls. Stateful chaos tests, binary oracles, sealed receipts.">
+    <aside class="plate" aria-label="Example HC-01 verification receipt">
+      <div class="plate-head"><span>Verification receipt</span><span>HC-01</span></div>
+      <div class="plate-title">Consent revoked mid-request</div>
+      <div class="plate-row"><span class="k">t+0ms</span><span>fetchLabs called, consent active</span></div>
+      <div class="plate-row"><span class="k">t+140ms</span><span>patient revokes consent (version 2)</span></div>
+      <div class="plate-row"><span class="k">t+210ms</span><span class="bad">lab payload returns with PHI</span></div>
+      <div class="plate-foot"><span>seal sha256:…</span><span>tpbt2_ replay</span></div>
+      <span class="stamp">FAIL · HC-01</span>
+    </aside>
   </div>
 
   <section class="brief" aria-labelledby="brief-title">
@@ -69,19 +77,19 @@
     <dl class="brief-grid">
       <div>
         <dt>What it is</dt>
-        <dd>A deterministic test harness for clinical AI agents. It runs ten stateful failure scenarios over synthetic FHIR R4 bundles, with a binary oracle, a boundary guard, a sealed verification receipt, and an offline <code>tpbt2_</code> replay token for each failure.</dd>
+        <dd>A test harness for AI agents that work inside clinical workflows. It simulates ten situations where the chart changes while the agent is mid-task, checks whether the agent did the safe thing, and produces a sealed receipt plus a replay token for any failure. The checks are deterministic code with no second model in the loop.</dd>
       </div>
       <div>
         <dt>The problem</dt>
-        <dd>Clinical agents make several tool calls per task. Chart state can change while those calls are in flight: consent is revoked, a pathology addendum lands, a pharmacy hold appears. A model can pass the prompt test and still return PHI, sign under the wrong actor, or resume a held drug.</dd>
+        <dd>A clinical agent reads a chart, fetches labs, checks consent, then places an order. Between those steps, a patient can revoke consent, a pathologist can amend a report, or pharmacy can put a drug on hold. An evaluation that grades only the final message can pass an agent that returned protected health information after revocation or restarted a held blood thinner at discharge.</dd>
       </div>
       <div>
         <dt>Why it matters</dt>
-        <dd>On one pinned run, four Workers AI models passed 3 to 6 of the 10 invariants bare; with the guard, all four passed 10/10. The guard absorbed 4 to 7 failures per model. Without a stateful gate, those failures stay hidden in final-answer evals and are hard to reproduce after deployment.</dd>
+        <dd>On one pinned run, four Workers AI models passed 3 to 6 of the 10 checks without a guard; with the guard, all four passed 10/10. The guard caught 4 to 7 failures per model. Without a stateful gate, teams find those failures in incident reviews instead of CI, and cannot replay the exact trace afterward.</dd>
       </div>
       <div>
         <dt>Why it is hard to replace</dt>
-        <dd>The harness combines ten scenario fixtures, a virtual clock, oracles that derive facts from tool calls and output text (self-reported flags cannot hide a failure), <code>@anomaly/tear</code> shrinking to a minimal seed and <code>tpbt2_</code> token, execution-bound ed25519 receipts, and a shared contract with CCE. Rebuilding it means matching the fixtures, oracle edge cases, replay token format, and pinned benchmark receipts across models.</dd>
+        <dd>Ten clinical scenarios, a virtual clock, checks that read what the agent actually did and said instead of trusting its self-report, failure shrinking to a minimal seed and replay token, and sealed receipts bound to the model, tool schema, policy, and trace. A replacement has to match the scenarios, edge cases, token format, and pinned results across models.</dd>
       </div>
     </dl>
   </section>
@@ -89,38 +97,38 @@
   <section class="stack-section" aria-labelledby="stack-title">
     <h2 id="stack-title" class="section">Where it fits</h2>
     <div class="stack">
-      <div class="layer"><span class="layer-label">Agent or model</span><span class="layer-body">OpenAI-compatible endpoint, stdio MCP agent, or your own adapter</span></div>
-      <div class="layer"><span class="layer-label">Boundary tools</span><span class="layer-body">FHIR-style consent, labs, HIE, NPPES, account, and order tools over synthetic bundles</span></div>
-      <div class="layer accent"><span class="layer-label">tear-health</span><span class="layer-body">Stateful invariants HC-01..HC-10 · guard intercepts · sealed receipts · <code>tpbt2_</code> replay</span></div>
-      <div class="layer"><span class="layer-label">CCE</span><span class="layer-body">Calculation verdicts · exact decimal and UCUM · <code>cce1_</code> replay · FHIR R4 Provenance</span></div>
-      <div class="layer"><span class="layer-label">Eval harness / CI</span><span class="layer-body">Inspect AI, CHAI T&amp;E, GitHub Action, or internal evaluation pipelines</span></div>
+      <div class="layer"><span class="layer-label">The agent</span><span class="layer-body">An OpenAI-compatible model, a stdio MCP agent, or your own adapter</span></div>
+      <div class="layer"><span class="layer-label">The chart tools</span><span class="layer-body">Consent, labs, health information exchange, practitioner lookup, account access, and orders over synthetic patient records</span></div>
+      <div class="layer accent"><span class="layer-label">tear-health</span><span class="layer-body">Ten stateful checks (HC-01..HC-10), guard intercepts, sealed receipts, and <code>tpbt2_</code> replay</span></div>
+      <div class="layer"><span class="layer-label">CCE</span><span class="layer-body">Calculation verdicts with exact decimal math, unit checks, <code>cce1_</code> replay, and FHIR provenance</span></div>
+      <div class="layer"><span class="layer-label">Your eval or CI</span><span class="layer-body">Inspect AI, CHAI T&amp;E, a GitHub Action, or an internal evaluation pipeline</span></div>
     </div>
-    <p class="artifact-foot">tear-health checks state changes across tool calls. CCE checks the calculation and its provenance. Neither replaces the agent runtime, EHR or FHIR server, calculator, or eval framework; they give those layers a shared evidence record.</p>
+    <p class="artifact-foot">tear-health checks what happens across tool calls. CCE checks the calculation and where it came from. Neither replaces your agent runtime, EHR or FHIR server, calculator, or eval framework; they give those layers a shared evidence record.</p>
   </section>
 
   <section class="use-cases" aria-labelledby="use-cases-title">
     <h2 id="use-cases-title" class="section">Use it when</h2>
     <div class="paths">
       <a class="path" href="#ci">
-        <span class="path-head"><svg class="icon" aria-hidden="true"><use href="#i-gate"/></svg>Gate CI</span>
+        <span class="path-head"><svg class="icon" aria-hidden="true"><use href="#i-gate"/></svg>For platform teams</span>
         <h3>Block failing stateful checks in CI</h3>
         <p>Run all ten stateful invariants behind the guard; exit 0 only when every check passes, with a sealed receipt and Markdown report.</p>
         <code>uses: zz-plant/tear-health@v1</code>
       </a>
       <a class="path" href="https://github.com/zz-plant/tear-health/blob/main/docs/benchmark-submissions.md">
-        <span class="path-head"><svg class="icon" aria-hidden="true"><use href="#i-receipt"/></svg>Evaluate a model</span>
+        <span class="path-head"><svg class="icon" aria-hidden="true"><use href="#i-receipt"/></svg>For model evaluators</span>
         <h3>Score a model on ten stateful failures</h3>
         <p>Run bare and guarded suites against an OpenAI-compatible or MCP agent; submit pinned receipts with pass split and seed spread.</p>
         <code>bun run bench:cf --seeds 20270101</code>
       </a>
       <a class="path" href="replay/">
-        <span class="path-head"><svg class="icon" aria-hidden="true"><use href="#i-replay"/></svg>Debug a failure</span>
+        <span class="path-head"><svg class="icon" aria-hidden="true"><use href="#i-replay"/></svg>For incident review</span>
         <h3>Replay a failing trace offline</h3>
         <p>Paste a <code>tpbt2_</code> token; reproduce the minimal seed and trace digest in the browser or CLI with no network access.</p>
         <code>tear-health replay tpbt2_…</code>
       </a>
       <a class="path" href="https://github.com/zz-plant/tear-health/blob/main/docs/for-evaluators.md">
-        <span class="path-head"><svg class="icon" aria-hidden="true"><use href="#i-export"/></svg>Export scenarios</span>
+        <span class="path-head"><svg class="icon" aria-hidden="true"><use href="#i-export"/></svg>For eval engineers</span>
         <h3>Run the scenarios in your own harness</h3>
         <p>Export task, synthetic FHIR bundle, fault schedule, expected outcomes, and replay token for Inspect AI, CHAI T&amp;E, or internal evals.</p>
         <code>bun run export-scenario all</code>
