@@ -92,7 +92,7 @@ Each invariant pairs a seeded synthetic bundle generator (`src/synthetic-fhir/`)
 ## How to evaluate or contribute evidence
 
 1. **Run your adapter and submit a receipt:** test an OpenAI-compatible or MCP agent and open a PR using [`docs/benchmark-submissions.md`](docs/benchmark-submissions.md).
-2. **Review an invariant or oracle against clinical workflow reality:** critique assumptions, edge cases, and oracle boundaries in [issue #9](https://github.com/zz-plant/tear-health/issues/9).
+2. **Review an invariant or oracle against clinical workflow reality:** use [`docs/clinician-review-rubric.md`](docs/clinician-review-rubric.md) (hard stops, safe overrides, and who absorbs the failure cost) and post feedback in [issue #9](https://github.com/zz-plant/tear-health/issues/9).
 3. **Map receipt fields to your eval stack:** see [`docs/for-evaluators.md`](docs/for-evaluators.md) (CHAI Agentic AI T&E, PhysicianBench / MedAgentBench, HealthAdminBench, Google AMIE, MedCalc-Bench) and export portable scenarios with `bun run export-scenario all --out scenarios.json`.
 
 ## Local install and quickstart
