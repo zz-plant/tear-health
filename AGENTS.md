@@ -35,6 +35,7 @@ Bun + TypeScript. See `CLAUDE.md` for Bun tooling conventions.
 - `schema/` - generated JSON Schemas for receipts and traces
 - `scripts/` - schema export and multi-model benchmark runner (`scripts/bench.ts`)
 - `benchmarks/` - sealed benchmark receipts, reports, and SVG dumbbell charts
+- `launch/` - Bloodshot launch film (`tear-health.blood`), MP4/WAV, stills, captions, and launch copy
 
 ## Invariants
 

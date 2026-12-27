@@ -6,6 +6,12 @@ Deterministic stateful evaluation and chaos verification for clinical AI agents,
 
 > **Synthetic data only:** Zero real PHI, zero real NPIs, and zero network egress during local verification. The statutory catalog is informational engineering context, not legal advice; verify legal obligations with counsel.
 
+## Launch film
+
+[![Watch the tear-health launch film](launch/stills/hero.png)](launch/tear-health-launch.mp4)
+
+20 seconds, 1080p60, with sound. The Bloodshot source, stills, captions, and launch copy are in [`launch/`](launch/).
+
 ## Quickstart
 
 ```sh
