@@ -20,8 +20,11 @@ The film source in `tear-health.blood` is aligned to the cool clinical-form pale
 | `tear-health-launch.mp4` | 20 s, 1080p60, H.264 + AAC (re-render via `render.sh` after source updates) |
 | `tear-health-launch.wav` | 20 s audio master, -20.0 LUFS, -2.1 dBTP |
 | `tear-health-launch.srt` | Sidecar captions matching the 5-scene timeline |
-| `tear-health.blood` | Film source (aligned to `docs/assets/site.css` tokens) |
-| `render.sh` | Reproducible render script with fail-fast artifact checks |
+| `tear-health.blood` | 16:9 film source (aligned to `docs/assets/site.css` tokens) |
+| `render.sh` | Reproducible 16:9 render script with fail-fast artifact checks |
+| `tear-health-vertical.blood` | 9:16 vertical film source (aligned to `docs/assets/site.css` tokens) |
+| `tear-health-launch-vertical.srt` | Sidecar captions for the 9:16 vertical cut |
+| `render-vertical.sh` | Reproducible 9:16 render script with fail-fast artifact checks (outputs `tear-health-launch-vertical.mp4/.wav` and `stills-vertical/` when rendered with Bloodshot) |
 | `stills/` | Six 1920x1080 frames: hero, invariants, guard-sweep, comparison, evidence, cta |
 | `contact-sheet.png` | Six-frame overview |
 | `fonts/` | Bundled SIL OFL font files and licenses |
