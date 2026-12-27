@@ -34,3 +34,12 @@ The `cross-repo-contracts` workflow checks out `zz-plant/clinical-calculation-ev
 ## Rollback
 
 See `docs/compatibility.md`. Revert the tag/commit, clear caches, rerun `scripts/game-day.sh`, and keep the previous checker version for old receipts.
+
+## Bump the pinned CCE fixture commit
+
+`cross-repo-contracts` checks out `zz-plant/clinical-calculation-evidence` at the SHA pinned in `.github/workflows/contracts.yml`. After changing CCE schemas, fixtures, or `scripts/verify_compat.py`:
+
+1. Push the CCE change and record the new commit SHA.
+2. Update `ref:` in `.github/workflows/contracts.yml` to that SHA.
+3. Run `bun run compat` locally against the sibling checkout, then push.
+4. Confirm `cross-repo-contracts` passes on the PR.
