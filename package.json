@@ -6,13 +6,14 @@
   "license": "MIT",
   "files": [
     "src",
+    "schema",
     "tear",
     "skill",
-    ".opencode/skills",
-    "scripts/bench.ts",
-    "assets",
+    ".opencode",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "CHANGELOG.md",
+    "repo-map.json"
   ],
   "publishConfig": {
     "access": "public",
