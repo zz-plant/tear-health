@@ -28,7 +28,7 @@ tear-health turns those mid-task shifts into ten repeatable stress tests over fa
 | CCE | Calculation verdicts with exact decimal math, unit checks, `cce1_` replay, and FHIR provenance |
 | Your eval or CI | Inspect AI, CHAI T&E, GitHub Action, or an internal evaluation pipeline |
 
-tear-health checks what happens across tool calls. CCE checks the calculation and where it came from. Neither replaces your agent runtime, EHR or FHIR server, calculator, or eval framework; they give those layers a shared evidence record.
+In a typical clinical-builder stack: Synthea gives you fake patients, a FHIR server like Medplum or HAPI holds the chart, MCP connects your AI agent, and tear-health + CCE check that the agent does not leak revoked patient data, restart a held drug, or miscalculate a dose before you put it in front of a clinical reviewer. Neither replaces your agent runtime, EHR or FHIR server, calculator, or eval framework; they give those layers a shared, replayable evidence record.
 
 ## Use it when
 
