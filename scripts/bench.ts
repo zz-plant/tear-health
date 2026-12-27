@@ -353,7 +353,7 @@ function resolveEndpoint(argv: string[]): {
       getFlag(argv, "base-url") ??
       process.env.OPENAI_BASE_URL ??
       "https://api.openai.com/v1",
-    apiKey: process.env.OPENAI_API_KEY,
+    apiKey: process.env.OPENAI_API_KEY ?? process.env.OPENROUTER_API_KEY,
   };
 }
 
