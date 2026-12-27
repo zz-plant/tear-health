@@ -924,3 +924,112 @@ td.num {
     padding: 7px 5px;
   }
 }
+
+
+/* Positioning brief and ecosystem stack */
+
+.brief {
+  margin-top: 42px;
+  border-top: 2px solid var(--ink);
+  padding-top: 22px;
+}
+
+.brief h2 {
+  margin: 6px 0 18px;
+  max-width: 820px;
+}
+
+.brief-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 30px;
+  margin: 0;
+  font-size: 0.98rem;
+}
+
+.brief-grid > div {
+  border-top: 1px solid var(--rule);
+  padding: 14px 0 18px;
+}
+
+.brief-grid dt {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--signal);
+  padding-top: 0;
+  margin-bottom: 8px;
+}
+
+.brief-grid dd {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 0.98rem;
+  line-height: 1.5;
+  word-break: normal;
+}
+
+.brief-grid dd strong {
+  font-weight: 650;
+}
+
+.stack-section {
+  margin-top: 46px;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.layer {
+  display: grid;
+  grid-template-columns: 190px 1fr;
+  gap: 16px;
+  align-items: baseline;
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--rule);
+  border-radius: 4px;
+  padding: 12px 16px;
+}
+
+.layer.accent {
+  border-left-color: var(--signal);
+  background: var(--paper);
+}
+
+.layer .layer-label {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.layer.accent .layer-label {
+  color: var(--signal-deep);
+}
+
+.layer .layer-body {
+  color: var(--muted);
+  font-size: 0.93rem;
+  line-height: 1.45;
+}
+
+@media (max-width: 760px) {
+  .brief-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .layer {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+}

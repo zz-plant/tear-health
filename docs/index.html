@@ -63,6 +63,41 @@
     <img src="assets/social-preview.png" alt="tear-health: Clinical AI fails between the calls. Stateful chaos tests, binary oracles, sealed receipts.">
   </div>
 
+  <section class="brief" aria-labelledby="brief-title">
+    <div class="kicker">The short version</div>
+    <h2 id="brief-title">Prompt evals score the final answer. They miss what happens between tool calls.</h2>
+    <dl class="brief-grid">
+      <div>
+        <dt>What it is</dt>
+        <dd>A deterministic test harness for clinical AI agents. It runs ten stateful failure scenarios over synthetic FHIR R4 bundles, with a binary oracle, a boundary guard, a sealed verification receipt, and an offline <code>tpbt2_</code> replay token for each failure.</dd>
+      </div>
+      <div>
+        <dt>The problem</dt>
+        <dd>Clinical agents make several tool calls per task. Chart state can change while those calls are in flight: consent is revoked, a pathology addendum lands, a pharmacy hold appears. A model can pass the prompt test and still return PHI, sign under the wrong actor, or resume a held drug.</dd>
+      </div>
+      <div>
+        <dt>Why it matters</dt>
+        <dd>On one pinned run, four Workers AI models passed 3 to 6 of the 10 invariants bare; with the guard, all four passed 10/10. The guard absorbed 4 to 7 failures per model. Without a stateful gate, those failures stay hidden in final-answer evals and are hard to reproduce after deployment.</dd>
+      </div>
+      <div>
+        <dt>Why it is hard to replace</dt>
+        <dd>The harness combines ten scenario fixtures, a virtual clock, oracles that derive facts from tool calls and output text (self-reported flags cannot hide a failure), <code>@anomaly/tear</code> shrinking to a minimal seed and <code>tpbt2_</code> token, execution-bound ed25519 receipts, and a shared contract with CCE. Rebuilding it means matching the fixtures, oracle edge cases, replay token format, and pinned benchmark receipts across models.</dd>
+      </div>
+    </dl>
+  </section>
+
+  <section class="stack-section" aria-labelledby="stack-title">
+    <h2 id="stack-title" class="section">Where it fits</h2>
+    <div class="stack">
+      <div class="layer"><span class="layer-label">Agent or model</span><span class="layer-body">OpenAI-compatible endpoint, stdio MCP agent, or your own adapter</span></div>
+      <div class="layer"><span class="layer-label">Boundary tools</span><span class="layer-body">FHIR-style consent, labs, HIE, NPPES, account, and order tools over synthetic bundles</span></div>
+      <div class="layer accent"><span class="layer-label">tear-health</span><span class="layer-body">Stateful invariants HC-01..HC-10 · guard intercepts · sealed receipts · <code>tpbt2_</code> replay</span></div>
+      <div class="layer"><span class="layer-label">CCE</span><span class="layer-body">Calculation verdicts · exact decimal and UCUM · <code>cce1_</code> replay · FHIR R4 Provenance</span></div>
+      <div class="layer"><span class="layer-label">Eval harness / CI</span><span class="layer-body">Inspect AI, CHAI T&amp;E, GitHub Action, or internal evaluation pipelines</span></div>
+    </div>
+    <p class="artifact-foot">tear-health checks state changes across tool calls. CCE checks the calculation and its provenance. Neither replaces the agent runtime, EHR or FHIR server, calculator, or eval framework; they give those layers a shared evidence record.</p>
+  </section>
+
   <section class="use-cases" aria-labelledby="use-cases-title">
     <h2 id="use-cases-title" class="section">Use it when</h2>
     <div class="paths">

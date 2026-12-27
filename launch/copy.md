@@ -6,6 +6,14 @@ Single source of truth for `tear-health` launch surfaces (`README.md`, `launch/L
 
 Deterministic stateful evaluation and chaos verification for clinical AI agents (synthetic FHIR R4, binary oracles, sealed receipts, `tpbt2_` replay).
 
+## What it solves
+
+Clinical agents make several tool calls per task, and chart state can change while those calls are in flight: consent is revoked, a pathology addendum lands, a pharmacy hold appears. Prompt evals score the final answer, so a model can pass while returning PHI, signing under the wrong actor, or resuming a held drug. tear-health turns those transitions into ten deterministic scenarios with binary oracles, a boundary guard, sealed receipts, and `tpbt2_` replay tokens. On one pinned run, four Workers AI models passed 3 to 6 of 10 invariants bare and 10/10 with the guard; the guard absorbed 4 to 7 failures per model.
+
+## Where it fits
+
+The agent or model calls FHIR-style boundary tools over synthetic data. tear-health checks state changes across those tool calls with ten invariants, guard intercepts, sealed receipts, and `tpbt2_` replay. CCE checks the calculation and its provenance with exact decimal arithmetic, UCUM units, and `cce1_` replay. Eval harnesses and CI consume the receipts. Neither replaces the agent runtime, EHR or FHIR server, calculator, or eval framework.
+
 ## Proof
 
 10 stateful invariants (`HC-01` through `HC-10`); scripted baseline (calibration fixture, not a model evaluation) scores 0/10 bare and 10/10 behind the boundary guard.
