@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. The format follows Keep a Changelog and releases are generated from Conventional Commits by release-please.
 
+## [0.1.8](https://github.com/zz-plant/tear-health/compare/v0.1.7...v0.1.8) (2026-12-27)
+
+
+### Features
+
+* **edge:** add live Agents SDK scenario, MCP endpoint, Turnstile gate, and AI Gateway route ([ae77d5b](https://github.com/zz-plant/tear-health/commit/ae77d5bc2c6bfdea0705826fe10a42e9c1743d7d))
+
 ## [0.1.7](https://github.com/zz-plant/tear-health/compare/v0.1.6...v0.1.7) (2026-12-27)
 
 
