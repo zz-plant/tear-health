@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. The format follows Keep a Changelog and releases are generated from Conventional Commits by release-please.
 
+## [0.1.5](https://github.com/zz-plant/tear-health/compare/v0.1.4...v0.1.5) (2026-12-27)
+
+
+### Bug Fixes
+
+* **launch:** pass Bloodshot verify and commit synced film renders ([7f1d0fe](https://github.com/zz-plant/tear-health/commit/7f1d0fe85e9f4e9ba92bd4e8b606480a8de1e3b1))
+
 ## [0.1.4](https://github.com/zz-plant/tear-health/compare/v0.1.3...v0.1.4) (2026-12-27)
 
 
