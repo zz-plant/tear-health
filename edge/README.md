@@ -2,6 +2,8 @@
 
 Optional Cloudflare Worker that puts the stateful idea on the edge without changing the local deterministic harness. The repo's local CLI, `tpbt2_` replay, and sealed receipts remain the source of truth.
 
+Live demo: https://tear-health-edge.kanavj.workers.dev
+
 It contains three surfaces:
 
 1. **Live HC-01 fault schedule** (`/api/scenario/run`, `/agents/*`): an Agents SDK `ScenarioAgent` Durable Object schedules the consent revocation at `t+140ms`; `fetchLabs` returns at `t+210ms`. With the guard, the in-flight boundary check denies with 403 and 0 PHI fields.

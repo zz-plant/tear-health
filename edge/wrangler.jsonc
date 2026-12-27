@@ -33,7 +33,7 @@
     "AI_GATEWAY_ID": "default",
     "DEFAULT_MODEL": "@cf/google/gemma-4-26b-a4b-it",
     "TURNSTILE_ACTION": "tear-health-demo",
-    "TURNSTILE_SITEKEY": "",
-    "TURNSTILE_HOSTNAMES": ""
+    "TURNSTILE_SITEKEY": "0x4AAAAAAHEkiRZ0HKSFnFJh",
+    "TURNSTILE_HOSTNAMES": "tear-health-edge.kanavj.workers.dev"
   }
 }

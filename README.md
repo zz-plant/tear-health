@@ -52,7 +52,7 @@ tear-health checks what happens across tool calls. CCE checks the calculation an
 
 The composite action installs Bun, runs the guarded suite, writes a sealed receipt, and posts the Markdown report to the step summary. Inputs: `seed`, `guarded`, `invariant`; outputs: `receipt-path`, `status`.
 
-For a hosted demo, [`edge/`](edge/README.md) adds a Cloudflare Worker with a Durable Object-backed HC-01 fault schedule, an HTTP MCP endpoint, Turnstile verification, and a Workers AI + AI Gateway route. The local CLI and `tpbt2_` replay remain the source of truth.
+For a hosted demo, [`edge/`](edge/README.md) adds a Cloudflare Worker with a Durable Object-backed HC-01 fault schedule, an HTTP MCP endpoint, Turnstile verification, and a Workers AI + AI Gateway route. Live demo: https://tear-health-edge.kanavj.workers.dev. The local CLI and `tpbt2_` replay remain the source of truth.
 
 **3. Watch the 20-second launch film:**
 

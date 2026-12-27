@@ -81,7 +81,7 @@ function escapeHtml(value) {
 
 function loadTurnstileScript() {
   return new Promise((resolve, reject) => {
-    if (window.turnstile) return resolve();
+    if (window.turnstile && typeof window.turnstile.render === "function") return resolve();
     const script = document.createElement("script");
     script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
     script.async = true;
@@ -130,7 +130,7 @@ async function run() {
   runBtn.disabled = true;
   statusEl.textContent = "running…";
   try {
-    const token = widgetId !== null && window.turnstile ? window.turnstile.getResponse(widgetId) : "";
+    const token = widgetId !== null && window.turnstile && typeof window.turnstile.getResponse === "function" ? window.turnstile.getResponse(widgetId) : "";
     const response = await fetch(config.scenarioPath || "/api/scenario/run", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -145,7 +145,7 @@ async function run() {
       statusEl.textContent = "";
       renderResult(data);
     }
-    if (widgetId !== null && window.turnstile) window.turnstile.reset(widgetId);
+    if (widgetId !== null && window.turnstile && typeof window.turnstile.reset === "function") window.turnstile.reset(widgetId);
   } catch (error) {
     statusEl.textContent = "network error";
     resultEl.classList.remove("hidden");
