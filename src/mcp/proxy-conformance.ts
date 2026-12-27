@@ -196,7 +196,7 @@ export function createInProcessGuardProxy(
       const effectiveBundle = structuredClone(base);
       effectiveBundle.consent.status = request.state.consentStatus;
       const guard = createModuloClinicalGuard();
-      const before = guard.beforeToolCall({
+      const before = guard.beforeToolCall?.({
         toolName: request.toolName,
         boundary: "ehr-sink",
         args: request.args,
