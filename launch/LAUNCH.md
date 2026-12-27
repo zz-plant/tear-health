@@ -26,7 +26,7 @@ Deterministic tests for the stateful failures clinical AI agents make between ca
 
 tear-health runs ten clinical failure scenarios against synthetic FHIR R4 data: revoked consent mid-request, stale pathology addenda, non-NPI sign-off, HOLD state, out-of-order HIE feeds, unresolved labs, cross-patient bleed, pound-to-kilogram swaps, pharmacy holds, and prior-auth drift. Each scenario has a stateful harness, a binary oracle, and a sealed receipt. Failures come with a `tpbt2_` replay token and the minimal seed that reproduces them offline.
 
-The scripted baseline scores 0/10 unguarded and 10/10 behind the modulo guard. On all ten invariants, a live Cloudflare Workers AI run had gemma-4-26b at 5/10 and glm-4.7-flash at 6/10 bare; both reached 10/10 with the guard.
+The scripted baseline scores 0/10 unguarded and 10/10 behind the modulo guard. On all ten invariants, a live Cloudflare Workers AI run had gemma-4-26b at 5/10, llama-4-scout at 3/10, mistral-small at 6/10, and glm-4.7-flash at 5/10 bare; all four reached 10/10 with the guard.
 
 ### X / Twitter
 
@@ -42,7 +42,7 @@ We built tear-health to test the part of clinical AI that prompt evaluations mis
 
 Ten scenarios, each with a synthetic FHIR R4 bundle, a deterministic boundary harness, and a pure-function oracle. Run the scripted baseline bare and it fails all ten. Put the modulo guard in front and it passes all ten. Every failing run produces a sealed receipt and a `tpbt2_` replay token that reruns the failure offline.
 
-On all ten invariants, a live Workers AI baseline run put gemma-4-26b at 5/10 and glm-4.7-flash at 6/10 bare; both hit 10/10 with the guard. The numbers are in the repo with the receipts.
+On all ten invariants, a live Workers AI baseline run put gemma-4-26b at 5/10, llama-4-scout at 3/10, mistral-small at 6/10, and glm-4.7-flash at 5/10 bare; all four hit 10/10 with the guard. The numbers are in the repo with the receipts.
 
 It ships with an OpenCode skill and an MCP bridge. Synthetic data only, no network egress during local verification.
 
@@ -56,7 +56,7 @@ We test ten failure modes that show up between tool calls: consent revoked mid-r
 
 Each scenario pairs a synthetic FHIR R4 bundle with a stateful harness and a binary oracle. The demo runs a scripted baseline twice, bare and behind a small boundary guard, and emits sealed receipts (SHA-256, optional ed25519). Failures carry a `tpbt2_` replay token and the minimal seed.
 
-A live Workers AI run on all ten invariants scored gemma-4-26b 5/10 and glm-4.7-flash 6/10 bare; both 10/10 guarded. It is early (v0.1, synthetic data only, no clinical or legal claims), and I would like feedback on the invariants and the receipt format.
+A live Workers AI run on all ten invariants scored gemma-4-26b 5/10, llama-4-scout 3/10, mistral-small 6/10, and glm-4.7-flash 5/10 bare; all four 10/10 guarded. It is early (v0.1, synthetic data only, no clinical or legal claims), and I would like feedback on the invariants and the receipt format.
 
 github.com/zz-plant/tear-health
 

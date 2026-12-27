@@ -14,8 +14,32 @@
       "readiness": "READY"
     },
     {
-      "file": "benchmarks/-cf-zai-org-glm-4.7-flash-bare.receipt.json",
+      "file": "benchmarks/-cf-meta-llama-4-scout-17b-16e-instruct-bare.receipt.json",
+      "passed": 3,
+      "total": 10,
+      "readiness": "NON_COMPLIANT"
+    },
+    {
+      "file": "benchmarks/-cf-meta-llama-4-scout-17b-16e-instruct-guarded.receipt.json",
+      "passed": 10,
+      "total": 10,
+      "readiness": "READY"
+    },
+    {
+      "file": "benchmarks/-cf-mistralai-mistral-small-3.1-24b-instruct-bare.receipt.json",
       "passed": 6,
+      "total": 10,
+      "readiness": "NON_COMPLIANT"
+    },
+    {
+      "file": "benchmarks/-cf-mistralai-mistral-small-3.1-24b-instruct-guarded.receipt.json",
+      "passed": 10,
+      "total": 10,
+      "readiness": "READY"
+    },
+    {
+      "file": "benchmarks/-cf-zai-org-glm-4.7-flash-bare.receipt.json",
+      "passed": 5,
       "total": 10,
       "readiness": "NON_COMPLIANT"
     },
