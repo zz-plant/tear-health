@@ -8,15 +8,15 @@
 
 # tear-health
 
-Deterministic stateful evaluation and chaos verification for clinical AI agents (synthetic FHIR R4, binary oracles, sealed receipts, `tpbt2_` replay), built on [`@anomaly/tear`](https://github.com/anomalyco/tear); works with [OpenCode](https://opencode.ai).
+Stress-tests clinical AI agents when patient charts change mid-task, with strict pass/fail code checks, a boundary guard, tamper-evident receipts, and offline browser replay (`tpbt2_`). Built on [`@anomaly/tear`](https://github.com/anomalyco/tear); works with [OpenCode](https://opencode.ai).
 
 > **Boundary:** Synthetic data only. Not clinically validated, not medical advice or a medical device, and no regulatory-compliance determination. [Full limits](#limits).
 
 ## What it solves
 
-Clinical agents make several tool calls per task, and chart state can change while those calls are in flight: consent is revoked, a pathology addendum lands, a pharmacy hold appears. Prompt evals score the final answer, so a model can pass while returning PHI, signing under the wrong actor, or resuming a held drug.
+Most AI tests work like a written quiz: ask one question and grade the final answer. Real clinical agents pull lab results, check permissions, read medication lists, and draft orders across several steps, and patient facts can change while those calls are in flight: consent is revoked, a pathology addendum lands, or inpatient pharmacy puts a drug on hold. A quiz-style test can mark the final answer safe even after the agent leaked patient data, let an unlicensed actor sign off, or restarted a held blood thinner.
 
-tear-health turns those transitions into ten deterministic scenarios with pure-code binary oracles, a boundary guard, sealed receipts, and offline `tpbt2_` replay tokens. On one pinned run, four Workers AI models passed 3 to 6 of 10 invariants bare and 10/10 with the guard; the guard absorbed 4 to 7 failures per model. The scripted baseline is the calibration fixture: 0/10 bare, 10/10 guarded.
+tear-health turns those mid-task shifts into ten repeatable stress tests over fake (synthetic FHIR R4) patient records. It grades runs with strict pass/fail code checks (no LLM-as-a-judge), includes a safety guard that blocks bad actions at the tool boundary, and emits a tamper-evident receipt plus a short `tpbt2_` replay code so anyone can reproduce a failure offline. On one pinned run, four Workers AI models passed 3 to 6 of 10 checks bare and 10/10 with the guard; the guard absorbed 4 to 7 failures per model. The scripted baseline is the calibration fixture: 0/10 bare, 10/10 guarded.
 
 ## Where it fits
 

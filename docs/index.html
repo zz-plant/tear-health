@@ -51,7 +51,7 @@
   <div class="hero">
     <div>
       <h1>Clinical AI fails<br><em>between the calls.</em></h1>
-      <p class="sub">Deterministic stateful tests for clinical agents: ten failure modes, synthetic FHIR R4 data, binary oracles, sealed receipts, and replayable failure tokens.</p>
+      <p class="sub">Stress-tests clinical AI when patient charts change mid-task: ten realistic failure modes over fake patient records, strict pass/fail code checks, a safety guard, and replayable failure receipts.</p>
       <div class="buttons">
         <a class="btn" href="replay/">Replay a failure</a>
         <a class="btn alt" href="https://github.com/zz-plant/tear-health">View on GitHub</a>
@@ -73,23 +73,23 @@
 
   <section class="brief" aria-labelledby="brief-title">
     <div class="kicker">The short version</div>
-    <h2 id="brief-title">Prompt evals score the final answer. They miss what happens between tool calls.</h2>
+    <h2 id="brief-title">Most AI tests grade the final answer. They miss what happens between steps.</h2>
     <dl class="brief-grid">
       <div>
         <dt>What it is</dt>
-        <dd>A test harness for AI agents that work inside clinical workflows. It simulates ten situations where the chart changes while the agent is mid-task, checks whether the agent did the safe thing, and produces a sealed receipt plus a replay token for any failure. The checks are deterministic code with no second model in the loop.</dd>
+        <dd>A crash-test lab and safety guard for AI assistants that work inside clinical workflows. It simulates ten situations where a patient's chart changes while the AI is mid-task, checks whether the AI did the safe thing, and produces a tamper-evident receipt plus a short replay code so anyone can re-run a failure in their browser. Every check is strict pass/fail code with no second AI judging the first.</dd>
       </div>
       <div>
         <dt>The problem</dt>
-        <dd>A clinical agent reads a chart, fetches labs, checks consent, then places an order. Between those steps, a patient can revoke consent, a pathologist can amend a report, or pharmacy can put a drug on hold. An evaluation that grades only the final message can pass an agent that returned protected health information after revocation or restarted a held blood thinner at discharge.</dd>
+        <dd>A clinical agent reads a chart, pulls labs, checks permissions, and drafts an order across several steps. Between those steps, a patient can revoke privacy consent, a pathologist can amend a report, or pharmacy can put a drug on hold. A quiz-style test that only grades the final message can pass an agent that leaked patient data after revocation or restarted a held blood thinner at discharge.</dd>
       </div>
       <div>
         <dt>Why it matters</dt>
-        <dd>On one pinned run, four Workers AI models passed 3 to 6 of the 10 checks without a guard; with the guard, all four passed 10/10. The guard caught 4 to 7 failures per model. Without a stateful gate, teams find those failures in incident reviews instead of CI, and cannot replay the exact trace afterward.</dd>
+        <dd>On one pinned run, four Workers AI models passed 3 to 6 of the 10 checks on their own; with the safety guard enabled, all four passed 10/10, with the guard catching 4 to 7 failures per model. Without a workflow gate before deployment, teams catch these failures in incident reviews instead of automated testing, with no way to replay the exact mistake.</dd>
       </div>
       <div>
         <dt>Current status</dt>
-        <dd>The ten fixtures, binary oracles, sealed receipts, and browser replay are runnable today over synthetic FHIR R4 data. External counsel (#5) and clinician (#9) sign-off are pending and tracked in <code>docs/review-status.md</code>.</dd>
+        <dd>All ten stress tests, pass/fail checks, tamper-evident receipts, and browser replay work today over synthetic FHIR R4 records. External legal (#5) and clinician (#9) sign-off are pending and tracked in <code>docs/review-status.md</code>.</dd>
       </div>
     </dl>
   </section>
