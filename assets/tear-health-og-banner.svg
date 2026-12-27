@@ -78,6 +78,6 @@
 
   <!-- Bottom rule -->
   <line x1="0" y1="582" x2="1200" y2="582" stroke="#FFFFFF" stroke-width="2"/>
-  <text x="42" y="611" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, monospace" font-size="14.5" font-weight="600" fill="#FFFFFF">SIX STATEFUL TRAPS (HC-01..HC-06) · ZERO LLM JUDGE · MIT</text>
+  <text x="42" y="611" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, monospace" font-size="14.5" font-weight="600" fill="#FFFFFF">TEN STATEFUL INVARIANTS (HC-01..HC-10) · ZERO LLM JUDGE · MIT</text>
   <text x="1158" y="611" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, monospace" font-size="14.5" font-weight="600" fill="#FF1A00">BREAK IT BEFORE JAN 1, 2027</text>
 </svg>
