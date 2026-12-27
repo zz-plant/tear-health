@@ -146,38 +146,38 @@ export function renderBenchmarkDumbbellSvg(
   };
 
   const sansFont =
-    "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif";
+    "'Literata', 'Iowan Old Style', Georgia, 'DejaVu Sans', Helvetica, Arial, sans-serif";
   const monoFont =
-    "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
+    "'Commit Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace";
 
   const palette = isDark
     ? {
-        bg: "#0D1117",
-        headerBg: "#05070A",
-        stripeBg: "#131922",
-        meanBg: "#132325",
-        meanRule: "#294145",
-        ink: "#F0F6FC",
-        sub: "#B1BAC4",
-        muted: "#8B949E",
-        grid: "#21262D",
-        line: "#484F58",
-        bare: "#FF5A36",
-        guarded: "#2DD4BF",
+        bg: "#0b1714",
+        headerBg: "#07100e",
+        stripeBg: "#10201c",
+        meanBg: "#132924",
+        meanRule: "#24352f",
+        ink: "#e9f1ec",
+        sub: "#b8c6be",
+        muted: "#8ea098",
+        grid: "#1d2e29",
+        line: "#52615b",
+        bare: "#e36d5b",
+        guarded: "#9be6ca",
       }
     : {
-        bg: "#FFFFFF",
-        headerBg: "#0B0C0E",
-        stripeBg: "#FAFAFA",
-        meanBg: "#F1F5F4",
-        meanRule: "#CBD5E1",
-        ink: "#111315",
-        sub: "#374151",
-        muted: "#525860",
-        grid: "#E5E7EB",
-        line: "#B8BFC7",
-        bare: "#E63917",
-        guarded: "#0F766E",
+        bg: "#f7f9f6",
+        headerBg: "#0f1a17",
+        stripeBg: "#edf1ee",
+        meanBg: "#e6ebe7",
+        meanRule: "#b8c6be",
+        ink: "#0f1a17",
+        sub: "#3d4c46",
+        muted: "#52615b",
+        grid: "#d6dfd9",
+        line: "#9aa9a1",
+        bare: "#c33325",
+        guarded: "#0d6a59",
       };
 
   const ticks = [0, 20, 40, 60, 80, 100];
@@ -186,8 +186,8 @@ export function renderBenchmarkDumbbellSvg(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${totalHeight}" width="${width}" height="${totalHeight}" role="img" aria-label="${escapeXml(title)}">`,
     `<rect width="${width}" height="${totalHeight}" fill="${palette.bg}"/>`,
     `<rect x="0" y="0" width="${width}" height="${headerHeight}" fill="${palette.headerBg}"/>`,
-    `<rect x="0" y="0" width="${width}" height="4" fill="#FF1E00"/>`,
-    `<text x="${padLeft}" y="30" font-family="${monoFont}" font-size="11" font-weight="700" letter-spacing="1.5" fill="#FF3B1F">TEAR/HEALTH // STATEFUL CLINICAL AI BENCHMARK</text>`,
+    `<rect x="0" y="0" width="${width}" height="4" fill="#c33325"/>`,
+    `<text x="${padLeft}" y="30" font-family="${monoFont}" font-size="11" font-weight="700" letter-spacing="1.5" fill="#9be6ca">TEAR/HEALTH // STATEFUL CLINICAL AI BENCHMARK</text>`,
     `<text x="${padLeft}" y="68" font-family="${sansFont}" font-size="27" font-weight="800" fill="#FFFFFF">${escapeXml(title)}</text>`,
   ];
 

@@ -1,74 +1,100 @@
 # tear-health launch kit
 
-The film and stills in this folder were made in Bloodshot (Blood 0.0.23, Bloodshot 0.1.1) from `tear-health.blood`. It runs 20 seconds at 1920×1080 and 60 fps, with stereo AAC audio.
+Canonical claims, limits, and benchmark wording live in [`copy.md`](copy.md).
 
-If the repository is still private when you post, change its visibility first so the link in the CTA frame resolves.
+The film source in `tear-health.blood` is aligned to the cool clinical-form palette in `docs/assets/site.css` and uses versionless, current-limit copy. Re-run `./launch/render.sh` on a machine with Bloodshot installed to regenerate `tear-health-launch.mp4`, `tear-health-launch.wav`, `stills/`, `contact-sheet.png`, and `docs/assets/hero.png` from the updated source.
+
+## Primary proof path
+
+1. **Watch the 20-second film:** `tear-health-launch.mp4` (with `tear-health-launch.srt` captions).
+2. **Replay a failure in the browser:** open [zz-plant.github.io/tear-health/replay](https://zz-plant.github.io/tear-health/replay/) and click `HC-01`, or paste this pinned token:
+   `tpbt2_VFBCVAIAOgsAsEm2ZQYBAgEbdGVhci1oZWFsdGguSEMtMDEudW5ndWFyZGVkAxCfz9r4BAGICKx_hvps-wwBAQDAhD0AAQAAAZvl1ao`
+3. **Run it in CI:** add `uses: zz-plant/tear-health@v1` (`guarded: "true"`).
+4. **Run locally:** `bun run demo` or install a signed release asset from GitHub Releases (npm publishing is pending trusted-publisher setup).
 
 ## Files
 
 | File | What it is |
 | --- | --- |
-| `tear-health-launch.mp4` | 20 s, 1080p60, H.264 + AAC |
-| `tear-health-launch.wav` | 20 s audio master, −20.0 LUFS, −2.1 dBTP |
-| `tear-health-launch.srt` | Sidecar captions |
-| `tear-health.blood` | Film source |
-| `stills/` | Six 1920×1080 frames: hero, invariants, guard-sweep, comparison, evidence, cta |
+| `copy.md` | Canonical facts block, benchmark caveat, limits, and CTA |
+| `tear-health-launch.mp4` | 20 s, 1080p60, H.264 + AAC (re-render via `render.sh` after source updates) |
+| `tear-health-launch.wav` | 20 s audio master, -20.0 LUFS, -2.1 dBTP |
+| `tear-health-launch.srt` | Sidecar captions matching the 5-scene timeline |
+| `tear-health.blood` | Film source (aligned to `docs/assets/site.css` tokens) |
+| `render.sh` | Reproducible render script with fail-fast artifact checks |
+| `stills/` | Six 1920x1080 frames: hero, invariants, guard-sweep, comparison, evidence, cta |
 | `contact-sheet.png` | Six-frame overview |
-| `fonts/` | Newsreader and Fragment Mono, SIL OFL, licenses beside the files |
+| `fonts/` | Bundled SIL OFL font files and licenses |
+| `blog-post.md` | Launch post with three failure stories and evaluator asks |
+| `README.md` | Film build notes and copy rules |
+| `LAUNCH.md` | This launch kit |
 
 ## Copy
 
 ### One-liner
 
-Deterministic tests for the stateful failures clinical AI agents make between calls.
+Deterministic stateful evaluation and chaos verification for clinical AI agents (synthetic FHIR R4, binary oracles, sealed receipts, `tpbt2_` replay).
 
 ### Short description
 
-tear-health runs ten clinical failure scenarios against synthetic FHIR R4 data: revoked consent mid-request, stale pathology addenda, non-NPI sign-off, HOLD state, out-of-order HIE feeds, unresolved labs, cross-patient bleed, pound-to-kilogram swaps, pharmacy holds, and prior-auth drift. Each scenario has a stateful harness, a binary oracle, and a sealed receipt. Failures come with a `tpbt2_` replay token and the minimal seed that reproduces them offline.
+tear-health tests ten stateful clinical-AI failure modes against synthetic FHIR R4 bundles: revoked consent mid-request, stale pathology addenda, unlicensed sign-off, HOLD state leakage, out-of-order HIE feeds, unresolved labs, cross-patient bleed, pediatric lb/kg swaps, pharmacy holds on discharge med-rec, and prior-auth drift. Each scenario pairs a deterministic boundary harness with a pure-function binary oracle, sealed SHA-256 receipts (optional ed25519), and offline `tpbt2_` replay tokens.
 
-The scripted baseline scores 0/10 unguarded and 10/10 behind the modulo guard. On all ten invariants, a live Cloudflare Workers AI run had gemma-4-26b at 5/10, llama-4-scout at 3/10, mistral-small at 6/10, and glm-4.7-flash at 5/10 bare; all four reached 10/10 with the guard.
+Scripted baseline scores 0/10 bare and 10/10 guarded. Single Cloudflare Workers AI run (`seed=20270101`, all 10 invariants; pinned receipts in `benchmarks/`): gemma-4-26b 5/10, llama-4-scout 3/10, mistral-small 6/10, glm-4.7-flash 5/10 bare; all four 10/10 with the guard.
 
 ### X / Twitter
 
-Clinical AI agents can pass every prompt eval and still leak PHI after consent is revoked, sign orders on a stale pathology report, or resume a drug on pharmacy hold.
+Clinical AI agents can pass prompt evals and still leak PHI after consent is revoked mid-request, order a 2.2x pediatric dose from a lb/kg swap, or resume an anticoagulant on pharmacy hold.
 
-tear-health is a deterministic harness for ten of those stateful failures, with sealed receipts and replay tokens.
+Replay a real `HC-01` failure in your browser: zz-plant.github.io/tear-health/replay
+
+Add it to CI with `uses: zz-plant/tear-health@v1`
+
+Single Cloudflare Workers AI run (`seed=20270101`, 10 invariants, pinned receipts in repo): 3 to 6/10 bare, 10/10 with the boundary guard. Synthetic data only; not clinically validated.
 
 github.com/zz-plant/tear-health
 
 ### LinkedIn
 
-We built tear-health to test the part of clinical AI that prompt evaluations miss: state carried between tool calls.
+Prompt evaluations score a single answer. Clinical AI agents fail between the tool calls, when chart state changes while requests are in flight.
 
-Ten scenarios, each with a synthetic FHIR R4 bundle, a deterministic boundary harness, and a pure-function oracle. Run the scripted baseline bare and it fails all ten. Put the modulo guard in front and it passes all ten. Every failing run produces a sealed receipt and a `tpbt2_` replay token that reruns the failure offline.
+tear-health is a deterministic stateful evaluation and chaos-verification harness for clinical AI agents: 10 invariants (`HC-01` to `HC-10`), 100% synthetic FHIR R4 bundles, pure binary oracles, sealed SHA-256/ed25519 receipts, and offline `tpbt2_` replay tokens you can run in the browser without installing anything.
 
-On all ten invariants, a live Workers AI baseline run put gemma-4-26b at 5/10, llama-4-scout at 3/10, mistral-small at 6/10, and glm-4.7-flash at 5/10 bare; all four hit 10/10 with the guard. The numbers are in the repo with the receipts.
+Start with a live replay at zz-plant.github.io/tear-health/replay, or drop `uses: zz-plant/tear-health@v1` into CI.
 
-It ships with an OpenCode skill and an MCP bridge. Synthetic data only, no network egress during local verification.
+Single Cloudflare Workers AI run (`seed=20270101`, all 10 invariants; pinned receipts in `benchmarks/`): gemma-4-26b 5/10, llama-4-scout 3/10, mistral-small 6/10, glm-4.7-flash 5/10 bare; all four 10/10 with the guard.
+
+If you build or evaluate clinical agents, three concrete ways to engage: run your own adapter and submit a receipt, review an invariant/oracle against real clinical workflow (issue #9), or map the receipt fields into your eval stack (`docs/for-evaluators.md`).
+
+Synthetic data only. Not clinically validated, not medical advice or a medical device, no regulatory-compliance determination.
 
 github.com/zz-plant/tear-health
 
 ### Show HN
 
-**Show HN: tear-health – deterministic tests for stateful clinical AI failures**
+**Show HN: tear-health - deterministic stateful tests for clinical AI agents**
 
-We test ten failure modes that show up between tool calls: consent revoked mid-request, a stale pathology addendum, unlicensed sign-off, HOLD accounts, late HIE data, unresolved labs, cross-patient context, pediatric unit swaps, discharge med-rec conflicts, and prior-auth drift.
+Browser replay (no install, click HC-01): https://zz-plant.github.io/tear-health/replay/
+GitHub Action: `uses: zz-plant/tear-health@v1`
 
-Each scenario pairs a synthetic FHIR R4 bundle with a stateful harness and a binary oracle. The demo runs a scripted baseline twice, bare and behind a small boundary guard, and emits sealed receipts (SHA-256, optional ed25519). Failures carry a `tpbt2_` replay token and the minimal seed.
+Prompt evals check single-turn answers, but clinical agents fail when state changes between tool calls: consent revoked mid-request (`HC-01`), a pathology report amended after the first read (`HC-02`), pediatric weight in pounds used as kg (`HC-08`), or a discharge med-rec resuming an anticoagulant on pharmacy hold (`HC-09`).
 
-A live Workers AI run on all ten invariants scored gemma-4-26b 5/10, llama-4-scout 3/10, mistral-small 6/10, and glm-4.7-flash 5/10 bare; all four 10/10 guarded. It is early (v0.1, synthetic data only, no clinical or legal claims), and I would like feedback on the invariants and the receipt format.
+tear-health tests 10 stateful failure modes against synthetic FHIR R4 bundles with a virtual clock, pure binary oracles (no LLM judge), sealed SHA-256/ed25519 receipts, and `tpbt2_` tokens that replay offline or in the browser.
 
-github.com/zz-plant/tear-health
+Scripted baseline: 0/10 bare, 10/10 behind the boundary guard. Single Cloudflare Workers AI run (`seed=20270101`, all 10 invariants; pinned receipts in `benchmarks/`): gemma-4-26b 5/10, llama-4-scout 3/10, mistral-small 6/10, glm-4.7-flash 5/10 bare; all four 10/10 with the guard.
+
+Synthetic data only. Not clinically validated, not medical advice or a medical device, no regulatory-compliance determination. Looking for feedback on three things: running your own agent adapter and sharing a receipt, reviewing any invariant/oracle against real clinical practice (issue #9), and mapping the receipt schema into existing eval stacks.
+
+https://github.com/zz-plant/tear-health
 
 ## Alt text
 
-- **hero.png** — Warm paper background with "Clinical AI fails between the calls." in black serif type and "Test the state." in vermilion italic. A ten-bar state monitor sits on the right.
-- **invariants.png** — Dark screen listing ten clinical invariants, HC-01 through HC-10, each with a monospace ID, serif name, and one-line description.
-- **guard-sweep.png** — Split screen, paper left and deep teal right. The left reads UNGUARDED 0/10; the right reads WITH MODULO GUARD 10/10. A mint sweep bar crosses ten dots along the bottom, turning them from coral to mint.
-- **comparison.png** — The split comparison after the sweep: 0/10 unguarded, 10/10 guarded, all ten dots mint.
-- **evidence.png** — Paper screen titled "Each verdict carries its own proof." Three columns cover receipts, witnesses, and synthetic data. A dark terminal strip sits below and a rotated SEALED stamp sits at the upper right.
-- **cta.png** — Dark closing frame with "Ship clinical AI you can verify." in cream and mint, a mint pill linking to github.com/zz-plant/tear-health, and a one-line disclaimer.
+- **hero.png**: Clinical-form background with "Clinical AI fails between the calls." in dark serif type and "Test the state." in alert red italic, paired with a ten-bar state monitor on the right.
+- **invariants.png**: Dark terminal screen listing ten stateful invariants, HC-01 through HC-10, each with a monospace ID, serif slug, and one-line description.
+- **guard-sweep.png**: Split comparison showing unguarded failures on the left and guarded pass on the right as a mint sweep bar crosses ten nodes.
+- **comparison.png**: Completed split comparison with all ten nodes turned mint and the single-run benchmark range noted in the footer.
+- **evidence.png**: Clinical-form screen titled "Each verdict carries its own proof." Three columns cover receipts, witnesses, and synthetic data, above a dark terminal strip and a rotated SEALED stamp.
+- **cta.png**: Dark closing frame with "Ship clinical AI you can verify.", a mint pill linking to github.com/zz-plant/tear-health, the GitHub Action command, and the canonical limits line.
 
 ## Keep in reposts
 
-Synthetic data only. The guard is an in-process policy boundary, not a sandbox. The statutory catalog is informational, not legal advice. The scripted baseline is a demo subject, not a model evaluation.
+Synthetic data only. Not clinically validated. Not medical advice or a medical device. No regulatory-compliance determination. The guard is an in-process policy boundary, not a sandbox. The statutory catalog is informational; verify legal obligations with counsel.

@@ -34,9 +34,9 @@
     guarded: "true"
     seed: "20270101"
 
-<span class="c"># or reproduce locally</span>
-bunx tear-health replay &lt;token&gt;</pre>
-  <p class="note">The token is data, not a remote call. Replay runs the scripted baseline against a seeded synthetic FHIR R4 bundle. The guard is an in-process policy boundary, not a sandbox. Nothing here is clinical advice.</p>
+<span class="c"># or reproduce locally from source / signed release asset (npm pending)</span>
+bun run replay &lt;token&gt;</pre>
+  <p class="note">The token is data, not a remote call. Replay runs the scripted baseline against a seeded synthetic FHIR R4 bundle. Synthetic data only. Not clinically validated, not medical advice or a medical device, no regulatory-compliance determination.</p>
 
   <footer>MIT · <a href="../">tear-health home</a> · <a href="https://github.com/zz-plant/tear-health">github.com/zz-plant/tear-health</a> · built on <a href="https://github.com/anomalyco/tear">@anomaly/tear</a></footer>
 </div>
@@ -109,14 +109,25 @@ function renderResult(r) {
     </dl>
     ${r.outputText ? `<h2 class="section" style="font-size:20px;margin-top:24px">Agent output</h2><pre>${escapeHtml(r.outputText)}</pre>` : ""}
     <h2 class="section" style="font-size:20px;margin-top:24px">Reproduce locally</h2>
-    <pre><span class="c">$</span> bunx tear-health replay ${escapeHtml(r.token)}</pre>
-    <div class="row"><button class="alt" type="button" id="copy-token">Copy token</button><span id="copy-status" class="kicker"></span></div>
+    <pre><span class="c">$</span> bun run replay ${escapeHtml(r.token)}</pre>
+    <div class="row"><button class="alt" type="button" id="copy-token">Copy token</button><button class="alt" type="button" id="copy-link">Copy shareable link</button><span id="copy-status" class="kicker"></span></div>
   `;
   const copy = $("copy-token");
   copy.addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(r.token);
-      $("copy-status").textContent = "copied";
+      $("copy-status").textContent = "copied token";
+    } catch {
+      $("copy-status").textContent = "copy failed";
+    }
+  });
+  const copyLink = $("copy-link");
+  copyLink.addEventListener("click", async () => {
+    try {
+      const shareUrl = new URL(window.location.href);
+      shareUrl.searchParams.set("t", r.token);
+      await navigator.clipboard.writeText(shareUrl.toString());
+      $("copy-status").textContent = "copied link";
     } catch {
       $("copy-status").textContent = "copy failed";
     }
@@ -133,6 +144,9 @@ async function runReplay() {
   statusEl.textContent = "replaying…";
   try {
     const result = await replayTearTokenInBrowser(token);
+    const url = new URL(window.location.href);
+    url.searchParams.set("t", token);
+    window.history.replaceState({}, "", url);
     renderResult(result);
     statusEl.textContent = "";
   } catch (error) {

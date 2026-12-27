@@ -84,4 +84,22 @@ else
   echo "== contact sheet skipped (set BLOODSHOT_BIN to the standalone bloodshot CLI)"
 fi
 
-echo "== wrote $HERE/tear-health-launch.mp4 and stills"
+cp "$HERE/stills/hero.png" "$ROOT/docs/assets/hero.png"
+
+for req in \
+  "$HERE/tear-health-launch.mp4" \
+  "$HERE/tear-health-launch.wav" \
+  "$HERE/tear-health-launch.srt" \
+  "$HERE/stills/hero.png" \
+  "$HERE/stills/invariants.png" \
+  "$HERE/stills/guard-sweep.png" \
+  "$HERE/stills/comparison.png" \
+  "$HERE/stills/evidence.png" \
+  "$HERE/stills/cta.png"; do
+  if [ ! -s "$req" ]; then
+    echo "ERROR: missing or empty launch artifact: $req" >&2
+    exit 1
+  fi
+done
+
+echo "== verified and wrote $HERE/tear-health-launch.mp4, wav, srt, stills, and docs/assets/hero.png"

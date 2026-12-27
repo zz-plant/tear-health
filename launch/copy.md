@@ -1,0 +1,31 @@
+# Canonical launch copy
+
+Single source of truth for `tear-health` launch surfaces (`README.md`, `launch/LAUNCH.md`, `launch/blog-post.md`, `docs/index.html`, and social posts). Keep claims aligned here before editing downstream copy.
+
+## What it is
+
+Deterministic stateful evaluation and chaos verification for clinical AI agents (synthetic FHIR R4, binary oracles, sealed receipts, `tpbt2_` replay).
+
+## Proof
+
+10 stateful invariants (`HC-01` through `HC-10`); scripted baseline scores 0/10 bare and 10/10 behind the boundary guard.
+
+## Benchmark (canonical one-sentence caveat)
+
+Single Cloudflare Workers AI run (`seed=20270101`, all 10 invariants; pinned receipts in `benchmarks/`): gemma-4-26b 5/10, llama-4-scout 3/10, mistral-small 6/10, glm-4.7-flash 5/10 bare; all four 10/10 with the guard.
+
+## Limits (canonical)
+
+Synthetic data only. Not clinically validated. Not medical advice or a medical device. No regulatory-compliance determination. The guard is an in-process policy boundary, not a sandbox. The statutory catalog is informational; verify legal obligations with counsel.
+
+## Primary proof path
+
+1. **Replay a failure in the browser:** open `https://zz-plant.github.io/tear-health/replay/` and click `HC-01` (or paste a `tpbt2_` token).
+2. **Run it in CI:** `uses: zz-plant/tear-health@v1`
+3. **Run locally:** `bun run demo` or install a signed release asset from GitHub Releases (npm publishing is pending trusted-publisher setup).
+
+## Specific asks (CTA)
+
+- **Run your adapter and share a receipt:** test an OpenAI-compatible or MCP agent and submit a receipt via [`docs/benchmark-submissions.md`](../docs/benchmark-submissions.md).
+- **Review an invariant or oracle:** check the clinical workflow assumptions and oracle boundaries against real practice (issue #9).
+- **Map receipt fields to your eval stack:** use [`docs/for-evaluators.md`](../docs/for-evaluators.md) and `bun run export-scenario all` to wire scenarios into Inspect AI, CHAI T&E, or internal harnesses.

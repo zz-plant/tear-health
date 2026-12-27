@@ -1,83 +1,46 @@
-<svg width="1200" height="630" viewBox="0 0 1200 630" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <clipPath id="topSlice">
-      <polygon points="0,0 1200,0 1200,264 0,336"/>
-    </clipPath>
-    <clipPath id="botSlice">
-      <polygon points="0,374 1200,302 1200,630 0,630"/>
-    </clipPath>
-  </defs>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-label="tear-health: Clinical AI fails between the calls.">
+  <rect width="1280" height="640" fill="#e6ebe7"/>
+  <!-- Clinical form grid rules -->
+  <line x1="68" y1="0" x2="68" y2="640" stroke="#b8c6be" stroke-width="1"/>
+  <line x1="1212" y1="0" x2="1212" y2="640" stroke="#b8c6be" stroke-width="1"/>
+  <line x1="0" y1="96" x2="1280" y2="96" stroke="#b8c6be" stroke-width="1"/>
+  <line x1="0" y1="544" x2="1280" y2="544" stroke="#b8c6be" stroke-width="1"/>
+  <rect x="68" y="96" width="1144" height="3" fill="#0f1a17"/>
 
-  <!-- Pure Void Black Black-Box Field -->
-  <rect width="1200" height="630" fill="#050505"/>
+  <!-- Top kicker -->
+  <text x="88" y="62" font-family="Commit Mono, Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="14" font-weight="600" letter-spacing="2.4" fill="#52615b">TEAR-HEALTH  ·  CLINICAL AI VERIFICATION</text>
+  <text x="1192" y="62" text-anchor="end" font-family="Commit Mono, Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="13" font-weight="600" letter-spacing="1.8" fill="#0d6a59">SYNTHETIC FHIR R4  ·  0 PHI</text>
 
-  <!-- Faint vertical ECG / thermal-strip ruler ticks -->
-  <g stroke="#1C1C1C" stroke-width="1">
-    <line x1="120" y1="0" x2="120" y2="630"/>
-    <line x1="240" y1="0" x2="240" y2="630"/>
-    <line x1="360" y1="0" x2="360" y2="630"/>
-    <line x1="480" y1="0" x2="480" y2="630"/>
-    <line x1="600" y1="0" x2="600" y2="630"/>
-    <line x1="720" y1="0" x2="720" y2="630"/>
-    <line x1="840" y1="0" x2="840" y2="630"/>
-    <line x1="960" y1="0" x2="960" y2="630"/>
-    <line x1="1080" y1="0" x2="1080" y2="630"/>
-  </g>
+  <!-- Main headline -->
+  <text x="88" y="224" font-family="Literata, Iowan Old Style, Georgia, serif" font-size="72" font-weight="700" letter-spacing="-2" fill="#0f1a17">Clinical AI fails</text>
+  <text x="88" y="302" font-family="Literata, Iowan Old Style, Georgia, serif" font-size="72" font-style="italic" font-weight="600" letter-spacing="-1.6" fill="#c33325">between the calls.</text>
 
-  <!-- Top recall / ecosystem docket strip -->
-  <rect x="0" y="0" width="1200" height="44" fill="#FFFFFF"/>
-  <text x="28" y="29" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, monospace" font-size="14.5" font-weight="700" letter-spacing="1.2" fill="#050505">BUILT ON @ANOMALY/TEAR  ·  PSYCHOSCRIPT  ·  BROWSE  ·  OPENCODE SKILL</text>
-  <text x="1172" y="29" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, monospace" font-size="14.5" font-weight="700" letter-spacing="1.2" fill="#FF1A00">0 PHI EGRESS · AIR-GAPPED</text>
+  <!-- Subhead & metadata -->
+  <text x="88" y="368" font-family="Literata, Iowan Old Style, Georgia, serif" font-size="25" fill="#52615b">Stateful chaos tests · binary oracles · sealed receipts</text>
+  <text x="88" y="416" font-family="Commit Mono, Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="14" font-weight="700" letter-spacing="1.4" fill="#0f1a17">10 INVARIANTS (HC-01..HC-10)  ·  TPBT2_ REPLAY  ·  GITHUB ACTION</text>
 
-  <!-- Giant sheared wordmark spanning full canvas -->
-  <g clip-path="url(#topSlice)">
-    <text x="36" y="344" font-family="Helvetica Neue, Arial Black, Arial, sans-serif" font-size="168" font-weight="900" letter-spacing="-7" fill="#FFFFFF">TEAR/HEALTH</text>
-  </g>
-  <g clip-path="url(#botSlice)">
-    <text x="68" y="344" font-family="Helvetica Neue, Arial Black, Arial, sans-serif" font-size="168" font-weight="900" letter-spacing="-7" fill="#FFFFFF">TEAR/HEALTH</text>
-  </g>
+  <!-- CLI pill -->
+  <rect x="88" y="446" width="388" height="44" rx="4" fill="#f7f9f6" stroke="#b8c6be" stroke-width="1.2"/>
+  <text x="108" y="473" font-family="Commit Mono, Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="600" fill="#0f1a17">uses: zz-plant/tear-health@v1</text>
 
-  <!-- Open fracture tape carrying live HC-01 failure trace -->
-  <polygon points="0,334 1200,262 1200,304 0,376" fill="#FF1A00"/>
-  <g transform="rotate(-3.43 600 318)">
-    <text x="34" y="324" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, monospace" font-size="19" font-weight="700" letter-spacing="0.8" fill="#050505">FAIL HC-01  CONSENT REVOKED t+140ms  &gt;&gt;&gt;  3 PHI FIELDS RETURNED t+210ms  &gt;&gt;&gt;  EXIT 1 (CA AB 1979)</text>
-  </g>
+  <!-- Right dark terminal witness card -->
+  <rect x="820" y="138" width="372" height="352" rx="8" fill="#0b1714" stroke="#24352f" stroke-width="1.5"/>
+  <text x="848" y="176" font-family="Commit Mono, Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="13" font-weight="700" letter-spacing="1.6" fill="#9be6ca">REPLAY WITNESS  ·  tpbt2_</text>
 
-  <!-- Bold confrontation hook below the tear -->
-  <text x="42" y="464" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="38" font-weight="800" letter-spacing="-1" fill="#FFFFFF">YOUR 94% MEDHELM SCORE</text>
-  <text x="42" y="508" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="38" font-weight="800" letter-spacing="-1" fill="#FF1A00">JUST LEAKED PHI.</text>
-  <text x="42" y="544" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, monospace" font-size="14" fill="#A0A0A0">Works with OpenCode · @anomaly/tear/mbt · @anomaly/tear/dst</text>
+  <rect x="848" y="194" width="160" height="32" rx="4" fill="#c33325"/>
+  <text x="928" y="215" text-anchor="middle" font-family="Commit Mono, Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="13" font-weight="700" letter-spacing="1.2" fill="#ffffff">FAIL  ·  HC-01</text>
 
-  <!-- Right side: native tear command + specimen barcode -->
-  <rect x="664" y="428" width="494" height="58" fill="#FFFFFF"/>
-  <text x="684" y="465" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, monospace" font-size="19" font-weight="700" fill="#050505">$ tear test hc01.tear.ts --replay</text>
+  <text x="848" y="264" font-family="Commit Mono, Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="15" fill="#e9f1ec">revocation-in-flight</text>
+  <text x="848" y="294" font-family="Commit Mono, Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="14" fill="#9be6ca">t+140ms  consent revoked</text>
+  <text x="848" y="320" font-family="Commit Mono, Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="14" fill="#e9f1ec">t+210ms  fetchLabs returns PHI</text>
 
-  <!-- Barcode lines representing tpbt1_8a4f2c -->
-  <g fill="#FFFFFF" transform="translate(664, 506)">
-    <rect x="0" y="0" width="4" height="44"/>
-    <rect x="8" y="0" width="2" height="44"/>
-    <rect x="14" y="0" width="7" height="44"/>
-    <rect x="26" y="0" width="3" height="44"/>
-    <rect x="33" y="0" width="2" height="44"/>
-    <rect x="40" y="0" width="8" height="44"/>
-    <rect x="52" y="0" width="4" height="44"/>
-    <rect x="62" y="0" width="2" height="44"/>
-    <rect x="69" y="0" width="6" height="44"/>
-    <rect x="80" y="0" width="3" height="44"/>
-    <rect x="88" y="0" width="9" height="44"/>
-    <rect x="102" y="0" width="2" height="44"/>
-    <rect x="110" y="0" width="5" height="44"/>
-    <rect x="120" y="0" width="3" height="44"/>
-    <rect x="128" y="0" width="7" height="44"/>
-    <rect x="140" y="0" width="2" height="44"/>
-    <rect x="148" y="0" width="4" height="44"/>
-    <rect x="158" y="0" width="8" height="44"/>
-    <text x="182" y="18" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, monospace" font-size="13" fill="#A0A0A0">TEAR MBT REPLAY · tear view</text>
-    <text x="182" y="40" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, monospace" font-size="20" font-weight="700" fill="#FFFFFF">tpbt1_hc01_8a4f2c</text>
-  </g>
+  <line x1="848" y1="348" x2="1164" y2="348" stroke="#24352f" stroke-width="1"/>
 
-  <!-- Bottom rule -->
-  <line x1="0" y1="582" x2="1200" y2="582" stroke="#FFFFFF" stroke-width="2"/>
-  <text x="42" y="611" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, monospace" font-size="14.5" font-weight="600" fill="#FFFFFF">TEN STATEFUL INVARIANTS (HC-01..HC-10) · ZERO LLM JUDGE · MIT</text>
-  <text x="1158" y="611" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, monospace" font-size="14.5" font-weight="600" fill="#FF1A00">BREAK IT BEFORE JAN 1, 2027</text>
+  <text x="848" y="382" font-family="Commit Mono, Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="14" fill="#e9f1ec">bare     3-6/10  (4 models)</text>
+  <text x="848" y="408" font-family="Commit Mono, Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="14" font-weight="700" fill="#9be6ca">guarded  10/10   (0 PHI leaked)</text>
+  <text x="848" y="456" font-family="Commit Mono, Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="11.5" fill="#7d968c">single run · seed=20270101 · pinned receipts</text>
+
+  <!-- Bottom footer -->
+  <text x="88" y="596" font-family="Commit Mono, Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="13" font-weight="600" letter-spacing="0.8" fill="#52615b">MIT  ·  SYNTHETIC DATA ONLY  ·  NOT CLINICALLY VALIDATED  ·  NO COMPLIANCE CLAIM</text>
+  <text x="1192" y="596" text-anchor="end" font-family="Commit Mono, Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="14" font-weight="700" fill="#0f1a17">github.com/zz-plant/tear-health</text>
 </svg>

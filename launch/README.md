@@ -23,7 +23,9 @@ cd /path/to/bloodshot
 ./target/tear_health --stills target/th_stills --at f90,f420,f560,f760,f1000,f1160
 ```
 
-The film uses the Newsreader and Fragment Mono faces in `fonts/` (SIL OFL, licenses included). The checked-in source has a placeholder `FONT_DIR`; `render.sh` rewrites that line to the active checkout path.
+The film source (`tear-health.blood`) has been updated to match the cool clinical-form palette in `docs/assets/site.css` and versionless, current-limit copy. Re-run `./launch/render.sh` on a machine with Bloodshot installed to regenerate `tear-health-launch.mp4`, `tear-health-launch.wav`, `stills/`, `contact-sheet.png`, and `docs/assets/hero.png` so checked-in binaries match the updated source.
+
+The checked-in source uses the SIL OFL faces in `fonts/` and has a placeholder `FONT_DIR`; `render.sh` rewrites that line to the active checkout path and fails fast if any claimed artifact (`mp4`, `wav`, `srt`, or any of the six stills) is missing.
 
 ## Checks
 
