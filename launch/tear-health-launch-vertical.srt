@@ -1,0 +1,23 @@
+1
+00:00:00,120 --> 00:00:03,200
+Clinical AI fails between the calls.
+
+2
+00:00:03,200 --> 00:00:08,200
+Test the state.
+
+3
+00:00:03,333 --> 00:00:08,333
+Ten stateful invariants: HC-01 through HC-10.
+
+4
+00:00:08,333 --> 00:00:14,000
+Same agent, same seed. Unguarded 0/10. With the modulo guard 10/10.
+
+5
+00:00:14,000 --> 00:00:18,000
+Each verdict carries its own proof: receipts, replayable witnesses, synthetic data only.
+
+6
+00:00:18,000 --> 00:00:20,000
+Ship clinical AI you can verify. v0.1 synthetic data only, not legal advice or clinical validation.

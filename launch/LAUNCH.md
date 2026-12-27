@@ -12,8 +12,14 @@ If the repository is still private when you post, change its visibility first so
 | `tear-health-launch.wav` | 20 s audio master, −20.0 LUFS, −2.1 dBTP |
 | `tear-health-launch.srt` | Sidecar captions |
 | `tear-health.blood` | Film source |
+| `tear-health-launch-vertical.mp4` | 20 s, 1080x1920 (9:16), H.264 + AAC |
+| `tear-health-launch-vertical.wav` | 20 s vertical audio master |
+| `tear-health-launch-vertical.srt` | Vertical sidecar captions |
+| `tear-health-vertical.blood` | Vertical film source |
 | `stills/` | Six 1920×1080 frames: hero, invariants, guard-sweep, comparison, evidence, cta |
+| `stills-vertical/` | Six 1080×1920 frames for the vertical cut |
 | `contact-sheet.png` | Six-frame overview |
+| `contact-sheet-vertical.png` | Six-frame vertical overview |
 | `fonts/` | Newsreader and Fragment Mono, SIL OFL, licenses beside the files |
 
 ## Copy

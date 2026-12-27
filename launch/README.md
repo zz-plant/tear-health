@@ -2,10 +2,13 @@
 
 `tear-health-launch.mp4` is a 20-second native Bloodshot film rendered from `tear-health.blood`.
 
+`tear-health-launch-vertical.mp4` is the 9:16 (1080×1920) vertical cut rendered from `tear-health-vertical.blood` with the same scenes and copy.
+
 ## Re-render
 
 ```sh
 ./launch/render.sh
+./launch/render-vertical.sh
 ```
 
 The script finds a Bloodshot checkout (`BLOODSHOT_REPO`, `~/Dev/bloodshot`, `~/bloodshot`, or `~/.cache/bloodshot-checkout`). If none exists it clones `anomalyco/bloodshot` into `~/.cache/bloodshot-checkout` and runs `./scripts/bloodshot setup`. It rewrites `FONT_DIR` in a temporary copy of the film, verifies, renders the MP4 and WAV, regenerates the six stills, and builds the contact sheet when the standalone `bloodshot` CLI is available (`BLOODSHOT_BIN` overrides).
@@ -22,6 +25,8 @@ cd /path/to/bloodshot
 ./scripts/bloodshot render tear_health target/tear_health.mp4
 ./target/tear_health --stills target/th_stills --at f90,f420,f560,f760,f1000,f1160
 ```
+
+For the vertical cut, use `tear-health-vertical.blood` / `tear_health_vertical` and render to `target/tear_health_vertical.mp4` (see `launch/render-vertical.sh`).
 
 The film uses the Newsreader and Fragment Mono faces in `fonts/` (SIL OFL, licenses included). The checked-in source has a placeholder `FONT_DIR`; `render.sh` rewrites that line to the active checkout path.
 
@@ -50,4 +55,4 @@ Hard cuts are declared at frames 200, 500, 840, and 1080. Sound is sparse and cu
 - Keep claims concrete and numeric. Name the invariant, the command, or the receipt field.
 - Avoid the AI-writing tics: "not X, it's Y" reframing, transformation chains, "Ultimately," slogan triads, bold-term coinages, and restating the same point twice.
 - Keep the disclaimers: synthetic data only, guard is an in-process policy boundary, statutory catalog is informational, scripted baseline is not a model evaluation.
-- When the film copy changes, update `tear-health.blood`, `tear-health-launch.srt`, `LAUNCH.md`, and re-render.
+- When the film copy changes, update `tear-health.blood`, `tear-health-vertical.blood`, the caption sidecars, `LAUNCH.md`, and re-render both cuts.
