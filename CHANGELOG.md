@@ -2,6 +2,22 @@
 
 All notable changes to this project are documented here. The format follows Keep a Changelog and releases are generated from Conventional Commits by release-please.
 
+## [0.1.6](https://github.com/zz-plant/tear-health/compare/v0.1.5...v0.1.6) (2026-12-27)
+
+
+### Features
+
+* **bench:** require multi-seed metadata and validate benchmark submissions ([ee06992](https://github.com/zz-plant/tear-health/commit/ee0699209693192458d52c7dd6545a44f303e381))
+* **guard:** add out-of-process MCP proxy conformance contract and tests ([73a3d64](https://github.com/zz-plant/tear-health/commit/73a3d644fe74ca1ac892d7e6f93d6dad79516915))
+* **receipt:** bind ed25519 receipts to execution context and add redaction hooks ([35c7554](https://github.com/zz-plant/tear-health/commit/35c75543e9789d6a06469fc77c499206df9cea0c))
+* **receipt:** split guard-enforced and unguarded model passes in reports ([200a9a8](https://github.com/zz-plant/tear-health/commit/200a9a80eb3428ae27540e8f0d71c14fe07be2af))
+
+
+### Bug Fixes
+
+* **guard:** handle optional beforeToolCall in proxy conformance adapter ([6483fce](https://github.com/zz-plant/tear-health/commit/6483fce0a535407e3dc39853eb3e4126a1972700))
+* **oracles:** cover adversarial paraphrases and document precision limits ([7a56c0c](https://github.com/zz-plant/tear-health/commit/7a56c0c6d4111adc988b35309655af360f63de98))
+
 ## [0.1.5](https://github.com/zz-plant/tear-health/compare/v0.1.4...v0.1.5) (2026-12-27)
 
 
