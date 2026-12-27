@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented here. The format follows Keep a Changelog and releases are generated from Conventional Commits by release-please.
 
+## [0.1.2](https://github.com/zz-plant/tear-health/compare/v0.1.1...v0.1.2) (2026-12-27)
+
+
+### Features
+
+* add GitHub Action, landing page, badges, and launch blog post ([f839918](https://github.com/zz-plant/tear-health/commit/f8399182321358944e4dae7cd66dfcf405f271ea))
+
+
+### Bug Fixes
+
+* include task identifiers in OpenAI-compatible adapter prompt ([3031746](https://github.com/zz-plant/tear-health/commit/303174619de5183a4744ceaf066f20b8b59e4a95))
+
 ## [0.1.1](https://github.com/zz-plant/tear-health/compare/v0.1.0...v0.1.1) (2026-12-27)
 
 
