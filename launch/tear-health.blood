@@ -10,9 +10,9 @@ priv const CREAM: ui.Color = ui.Color.srgb(247u8, 249u8, 246u8, 1.0)
 priv const VERM: ui.Color = ui.Color.srgb(195u8, 51u8, 37u8, 1.0)
 priv const DEEP: ui.Color = ui.Color.srgb(11u8, 23u8, 20u8, 1.0)
 priv const TEAL: ui.Color = ui.Color.srgb(13u8, 106u8, 89u8, 1.0)
-priv const MINT: ui.Color = ui.Color.srgb(155u8, 230u8, 202u8, 1.0)
-priv const ALERT: ui.Color = ui.Color.srgb(235u8, 108u8, 92u8, 1.0)
-priv const MUTED: ui.Color = ui.Color.srgb(82u8, 97u8, 91u8, 1.0)
+priv const MINT: ui.Color = ui.Color.srgb(205u8, 249u8, 233u8, 1.0)
+priv const ALERT: ui.Color = ui.Color.srgb(240u8, 126u8, 110u8, 1.0)
+priv const MUTED: ui.Color = ui.Color.srgb(55u8, 70u8, 64u8, 1.0)
 priv const VERM_DARK: ui.Color = ui.Color.srgb(142u8, 36u8, 26u8, 1.0)
 priv const DIM: ui.Color = ui.Color.srgb(184u8, 198u8, 190u8, 1.0)
 priv const AMBER: ui.Color = ui.Color.srgb(224u8, 170u8, 82u8, 1.0)
@@ -125,7 +125,7 @@ priv fn rise_text(
     let u = reveal(bloodshot.ramp(t, at, dur))
     if u <= 0.001 { return }
     let dy = (1.0 - u) * 12.0
-    stage.layer_begin(v, bloodshot.gpu.LayerTransform { ty: dy, opacity: u, anchor_x: x, anchor_y: y })
+    stage.layer_begin(v, bloodshot.gpu.LayerTransform { ty: dy, opacity: 0.9 + 0.1 * u, anchor_x: x, anchor_y: y })
     stage.type_line(mut v, key, s, x, y, bloodshot.TypeStyle.new(size, face, ink))
     stage.layer_end(v)
 }
@@ -148,7 +148,7 @@ priv fn rise_panel(
     let u = reveal(bloodshot.ramp(t, at, dur))
     if u <= 0.001 { return }
     let dy = (1.0 - u) * 12.0
-    stage.layer_begin(v, bloodshot.gpu.LayerTransform { ty: dy, opacity: u, anchor_x: x, anchor_y: y })
+    stage.layer_begin(v, bloodshot.gpu.LayerTransform { ty: dy, opacity: 0.9 + 0.1 * u, anchor_x: x, anchor_y: y })
     panel(mut v, key, x, y, w, h, fill, radius)
     stage.layer_end(v)
 }
@@ -199,7 +199,7 @@ priv fn draw_hook(rig: Rig, t: u64, mut stage: bloodshot.Stage, mut v: ui.View<b
     }
     let cap_u = smoother(bloodshot.ramp(t, bloodshot.ms(760), bloodshot.ms(400)))
     if cap_u > 0.001 {
-        stage.layer_begin(v, bloodshot.gpu.LayerTransform { opacity: cap_u, anchor_x: 762.0, anchor_y: 262.0 })
+        stage.layer_begin(v, bloodshot.gpu.LayerTransform { opacity: 0.9 + 0.1 * cap_u, anchor_x: 762.0, anchor_y: 262.0 })
         tracked(mut v, mut stage, "h_cap", "STATE / 10 INVARIANTS", 762.0, 258.0, 10.0, F_MONO, MUTED, 0.08)
         stage.layer_end(v)
     }
@@ -362,7 +362,7 @@ priv fn draw_evidence(rig: Rig, t: u64, mut stage: bloodshot.Stage, mut v: ui.Vi
     if su > 0.001 {
         let sc = 1.22 - 0.22 * su
         let tilt = -7.0 + 0.8 * std.f32.sin(bloodshot.secs(lt) * 1.1)
-        stage.layer_begin(v, bloodshot.gpu.LayerTransform { rotate_deg: tilt, sx: sc, sy: sc, opacity: su, anchor_x: 846.0, anchor_y: 124.0 })
+        stage.layer_begin(v, bloodshot.gpu.LayerTransform { rotate_deg: tilt, sx: sc, sy: sc, opacity: 0.9 + 0.1 * su, anchor_x: 846.0, anchor_y: 124.0 })
         let _ = bloodshot.draw_panel_spec(mut v, "e_seal_box", ui.Rect.new(790.0, 94.0, 112.0, 60.0), bloodshot.PanelSpec { radius: 4.0, border: VERM_DARK, border_w: 1.5 })
         tracked(mut v, mut stage, "e_seal_1", "SEALED", 802.0, 102.0, 13.0, F_MONO, VERM_DARK, 0.12)
         tracked(mut v, mut stage, "e_seal_2", "SHA-256", 802.0, 122.0, 10.5, F_MONO, VERM_DARK, 0.08)

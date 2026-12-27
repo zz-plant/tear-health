@@ -81,7 +81,7 @@ fi
 if [ -n "$SHEET_BIN" ] && [ -x "$SHEET_BIN" ]; then
   "$SHEET_BIN" sheet --in "$HERE/stills-vertical" --cols 3 --labels --tile-w 360 --out "$HERE/contact-sheet-vertical.png"
 else
-  echo "== contact sheet skipped (set BLOODSHOT_BIN to the standalone bloodshot CLI)"
+  python3 "$HERE/contact-sheet.py" "$HERE/stills-vertical" "$HERE/contact-sheet-vertical.png" 360
 fi
 
 required=(

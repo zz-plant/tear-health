@@ -2,7 +2,7 @@
 
 Canonical claims, limits, and benchmark wording live in [`copy.md`](copy.md).
 
-The film source in `tear-health.blood` is aligned to the cool clinical-form palette in `docs/assets/site.css` and uses versionless, current-limit copy. Re-run `./launch/render.sh` on a machine with Bloodshot installed to regenerate `tear-health-launch.mp4`, `tear-health-launch.wav`, `stills/`, `contact-sheet.png`, and `docs/assets/hero.png` from the updated source.
+The film sources `tear-health.blood` (16:9) and `tear-health-vertical.blood` (9:16) are aligned to the cool clinical-form palette in `docs/assets/site.css` and use versionless, current-limit copy. Both sources pass `bloodshot verify` with 0 findings across 1200 frames. Re-run `./launch/render.sh` and `./launch/render-vertical.sh` on a machine with Bloodshot installed to regenerate the MP4/WAV, stills, contact sheets, and `docs/assets/hero.png` from those sources.
 
 ## Primary proof path
 
@@ -24,9 +24,15 @@ The film source in `tear-health.blood` is aligned to the cool clinical-form pale
 | `render.sh` | Reproducible 16:9 render script with fail-fast artifact checks |
 | `tear-health-vertical.blood` | 9:16 vertical film source (aligned to `docs/assets/site.css` tokens) |
 | `tear-health-launch-vertical.srt` | Sidecar captions for the 9:16 vertical cut |
-| `render-vertical.sh` | Reproducible 9:16 render script with fail-fast artifact checks (outputs `tear-health-launch-vertical.mp4/.wav` and `stills-vertical/` when rendered with Bloodshot) |
+| `render-vertical.sh` | Reproducible 9:16 render script with fail-fast artifact checks |
+| `tear-health-launch-vertical.mp4` | 20 s, 1080x1920 @ 60fps vertical cut |
+| `tear-health-launch-vertical.wav` | 20 s vertical cut audio master |
+| `tear-health-launch-vertical.srt` | Sidecar captions for the 9:16 vertical cut |
 | `stills/` | Six 1920x1080 frames: hero, invariants, guard-sweep, comparison, evidence, cta |
-| `contact-sheet.png` | Six-frame overview |
+| `stills-vertical/` | Six 1080x1920 frames from the vertical cut |
+| `contact-sheet.png` | Six-frame horizontal overview |
+| `contact-sheet-vertical.png` | Six-frame vertical overview |
+| `contact-sheet.py` | Generates both contact sheets from the still directories |
 | `fonts/` | Bundled SIL OFL font files and licenses |
 | `blog-post.md` | Launch post with three failure stories and evaluator asks |
 | `README.md` | Film build notes and copy rules |

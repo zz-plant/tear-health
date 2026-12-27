@@ -8,9 +8,9 @@
 ./launch/render.sh
 ```
 
-The script finds a Bloodshot checkout (`BLOODSHOT_REPO`, `~/Dev/bloodshot`, `~/bloodshot`, or `~/.cache/bloodshot-checkout`). If none exists it clones `anomalyco/bloodshot` into `~/.cache/bloodshot-checkout` and runs `./scripts/bloodshot setup`. It rewrites `FONT_DIR` in a temporary copy of the film, verifies, renders the MP4 and WAV, regenerates the six stills, and builds the contact sheet when the standalone `bloodshot` CLI is available (`BLOODSHOT_BIN` overrides).
+The script finds a Bloodshot checkout (`BLOODSHOT_REPO`, `~/Dev/bloodshot`, `~/bloodshot`, or `~/.cache/bloodshot-checkout`). If none exists it clones `anomalyco/bloodshot` into `~/.cache/bloodshot-checkout` and runs `./scripts/bloodshot setup`. It rewrites `FONT_DIR` in a temporary copy of the film, verifies, renders the MP4 and WAV, regenerates the six stills, and builds the contact sheet with `contact-sheet.py` (`BLOODSHOT_BIN` overrides). `./launch/render-vertical.sh` runs the same pipeline for `tear-health-vertical.blood` and writes `tear-health-launch-vertical.mp4/.wav`, `stills-vertical/`, and `contact-sheet-vertical.png`.
 
-Provenance for the checked-in render: Bloodshot 0.1.1 standalone CLI for the contact sheet, Bloodshot checkout `848f08d` for project commands, pinned Blood `0.0.23`, rendered on macOS arm64.
+Provenance for the checked-in render: Bloodshot checkout at `~/Dev/bloodshot`, pinned Blood `0.0.23-f3fc22cb0`, rendered on macOS arm64; contact sheets built with `launch/contact-sheet.py` (Pillow).
 
 ## Manual render
 
@@ -23,13 +23,12 @@ cd /path/to/bloodshot
 ./target/tear_health --stills target/th_stills --at f90,f420,f560,f760,f1000,f1160
 ```
 
-The film sources (`tear-health.blood` and `tear-health-vertical.blood`) have been updated to match the cool clinical-form palette in `docs/assets/site.css` and versionless, current-limit copy. Re-run `./launch/render.sh` (16:9) and `./launch/render-vertical.sh` (9:16) on a machine with Bloodshot installed to regenerate the rendered `.mp4`, `.wav`, stills, contact sheets, and `docs/assets/hero.png` so checked-in binaries match the updated sources.
-
-The checked-in sources use the SIL OFL faces in `fonts/` and have a placeholder `FONT_DIR`; `render.sh` and `render-vertical.sh` rewrite that line to the active checkout path and fail fast if any claimed artifact (`mp4`, `wav`, `srt`, or any of the six stills) is missing.
+The checked-in film sources use the SIL OFL faces in `fonts/` and have a placeholder `FONT_DIR`; `render.sh` and `render-vertical.sh` rewrite that line to the active checkout path and fail fast if any claimed artifact (`mp4`, `wav`, `srt`, or any of the six stills) is missing.
 
 ## Checks
 
 - `bloodshot verify tear_health`: **CLEAN**, 1200 frames, 0 findings (contrast, motion, pad, overflow, overlap, clipping, text jitter).
+- `bloodshot verify tear_health_vertical`: **CLEAN**, 1200 frames, 0 findings.
 - `bloodshot qa --frames ... --fps 60 --audio ... --strict-small-patch`: **passed**.
   - Picture: 0 flash violations, peak general flash rate 2/s, 0 black frames. Five frozen-span advisory warnings mark the intentional holds.
   - Audio: −20.02 LUFS, −2.07 dBTP, 0 clicks, 0 clipped samples, stereo correlation 0.95.

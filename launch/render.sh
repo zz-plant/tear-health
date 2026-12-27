@@ -81,7 +81,7 @@ fi
 if [ -n "$SHEET_BIN" ] && [ -x "$SHEET_BIN" ]; then
   "$SHEET_BIN" sheet --in "$HERE/stills" --cols 3 --labels --tile-w 640 --out "$HERE/contact-sheet.png"
 else
-  echo "== contact sheet skipped (set BLOODSHOT_BIN to the standalone bloodshot CLI)"
+  python3 "$HERE/contact-sheet.py" "$HERE/stills" "$HERE/contact-sheet.png" 640
 fi
 
 cp "$HERE/stills/hero.png" "$ROOT/docs/assets/hero.png"

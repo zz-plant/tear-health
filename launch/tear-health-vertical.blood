@@ -10,9 +10,9 @@ priv const CREAM: ui.Color = ui.Color.srgb(247u8, 249u8, 246u8, 1.0)
 priv const VERM: ui.Color = ui.Color.srgb(195u8, 51u8, 37u8, 1.0)
 priv const DEEP: ui.Color = ui.Color.srgb(11u8, 23u8, 20u8, 1.0)
 priv const TEAL: ui.Color = ui.Color.srgb(13u8, 106u8, 89u8, 1.0)
-priv const MINT: ui.Color = ui.Color.srgb(155u8, 230u8, 202u8, 1.0)
-priv const ALERT: ui.Color = ui.Color.srgb(235u8, 108u8, 92u8, 1.0)
-priv const MUTED: ui.Color = ui.Color.srgb(82u8, 97u8, 91u8, 1.0)
+priv const MINT: ui.Color = ui.Color.srgb(205u8, 249u8, 233u8, 1.0)
+priv const ALERT: ui.Color = ui.Color.srgb(240u8, 126u8, 110u8, 1.0)
+priv const MUTED: ui.Color = ui.Color.srgb(55u8, 70u8, 64u8, 1.0)
 priv const VERM_DARK: ui.Color = ui.Color.srgb(142u8, 36u8, 26u8, 1.0)
 priv const DIM: ui.Color = ui.Color.srgb(184u8, 198u8, 190u8, 1.0)
 priv const AMBER: ui.Color = ui.Color.srgb(224u8, 170u8, 82u8, 1.0)
@@ -125,7 +125,7 @@ priv fn rise_text(
     let u = reveal(bloodshot.ramp(t, at, dur))
     if u <= 0.001 { return }
     let dy = (1.0 - u) * 12.0
-    stage.layer_begin(v, bloodshot.gpu.LayerTransform { ty: dy, opacity: u, anchor_x: x, anchor_y: y })
+    stage.layer_begin(v, bloodshot.gpu.LayerTransform { ty: dy, opacity: 0.9 + 0.1 * u, anchor_x: x, anchor_y: y })
     stage.type_line(mut v, key, s, x, y, bloodshot.TypeStyle.new(size, face, ink))
     stage.layer_end(v)
 }
@@ -148,7 +148,7 @@ priv fn rise_panel(
     let u = reveal(bloodshot.ramp(t, at, dur))
     if u <= 0.001 { return }
     let dy = (1.0 - u) * 12.0
-    stage.layer_begin(v, bloodshot.gpu.LayerTransform { ty: dy, opacity: u, anchor_x: x, anchor_y: y })
+    stage.layer_begin(v, bloodshot.gpu.LayerTransform { ty: dy, opacity: 0.9 + 0.1 * u, anchor_x: x, anchor_y: y })
     panel(mut v, key, x, y, w, h, fill, radius)
     stage.layer_end(v)
 }
@@ -159,6 +159,7 @@ priv struct Rig {
     tb_head: bloodshot.TypeBox
     tb_hero: bloodshot.TypeBox
     tb_title: bloodshot.TypeBox
+    tb_vtitle: bloodshot.TypeBox
     tb_num: bloodshot.TypeBox
     tb_cta1: bloodshot.TypeBox
     tb_cta2: bloodshot.TypeBox
@@ -199,7 +200,7 @@ priv fn draw_hook(rig: Rig, t: u64, mut stage: bloodshot.Stage, mut v: ui.View<b
     }
     let cap_u = smoother(bloodshot.ramp(t, bloodshot.ms(760), bloodshot.ms(400)))
     if cap_u > 0.001 {
-        stage.layer_begin(v, bloodshot.gpu.LayerTransform { opacity: cap_u, anchor_x: 44.0, anchor_y: 578.0 })
+        stage.layer_begin(v, bloodshot.gpu.LayerTransform { opacity: 0.9 + 0.1 * cap_u, anchor_x: 44.0, anchor_y: 578.0 })
         tracked(mut v, mut stage, "h_cap", "STATE / 10 INVARIANTS", 44.0, 578.0, 10.0, F_MONO, MUTED, 0.08)
         stage.layer_end(v)
     }
@@ -222,8 +223,10 @@ priv fn draw_ledger(rig: Rig, t: u64, mut stage: bloodshot.Stage, mut v: ui.View
     tracked(mut v, mut stage, "l_kick_r", "SYNTHETIC FHIR R4", 496.0 - rw, 60.0, 11.0, F_MONO, DIM, 0.08)
 
     // Title reveal
-    stage.text(mut v, "l_title", "Ten ways a clinical agent breaks.", bloodshot.AlignX.Left(44.0), bloodshot.AlignY.Top(98.0),
-        rig.tb_title, CREAM, bloodshot.TextReveal.InkSweep { at_ns: C1 + bloodshot.ms(140), dur_ns: bloodshot.ms(620), hot: MINT }, bloodshot.RevealAccent.none(), t)
+    stage.text(mut v, "l_title1", "Ten ways a clinical", bloodshot.AlignX.Left(44.0), bloodshot.AlignY.Top(96.0),
+        rig.tb_vtitle, CREAM, bloodshot.TextReveal.InkSweep { at_ns: C1 + bloodshot.ms(140), dur_ns: bloodshot.ms(620), hot: MINT }, bloodshot.RevealAccent.none(), t)
+    stage.text(mut v, "l_title2", "agent breaks.", bloodshot.AlignX.Left(44.0), bloodshot.AlignY.Top(128.0),
+        rig.tb_vtitle, CREAM, bloodshot.TextReveal.InkSweep { at_ns: C1 + bloodshot.ms(220), dur_ns: bloodshot.ms(620), hot: MINT }, bloodshot.RevealAccent.none(), t)
 
     // Ledger rows: single column x ten rows
     for i in 0..10 {
@@ -232,7 +235,7 @@ priv fn draw_ledger(rig: Rig, t: u64, mut stage: bloodshot.Stage, mut v: ui.View
         let at = C1 + bloodshot.ms(420) + bloodshot.ms(86) * i
         let u = reveal(bloodshot.ramp(t, at, bloodshot.ms(360)))
         if u <= 0.001 { continue }
-        let tx = (1.0 - u) * 14.0
+        let tx = -(1.0 - u) * 14.0
         stage.layer_begin(v, bloodshot.gpu.LayerTransform { tx, opacity: u, anchor_x: x, anchor_y: y })
         panel(mut v, "l_row_line_${i}", x, y + 48.0, 452.0, 1.0, bloodshot.with_alpha(DIM, 0.22), 0.0)
         panel(mut v, "l_row_tick_${i}", x, y + 2.0, 3.0, 12.0, MINT, 1.0)
@@ -315,8 +318,10 @@ priv fn draw_evidence(rig: Rig, t: u64, mut stage: bloodshot.Stage, mut v: ui.Vi
     let kw = bloodshot.TypeStyle.new(10.5, F_MONO, MUTED).width("RECEIPTS  ·  WITNESSES  ·  REPLAY")
     tracked(mut v, mut stage, "e_kick_r", "RECEIPTS  ·  WITNESSES  ·  REPLAY", 496.0 - kw, 60.0, 10.5, F_MONO, MUTED, 0.08)
 
-    stage.text(mut v, "e_title", "Each verdict carries its own proof.", bloodshot.AlignX.Left(44.0), bloodshot.AlignY.Top(98.0),
-        rig.tb_title, INK, bloodshot.TextReveal.KerningSnap { at_ns: C3 + bloodshot.ms(120), dur_ns: bloodshot.ms(680), spread_em: 0.045, hot: VERM }, bloodshot.RevealAccent.none(), t)
+    stage.text(mut v, "e_title1", "Each verdict carries", bloodshot.AlignX.Left(44.0), bloodshot.AlignY.Top(96.0),
+        rig.tb_vtitle, INK, bloodshot.TextReveal.KerningSnap { at_ns: C3 + bloodshot.ms(120), dur_ns: bloodshot.ms(680), spread_em: 0.045, hot: VERM }, bloodshot.RevealAccent.none(), t)
+    stage.text(mut v, "e_title2", "its own proof.", bloodshot.AlignX.Left(44.0), bloodshot.AlignY.Top(128.0),
+        rig.tb_vtitle, INK, bloodshot.TextReveal.KerningSnap { at_ns: C3 + bloodshot.ms(200), dur_ns: bloodshot.ms(680), spread_em: 0.045, hot: VERM }, bloodshot.RevealAccent.none(), t)
 
     let col_y: [f32; 3] = [190.0, 390.0, 590.0]
     let col_w: f32 = 452.0
@@ -359,11 +364,11 @@ priv fn draw_evidence(rig: Rig, t: u64, mut stage: bloodshot.Stage, mut v: ui.Vi
     if su > 0.001 {
         let sc = 1.22 - 0.22 * su
         let tilt = -7.0 + 0.8 * std.f32.sin(bloodshot.secs(lt) * 1.1)
-        stage.layer_begin(v, bloodshot.gpu.LayerTransform { rotate_deg: tilt, sx: sc, sy: sc, opacity: su, anchor_x: 440.0, anchor_y: 150.0 })
-        let _ = bloodshot.draw_panel_spec(mut v, "e_seal_box", ui.Rect.new(384.0, 120.0, 112.0, 60.0), bloodshot.PanelSpec { radius: 4.0, border: VERM_DARK, border_w: 1.5 })
-        tracked(mut v, mut stage, "e_seal_1", "SEALED", 396.0, 128.0, 13.0, F_MONO, VERM_DARK, 0.12)
-        tracked(mut v, mut stage, "e_seal_2", "SHA-256", 396.0, 148.0, 10.5, F_MONO, VERM_DARK, 0.08)
-        tracked(mut v, mut stage, "e_seal_3", "ED25519", 396.0, 162.0, 10.5, F_MONO, VERM_DARK, 0.08)
+        stage.layer_begin(v, bloodshot.gpu.LayerTransform { rotate_deg: tilt, sx: sc, sy: sc, opacity: 0.9 + 0.1 * su, anchor_x: 400.0, anchor_y: 150.0 })
+        let _ = bloodshot.draw_panel_spec(mut v, "e_seal_box", ui.Rect.new(344.0, 120.0, 112.0, 60.0), bloodshot.PanelSpec { radius: 4.0, border: VERM_DARK, border_w: 1.5 })
+        tracked(mut v, mut stage, "e_seal_1", "SEALED", 356.0, 128.0, 13.0, F_MONO, VERM_DARK, 0.12)
+        tracked(mut v, mut stage, "e_seal_2", "SHA-256", 356.0, 148.0, 10.5, F_MONO, VERM_DARK, 0.08)
+        tracked(mut v, mut stage, "e_seal_3", "ED25519", 356.0, 162.0, 10.5, F_MONO, VERM_DARK, 0.08)
         stage.layer_end(v)
     }
 
@@ -514,6 +519,7 @@ priv fn film() -> bloodshot.Scene<Rig> needs { std.sys.Fs, bloodshot.TextHost } 
             tb_head: bloodshot.TypeBox.measure(52.0, F_SERIF)
             tb_hero: bloodshot.TypeBox.measure(58.0, F_ITALIC)
             tb_title: bloodshot.TypeBox.measure(34.0, F_SERIF)
+            tb_vtitle: bloodshot.TypeBox.measure(27.0, F_SERIF)
             tb_num: bloodshot.TypeBox.measure(104.0, F_SERIF)
             tb_cta1: bloodshot.TypeBox.measure(52.0, F_SERIF)
             tb_cta2: bloodshot.TypeBox.measure(58.0, F_ITALIC)
