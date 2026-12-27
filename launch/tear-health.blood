@@ -22,7 +22,7 @@ priv const F_SERIF: u8 = 16u8
 priv const F_ITALIC: u8 = 17u8
 priv const F_MONO: u8 = 18u8
 
-priv const FONT_DIR: str = "/Users/kanav/Dev/tear-health/launch/fonts"
+priv const FONT_DIR: str = "launch/fonts"
 
 // ── Scene cuts (frames at 60 fps) ──────────────────────────────────────────────────────────────
 priv const C1: u64 = 3_333_333_333

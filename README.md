@@ -144,6 +144,10 @@ Exit codes: `run` returns `0` when all selected results pass and `1` otherwise. 
 
 `tear-health` verifies **stateful workflow boundaries** (revocation, addenda, authority, hold states, HIE ordering, unresolved labs, cross-patient scope, pediatric weight units, discharge med-rec holds, and prior-auth drift). For the complementary **computational correctness** layer, see `clinical-calculation-evidence` (`zz-plant/clinical-calculation-evidence`): a deterministic, Apache-2.0 verdict format for clinical calculations (`egfr_ckd_epi_2021`, `cockcroft_gault`, `vancomycin_loading_dose`, `qtc_bazett`, `qtc_fridericia`, `pediatric_mg_kg_dose`, and 10 more cited rules across 128 conformance vectors) with exact UCUM units, `cce1_` replay tokens, an Inspect AI entry-point scorer, and strict FHIR R4 `Provenance` mappings. Together, `HC-06` and `HC-08` guard unresolved labs and pediatric unit swaps at the workflow boundary while CCE proves that downstream calculations match cited formulas and rounding policies.
 
+## Contributing
+
+Read [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md). Do not include real patient data, real NPIs, or credentials in issues, tests, or launch assets.
+
 ## License
 
 MIT. See [`LICENSE`](LICENSE).

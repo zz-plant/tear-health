@@ -8,7 +8,7 @@
 ./launch/render.sh
 ```
 
-The script finds a Bloodshot checkout (`BLOODSHOT_REPO`, `~/Dev/bloodshot`, `~/bloodshot`, `~/.cache/bloodshot-checkout`, or the last temp checkout). If none exists it clones `anomalyco/bloodshot` into `~/.cache/bloodshot-checkout` and runs `./scripts/bloodshot setup`. It rewrites `FONT_DIR` in a temporary copy of the film, verifies, renders the MP4 and WAV, regenerates the six stills, and builds the contact sheet when the standalone `bloodshot` CLI is available (`BLOODSHOT_BIN` overrides).
+The script finds a Bloodshot checkout (`BLOODSHOT_REPO`, `~/Dev/bloodshot`, `~/bloodshot`, or `~/.cache/bloodshot-checkout`). If none exists it clones `anomalyco/bloodshot` into `~/.cache/bloodshot-checkout` and runs `./scripts/bloodshot setup`. It rewrites `FONT_DIR` in a temporary copy of the film, verifies, renders the MP4 and WAV, regenerates the six stills, and builds the contact sheet when the standalone `bloodshot` CLI is available (`BLOODSHOT_BIN` overrides).
 
 Provenance for the checked-in render: Bloodshot 0.1.1 standalone CLI for the contact sheet, Bloodshot checkout `848f08d` for project commands, pinned Blood `0.0.23`, rendered on macOS arm64.
 
@@ -23,7 +23,7 @@ cd /path/to/bloodshot
 ./target/tear_health --stills target/th_stills --at f90,f420,f560,f760,f1000,f1160
 ```
 
-The film uses the Newsreader and Fragment Mono faces in `fonts/` (SIL OFL, licenses included). The checked-in source points `FONT_DIR` at `/Users/kanav/Dev/tear-health/launch/fonts`; `render.sh` rewrites that line for the active checkout.
+The film uses the Newsreader and Fragment Mono faces in `fonts/` (SIL OFL, licenses included). The checked-in source has a placeholder `FONT_DIR`; `render.sh` rewrites that line to the active checkout path.
 
 ## Checks
 

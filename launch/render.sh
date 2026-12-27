@@ -19,8 +19,7 @@ find_repo() {
   for cand in \
     "$HOME/Dev/bloodshot" \
     "$HOME/bloodshot" \
-    "$HOME/.cache/bloodshot-checkout" \
-    "/private/var/folders/8r/rmfw9c692fq000r5v92sj01m0000gn/T/opencode/bloodshot-repo"; do
+    "$HOME/.cache/bloodshot-checkout"; do
     if [ -x "$cand/scripts/bloodshot" ]; then
       printf '%s\n' "$cand"
       return 0
@@ -78,15 +77,6 @@ if [ -z "$SHEET_BIN" ] && command -v bloodshot >/dev/null 2>&1; then
 fi
 if [ -z "$SHEET_BIN" ] && [ -x "$HOME/.local/share/bloodshot/bloodshot" ]; then
   SHEET_BIN="$HOME/.local/share/bloodshot/bloodshot"
-fi
-if [ -z "$SHEET_BIN" ]; then
-  for cand in \
-    "/private/var/folders/8r/rmfw9c692fq000r5v92sj01m0000gn/T/opencode/bloodshot-bin/bloodshot"; do
-    if [ -x "$cand" ]; then
-      SHEET_BIN="$cand"
-      break
-    fi
-  done
 fi
 if [ -n "$SHEET_BIN" ] && [ -x "$SHEET_BIN" ]; then
   "$SHEET_BIN" sheet --in "$HERE/stills" --cols 3 --labels --tile-w 640 --out "$HERE/contact-sheet.png"

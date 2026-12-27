@@ -2,7 +2,7 @@
 
 The film and stills in this folder were made in Bloodshot (Blood 0.0.23, Bloodshot 0.1.1) from `tear-health.blood`. It runs 20 seconds at 1920×1080 and 60 fps, with stereo AAC audio.
 
-The repository is private until launch. Change its visibility before posting the link in the CTA frame.
+If the repository is still private when you post, change its visibility first so the link in the CTA frame resolves.
 
 ## Files
 
