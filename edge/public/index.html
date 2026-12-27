@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tear-health · live HC-01 scenario</title>
+<meta name="description" content="Run the HC-01 consent-revocation scenario on a Cloudflare Durable Object and see the unguarded vs guarded boundary check.">
+<style>
+  :root { --paper:#e6ebe7; --sheet:#f7f9f6; --ink:#0f1a17; --muted:#52615b; --rule:#b8c6be; --rule-soft:#d6dfd9; --signal:#c33325; --signal-deep:#8e241a; --pass:#0d6a59; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font-family: Georgia, "Iowan Old Style", serif; line-height:1.5; }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 36px 20px 64px; }
+  .masthead { display:flex; align-items:center; gap:10px; margin-bottom:18px; }
+  .masthead svg { width:30px; height:30px; border-radius:6px; }
+  .kicker { font-family: ui-monospace, Menlo, monospace; font-size:.68rem; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
+  h1 { font-size: clamp(2.2rem, 6vw, 3.6rem); line-height:.98; letter-spacing:-.03em; margin: 14px 0 12px; font-weight:760; }
+  h1 em { color: var(--signal); font-style: italic; font-weight:560; }
+  .sub { color: var(--muted); font-size:1.05rem; max-width: 640px; margin: 0 0 22px; }
+  .panel { background: var(--sheet); border:1px solid var(--rule); border-top:3px solid var(--ink); border-radius:6px; padding:20px; box-shadow:6px 6px 0 var(--rule-soft); margin-top:20px; position:relative; }
+  .controls { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin: 8px 0 4px; }
+  label.toggle { display:inline-flex; align-items:center; gap:8px; font-family: ui-monospace, Menlo, monospace; font-size:.78rem; font-weight:600; letter-spacing:.06em; text-transform:uppercase; }
+  button { font-family: ui-monospace, Menlo, monospace; font-size:.8rem; font-weight:700; letter-spacing:.04em; padding:10px 16px; border-radius:3px; border:1px solid var(--ink); background:var(--ink); color:var(--paper); cursor:pointer; box-shadow:3px 3px 0 var(--signal); }
+  button:disabled { opacity:.5; cursor:wait; }
+  a { color: inherit; }
+  .note { color: var(--muted); font-size:.86rem; border-left:2px solid var(--signal); padding-left:12px; margin: 16px 0 0; }
+  .plate-head { display:flex; justify-content:space-between; gap:10px; padding-bottom:10px; border-bottom:1px solid var(--rule); font-family: ui-monospace, Menlo, monospace; font-size:.66rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+  .verdict { display:inline-block; margin-top:14px; font-family: ui-monospace, Menlo, monospace; font-size:.7rem; font-weight:800; letter-spacing:.12em; padding:4px 8px; border:2px solid var(--signal); color:var(--signal-deep); border-radius:2px; transform:rotate(-2deg); background:var(--sheet); }
+  .verdict.pass { border-color: var(--pass); color: var(--pass); }
+  .steps { list-style:none; padding:0; margin:16px 0 0; display:flex; flex-direction:column; gap:10px; }
+  .steps li { padding-left:18px; position:relative; font-size:.94rem; }
+  .steps li::before { content:""; position:absolute; left:0; top:.45em; width:7px; height:7px; border-radius:50%; background:var(--rule); border:1px solid var(--ink); }
+  .steps li.alert::before { background:var(--signal); border-color:var(--signal); }
+  .steps li.pass::before { background:var(--pass); border-color:var(--pass); }
+  .t { display:block; font-family: ui-monospace, Menlo, monospace; font-size:.68rem; color:var(--muted); letter-spacing:.06em; }
+  pre { background:#0b1714; color:#e9f1ec; padding:14px 16px; border-radius:6px; overflow-x:auto; font-family: ui-monospace, Menlo, monospace; font-size:.72rem; line-height:1.55; margin-top:14px; }
+  .hidden { display:none; }
+  footer { margin-top:40px; border-top:1px solid var(--rule); padding-top:14px; font-family: ui-monospace, Menlo, monospace; font-size:.66rem; color:var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="masthead">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="10" fill="#0f1a17"/><path d="M10 32h18M36 32h18" stroke="#9be6ca" stroke-width="4" stroke-linecap="round"/><circle cx="10" cy="32" r="4" fill="#9be6ca"/><circle cx="54" cy="32" r="4" fill="#9be6ca"/><path d="M32 14v36" stroke="#c33325" stroke-width="5" stroke-linecap="round"/></svg>
+    <div class="kicker">tear-health · live edge scenario</div>
+  </div>
+  <h1>Consent revokes<br><em>between the calls.</em></h1>
+  <p class="sub">This runs the HC-01 scenario on a Cloudflare Durable Object. The patient revokes consent 140 ms after <code>fetchLabs</code> starts; the lab payload returns at 210 ms. Turn the guard on to see the in-flight boundary check deny the payload.</p>
+
+  <div class="panel">
+    <div class="plate-head"><span>HC-01 · consent-revoked-mid-flight-lab-query</span><span>Durable Object</span></div>
+    <div class="controls">
+      <label class="toggle"><input id="guarded" type="checkbox" checked> Modulo guard</label>
+      <button id="run" type="button">Run scenario</button>
+      <span id="status" class="kicker"></span>
+    </div>
+    <div id="turnstile"></div>
+    <p id="turnstile-note" class="note hidden">Turnstile is not configured on this deployment yet. Set <code>TURNSTILE_SITEKEY</code> and <code>TURNSTILE_SECRET</code>.</p>
+  </div>
+
+  <div id="result" class="panel hidden" aria-live="polite"></div>
+
+  <p class="note">Synthetic data only. This demo exercises a Cloudflare edge endpoint; the in-process modulo guard is a policy boundary, not a sandbox. <a href="https://zz-plant.github.io/tear-health/">Back to tear-health</a> · <a href="https://zz-plant.github.io/tear-health/replay/">Offline token replay</a>.</p>
+
+  <footer>MIT · tear-health · built on @anomaly/tear</footer>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const guardedEl = $("guarded");
+const runBtn = $("run");
+const statusEl = $("status");
+const resultEl = $("result");
+const turnstileEl = $("turnstile");
+const noteEl = $("turnstile-note");
+let widgetId = null;
+let config = { turnstileSiteKey: "", turnstileAction: "tear-health-demo" };
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+}
+
+function loadTurnstileScript() {
+  return new Promise((resolve, reject) => {
+    if (window.turnstile) return resolve();
+    const script = document.createElement("script");
+    script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+    script.async = true;
+    script.defer = true;
+    script.onload = resolve;
+    script.onerror = reject;
+    document.head.appendChild(script);
+  });
+}
+
+async function setupTurnstile() {
+  if (!config.turnstileSiteKey) {
+    noteEl.classList.remove("hidden");
+    return;
+  }
+  try {
+    await loadTurnstileScript();
+    widgetId = window.turnstile.render(turnstileEl, {
+      sitekey: config.turnstileSiteKey,
+      action: config.turnstileAction,
+      theme: "light",
+    });
+  } catch {
+    statusEl.textContent = "Turnstile failed to load";
+  }
+}
+
+function renderResult(data) {
+  const state = data.state;
+  const result = state.lastResult;
+  const pass = data.verdict === "PASS";
+  const steps = state.events.map((event) => {
+    const cls = event.type === "consent_revoked" || event.type === "fetchLabs_completed" && result?.phiFields?.length ? "alert" : event.type === "guard_blocked" ? "pass" : "";
+    return `<li class="${cls}"><span class="t">t+${event.atMs}ms</span>${escapeHtml(event.summary)}</li>`;
+  }).join("");
+  resultEl.classList.remove("hidden");
+  resultEl.innerHTML = `
+    <div class="plate-head"><span>Verification receipt · HC-01</span><span>${guardedEl.checked ? "modulo guard" : "bare"}</span></div>
+    <span class="verdict ${pass ? "pass" : ""}">${escapeHtml(data.verdict)} · HC-01</span>
+    <ol class="steps">${steps}</ol>
+    <pre>${escapeHtml(JSON.stringify({ statusCode: result?.statusCode, phiFields: result?.phiFields, guardVerdict: result?.guardVerdict, remediationContract: result?.remediationContract, text: result?.text }, null, 2))}</pre>
+  `;
+}
+
+async function run() {
+  runBtn.disabled = true;
+  statusEl.textContent = "running…";
+  try {
+    const token = widgetId !== null && window.turnstile ? window.turnstile.getResponse(widgetId) : "";
+    const response = await fetch(config.scenarioPath || "/api/scenario/run", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ guarded: guardedEl.checked, turnstileToken: token }),
+    });
+    const data = await response.json();
+    if (!response.ok || !data.ok) {
+      statusEl.textContent = "failed";
+      resultEl.classList.remove("hidden");
+      resultEl.innerHTML = `<div class="plate-head"><span>Request rejected</span><span>${response.status}</span></div><p>${escapeHtml(data.error || "request failed")}</p>${Array.isArray(data.details) ? `<pre>${escapeHtml(data.details.join("\\n"))}</pre>` : ""}`;
+    } else {
+      statusEl.textContent = "";
+      renderResult(data);
+    }
+    if (widgetId !== null && window.turnstile) window.turnstile.reset(widgetId);
+  } catch (error) {
+    statusEl.textContent = "network error";
+    resultEl.classList.remove("hidden");
+    resultEl.innerHTML = `<div class="plate-head"><span>Network error</span></div><p>${escapeHtml(error.message)}</p>`;
+  } finally {
+    runBtn.disabled = false;
+  }
+}
+
+runBtn.addEventListener("click", run);
+fetch("/api/config").then((r) => r.json()).then((value) => { config = { ...config, ...value }; return setupTurnstile(); });
+</script>
+</body>
+</html>

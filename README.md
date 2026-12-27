@@ -52,6 +52,8 @@ tear-health checks what happens across tool calls. CCE checks the calculation an
 
 The composite action installs Bun, runs the guarded suite, writes a sealed receipt, and posts the Markdown report to the step summary. Inputs: `seed`, `guarded`, `invariant`; outputs: `receipt-path`, `status`.
 
+For a hosted demo, [`edge/`](edge/README.md) adds a Cloudflare Worker with a Durable Object-backed HC-01 fault schedule, an HTTP MCP endpoint, Turnstile verification, and a Workers AI + AI Gateway route. The local CLI and `tpbt2_` replay remain the source of truth.
+
 **3. Watch the 20-second launch film:**
 
 [![Watch the tear-health launch film](launch/stills/hero.png)](launch/tear-health-launch.mp4)
@@ -222,6 +224,7 @@ Exit codes: `run` returns `0` when all selected results pass and `1` otherwise. 
 | `tear/` | Native `@anomaly/tear/mbt` multi-action model tests for `HC-01`..`HC-10` |
 | `.opencode/skills/tear-health/SKILL.md` | Auto-discovered OpenCode v2 skill (`skill/` mirrors it with `index.json` for HTTP catalog loading) |
 | `scripts/bench.ts` | Multi-model bare vs. guarded benchmark runner (`comparison.md` + `comparison.svg` dumbbell chart) |
+| `edge/` | Optional Cloudflare Worker: Agents SDK `ScenarioAgent` Durable Object live HC-01 fault schedule, HTTP MCP endpoint, Turnstile-gated demo, Workers AI + AI Gateway route ([`edge/README.md`](edge/README.md)) |
 
 ## Companion: clinical calculation provenance
 

@@ -32,6 +32,13 @@ jobs:
       - name: Unit, harness, oracle, CLI, and PBT tests
         run: bun test
 
+      - name: Edge Worker typecheck and tests
+        run: |
+          cd edge
+          bun install --frozen-lockfile
+          bun run check
+          bun test
+
       - name: Conformance and eval regression
         run: bun run conformance
 

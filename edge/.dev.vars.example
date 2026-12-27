@@ -1,0 +1,7 @@
+# Local development only. Never reuse these values in production.
+ALLOW_INSECURE_DEV=true
+MCP_TOKEN=dev-mcp-token
+TURNSTILE_SITEKEY=1x00000000000000000000AA
+TURNSTILE_ACTION=tear-health-demo
+AI_GATEWAY_ID=default
+DEFAULT_MODEL=@cf/google/gemma-4-26b-a4b-it
