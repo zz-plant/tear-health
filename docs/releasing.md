@@ -43,3 +43,7 @@ See `docs/compatibility.md`. Revert the tag/commit, clear caches, rerun `scripts
 2. Update `ref:` in `.github/workflows/contracts.yml` to that SHA.
 3. Run `bun run compat` locally against the sibling checkout, then push.
 4. Confirm `cross-repo-contracts` passes on the PR.
+
+## Social preview
+
+Upload `assets/social-preview.png` (1280×640, rendered from `assets/tear-health-og-banner.svg`) under GitHub repo Settings → General → Social preview. The landing page at `docs/index.html` is the homepage URL.

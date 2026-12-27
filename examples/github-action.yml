@@ -1,0 +1,15 @@
+name: clinical-ai-invariants
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  tear-health:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: zz-plant/tear-health@v1
+        with:
+          guarded: "true"
+          seed: "20270101"
