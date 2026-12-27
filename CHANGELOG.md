@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. The format follows Keep a Changelog and releases are generated from Conventional Commits by release-please.
 
+## [0.1.7](https://github.com/zz-plant/tear-health/compare/v0.1.6...v0.1.7) (2026-12-27)
+
+
+### Features
+
+* **site:** add use-case paths, trace artifact, icons, and gate mark ([1ca2343](https://github.com/zz-plant/tear-health/commit/1ca2343cdcb75a97f2888de5ad678d27b8f971eb))
+* **site:** plain-language positioning and evidence-plate art direction ([f84f7df](https://github.com/zz-plant/tear-health/commit/f84f7df1ab6b874834b8126cf8af13191e155486))
+
 ## [0.1.6](https://github.com/zz-plant/tear-health/compare/v0.1.5...v0.1.6) (2026-12-27)
 
 
