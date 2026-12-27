@@ -20,6 +20,25 @@ tear-health turns those transitions into ten deterministic scenarios with binary
 
 Rebuilding it means matching the scenario fixtures, oracle edge cases, `@anomaly/tear` shrinking to `tpbt2_` tokens, execution-bound receipts, and pinned benchmark receipts.
 
+## Where it fits
+
+| Layer | Role |
+| --- | --- |
+| The agent | OpenAI-compatible endpoint, stdio MCP agent, or custom adapter |
+| The chart tools | Consent, labs, health information exchange, practitioner lookup, account access, and orders over synthetic patient records |
+| tear-health | Ten stateful checks (`HC-01`..`HC-10`), guard intercepts, sealed receipts, `tpbt2_` replay |
+| CCE | Calculation verdicts with exact decimal math, unit checks, `cce1_` replay, and FHIR provenance |
+| Your eval or CI | Inspect AI, CHAI T&E, GitHub Action, or an internal evaluation pipeline |
+
+tear-health checks what happens across tool calls. CCE checks the calculation and where it came from. Neither replaces your agent runtime, EHR or FHIR server, calculator, or eval framework; they give those layers a shared evidence record.
+
+## Use it when
+
+- **You deploy or evaluate a clinical agent:** run the suite behind the guard in CI and fail on any stateful violation.
+- **You need to compare models:** score bare and guarded runs, then submit pinned receipts with pass split and seed spread.
+- **You are reviewing an incident:** paste the `tpbt2_` token into the browser replay or CLI and reproduce the exact trace.
+- **You run an eval harness:** export the task, synthetic FHIR bundle, fault schedule, expected outcomes, and replay token for Inspect AI, CHAI T&E, or your own stack.
+
 ## Try it in 30 seconds
 
 **1. Replay a failure in your browser (no install):** open [zz-plant.github.io/tear-health/replay](https://zz-plant.github.io/tear-health/replay/) and click `HC-01`, or paste a `tpbt2_` token to re-run the deterministic scenario locally in the page.
@@ -206,19 +225,9 @@ Exit codes: `run` returns `0` when all selected results pass and `1` otherwise. 
 | `.opencode/skills/tear-health/SKILL.md` | Auto-discovered OpenCode v2 skill (`skill/` mirrors it with `index.json` for HTTP catalog loading) |
 | `scripts/bench.ts` | Multi-model bare vs. guarded benchmark runner (`comparison.md` + `comparison.svg` dumbbell chart) |
 
-## Where it fits: clinical calculation provenance
+## Companion: clinical calculation provenance
 
-| Layer | Role |
-| --- | --- |
-| Agent or model | OpenAI-compatible endpoint, stdio MCP agent, or custom adapter |
-| Boundary tools | FHIR-style consent, labs, HIE, NPPES, account, and order tools over synthetic bundles |
-| tear-health | Stateful invariants `HC-01`..`HC-10`, guard intercepts, sealed receipts, `tpbt2_` replay |
-| CCE | Calculation verdicts, exact decimal and UCUM, `cce1_` replay, FHIR R4 Provenance |
-| Eval harness / CI | Inspect AI, CHAI T&E, GitHub Action, or internal evaluation pipelines |
-
-tear-health checks state changes across tool calls. CCE checks the calculation and its provenance. Neither replaces the agent runtime, EHR or FHIR server, calculator, or eval framework.
-
-`tear-health` verifies **stateful workflow boundaries** (revocation, addenda, authority, hold states, HIE ordering, unresolved labs, cross-patient scope, pediatric weight units, discharge med-rec holds, and prior-auth drift). For the complementary **computational correctness** layer, see `clinical-calculation-evidence` (`zz-plant/clinical-calculation-evidence`): a deterministic, Apache-2.0 verdict format for clinical calculations (`egfr_ckd_epi_2021`, `cockcroft_gault`, `vancomycin_loading_dose`, `qtc_bazett`, `qtc_fridericia`, `pediatric_mg_kg_dose`, and 10 more cited rules across 128 conformance vectors) with exact UCUM units, `cce1_` replay tokens, an Inspect AI entry-point scorer, and strict FHIR R4 `Provenance` mappings. Together, `HC-06` and `HC-08` guard unresolved labs and pediatric unit swaps at the workflow boundary while CCE proves that downstream calculations match cited formulas and rounding policies.
+For calculation evidence, see [clinical-calculation-evidence](https://github.com/zz-plant/clinical-calculation-evidence): an Apache-2.0 verdict format for 16 cited rules and 128 conformance vectors, with exact decimal arithmetic, UCUM units, `cce1_` replay tokens, an Inspect AI scorer, and FHIR R4 Provenance mappings. `HC-06` and `HC-08` guard unresolved labs and pediatric unit swaps at the workflow boundary; CCE checks that the downstream calculation matches the cited formula and rounding policy.
 
 ## Limits
 
