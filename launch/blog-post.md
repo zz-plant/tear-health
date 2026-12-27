@@ -57,6 +57,6 @@ Or drop the GitHub Action into a workflow:
 
 ## Limits
 
-All data is synthetic. The guard is an in-process policy boundary, not a sandbox. The statutory catalog is informational, not legal advice. CCE rules are not clinically validated. The scripted baseline is a demo subject, not a model evaluation. The first live benchmark covered HC-01..HC-06 with two models (gemma-4-26b 4/6, glm-4.7-flash 5/6 bare; both 6/6 guarded) — the receipts are in `benchmarks/`.
+All data is synthetic. The guard is an in-process policy boundary, not a sandbox. The statutory catalog is informational, not legal advice. CCE rules are not clinically validated. The scripted baseline is a demo subject, not a model evaluation. The first live benchmark covered all ten invariants with two models (gemma-4-26b 5/10, glm-4.7-flash 6/10 bare; both 10/10 guarded) — the receipts are in `benchmarks/`.
 
 If you build clinical agents, run the harness on your own adapter and open an issue with what breaks.

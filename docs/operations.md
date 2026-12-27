@@ -18,7 +18,7 @@ tear-health is a local CLI/library, not a hosted service, so there is no product
 ## Eval and behavior regression
 
 - `conformance/cases.json` pins expected status, slug, severity, statutes, and replay-token presence for all ten invariants.
-- `conformance/benchmark-expectations.json` pins the committed Workers AI baseline receipts (gemma 4/6, glm 5/6 bare; 6/6 guarded on HC-01..HC-06). A changed score fails conformance until the receipt and README table are updated together.
+- `conformance/benchmark-expectations.json` pins the committed Workers AI baseline receipts (gemma 5/10, glm 6/10 bare; both 10/10 guarded on HC-01..HC-10). A changed score fails conformance until the receipt and README table are updated together.
 - Live model benchmarks are opt-in (`bun run bench:cf` or `--adapter openai-compat`); local verification stays offline.
 
 ## Incident readiness

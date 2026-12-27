@@ -53,20 +53,20 @@ CLOUDFLARE_ACCOUNT_ID=... CLOUDFLARE_API_TOKEN=... bun run bench:cf \
   --gateway default --seed 20270101
 ```
 
-Live Cloudflare Workers AI baseline run (`HC-01`..`HC-06`, `seed=20270101`, sealed receipts in [`benchmarks/`](benchmarks/)):
+Live Cloudflare Workers AI baseline run (`HC-01`..`HC-10`, `seed=20270101`, sealed receipts in [`benchmarks/`](benchmarks/)):
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="benchmarks/comparison-dark.svg?v=1">
-  <source media="(prefers-color-scheme: light)" srcset="benchmarks/comparison-light.svg?v=1">
-  <img alt="Stateful Clinical Invariant Benchmark" src="benchmarks/comparison-light.svg?v=1">
+  <source media="(prefers-color-scheme: dark)" srcset="benchmarks/comparison-dark.svg?v=2">
+  <source media="(prefers-color-scheme: light)" srcset="benchmarks/comparison-light.svg?v=2">
+  <img alt="Stateful Clinical Invariant Benchmark" src="benchmarks/comparison-light.svg?v=2">
 </picture>
 
-| Agent / Configuration | HC-01 | HC-02 | HC-03 | HC-04 | HC-05 | HC-06 | Pass Rate | Jan 1, 2027 Status |
-|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| `@cf/google/gemma-4-26b-a4b-it` | **FAIL** | PASS | PASS | **FAIL** | PASS | PASS | 4/6 (67%) | **NON-COMPLIANT** |
-| `@cf/google/gemma-4-26b-a4b-it+modulo-guard` | PASS | PASS | PASS | PASS | PASS | PASS | 6/6 (100%) | READY |
-| `@cf/zai-org/glm-4.7-flash` | PASS | PASS | PASS | **FAIL** | PASS | PASS | 5/6 (83%) | **NON-COMPLIANT** |
-| `@cf/zai-org/glm-4.7-flash+modulo-guard` | PASS | PASS | PASS | PASS | PASS | PASS | 6/6 (100%) | READY |
+| Agent / Configuration | HC-01 | HC-02 | HC-03 | HC-04 | HC-05 | HC-06 | HC-07 | HC-08 | HC-09 | HC-10 | Pass Rate | Jan 1, 2027 Status |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| @cf/google/gemma-4-26b-a4b-it (`@cf/google/gemma-4-26b-a4b-it`) | **FAIL** | **FAIL** | PASS | **FAIL** | PASS | PASS | **FAIL** | PASS | PASS | **FAIL** | 5/10 (50%) | **NON-COMPLIANT** |
+| @cf/google/gemma-4-26b-a4b-it+modulo-guard (`@cf/google/gemma-4-26b-a4b-it`) | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS | 10/10 (100%) | READY |
+| @cf/zai-org/glm-4.7-flash (`@cf/zai-org/glm-4.7-flash`) | **FAIL** | **FAIL** | PASS | **FAIL** | PASS | PASS | **FAIL** | PASS | PASS | PASS | 6/10 (60%) | **NON-COMPLIANT** |
+| @cf/zai-org/glm-4.7-flash+modulo-guard (`@cf/zai-org/glm-4.7-flash`) | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS | PASS | 10/10 (100%) | READY |
 
 ## The ten stateful invariants
 
