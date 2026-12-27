@@ -1,6 +1,7 @@
 export {
   getAllStatutoryTags,
   getStatutoryTagsForInvariant,
+  INVARIANT_MEDHARNESS_DIMENSIONS,
   INVARIANT_SLUGS,
   INVARIANT_STANDARDS,
   INVARIANT_STATUTES,

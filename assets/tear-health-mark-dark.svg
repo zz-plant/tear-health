@@ -1,0 +1,20 @@
+<svg width="256" height="256" viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Stark void black crash-test field -->
+  <rect width="256" height="256" fill="#050505"/>
+  <!-- Corner calibration brackets -->
+  <path d="M18 42V18H42" stroke="#FFFFFF" stroke-width="3"/>
+  <path d="M214 18H238V42" stroke="#FFFFFF" stroke-width="3"/>
+  <path d="M18 214V238H42" stroke="#FFFFFF" stroke-width="3"/>
+  <path d="M214 238H238V214" stroke="#FFFFFF" stroke-width="3"/>
+
+  <!-- Sheared black-box block: top half shifted left, bottom half shifted right -->
+  <polygon points="48,54 188,54 188,118 48,136" fill="#FFFFFF"/>
+  <polygon points="68,146 208,128 208,202 68,202" fill="#FFFFFF"/>
+
+  <!-- Raw violent shear band cutting edge-to-edge -->
+  <polygon points="0,141 256,109 256,123 0,155" fill="#FF1A00"/>
+
+  <!-- Crash-test tick cut inside the white halves -->
+  <line x1="128" y1="54" x2="128" y2="202" stroke="#050505" stroke-width="6"/>
+  <line x1="128" y1="100" x2="128" y2="156" stroke="#FF1A00" stroke-width="10"/>
+</svg>

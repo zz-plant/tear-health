@@ -25,7 +25,7 @@ describe("tear-health CLI", () => {
     expect(version.code).toBe(0);
     const info = JSON.parse(version.stdout);
     expect(info.name).toBe("tear-health");
-    expect(info.invariants).toHaveLength(6);
+    expect(info.invariants).toHaveLength(10);
 
     const catalog = runCli(["catalog", "--json"]);
     expect(catalog.code).toBe(0);
@@ -41,18 +41,18 @@ describe("tear-health CLI", () => {
       expect(result.code).toBe(0);
       const data = JSON.parse(result.stdout);
       expect(data.unguarded.summary).toMatchObject({
-        total: 6,
+        total: 10,
         passed: 0,
-        failed: 6,
+        failed: 10,
         jan2027Readiness: "NON_COMPLIANT",
       });
       expect(data.guarded.summary).toMatchObject({
-        total: 6,
-        passed: 6,
+        total: 10,
+        passed: 10,
         failed: 0,
         jan2027Readiness: "READY",
       });
-      expect(data.comparisonMarkdown).toContain("6/6 (100%)");
+      expect(data.comparisonMarkdown).toContain("10/10 (100%)");
       for (const name of [
         "receipt-unguarded.json",
         "receipt-guarded.json",

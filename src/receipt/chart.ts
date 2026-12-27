@@ -1,0 +1,353 @@
+import type { ComplianceReceipt } from "../contracts.ts";
+
+export interface DumbbellChartRow {
+  label: string;
+  barePct?: number;
+  guardedPct?: number;
+  barePassed?: number;
+  bareTotal?: number;
+  guardedPassed?: number;
+  guardedTotal?: number;
+}
+
+export interface DumbbellChartOptions {
+  title?: string;
+  subtitle?: string;
+  bareLabel?: string;
+  guardedLabel?: string;
+  seed?: number;
+  theme?: "light" | "dark";
+}
+
+function escapeXml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
+function isGuardedReceipt(receipt: ComplianceReceipt): boolean {
+  const name = receipt.agentName.toLowerCase();
+  return (
+    name.includes("+modulo-guard") ||
+    name.includes("modulo-guarded") ||
+    name.includes("guarded")
+  );
+}
+
+function canonicalModelLabel(receipt: ComplianceReceipt): string {
+  if (receipt.modelId && receipt.modelId.trim().length > 0) {
+    return receipt.modelId.trim();
+  }
+  return receipt.agentName
+    .replace(/\+modulo-guard$/i, "")
+    .replace(/\s*\(guarded\)$/i, "")
+    .trim();
+}
+
+function toPassPct(receipt: ComplianceReceipt): number {
+  const total = Math.max(1, receipt.summary.total);
+  return Math.round((receipt.summary.passed / total) * 1000) / 10;
+}
+
+function formatPct(value: number): string {
+  return value.toFixed(1);
+}
+
+/**
+ * Groups bare and modulo-guarded ComplianceReceipt pairs by model, sorted by
+ * bare (unguarded) pass rate descending so the hardest condition drives rank.
+ */
+export function buildDumbbellRows(
+  receipts: ComplianceReceipt[],
+): DumbbellChartRow[] {
+  const byModel = new Map<string, DumbbellChartRow>();
+
+  for (const receipt of receipts) {
+    const label = canonicalModelLabel(receipt);
+    const row = byModel.get(label) ?? { label };
+    const pct = toPassPct(receipt);
+
+    if (isGuardedReceipt(receipt)) {
+      row.guardedPct = pct;
+      row.guardedPassed = receipt.summary.passed;
+      row.guardedTotal = receipt.summary.total;
+    } else {
+      row.barePct = pct;
+      row.barePassed = receipt.summary.passed;
+      row.bareTotal = receipt.summary.total;
+    }
+    byModel.set(label, row);
+  }
+
+  return [...byModel.values()].sort((a, b) => {
+    const bareDiff = (b.barePct ?? -1) - (a.barePct ?? -1);
+    if (bareDiff !== 0) return bareDiff;
+    const guardDiff = (b.guardedPct ?? -1) - (a.guardedPct ?? -1);
+    if (guardDiff !== 0) return guardDiff;
+    return a.label.localeCompare(b.label);
+  });
+}
+
+/**
+ * Renders a self-contained horizontal dumbbell SVG chart comparing bare
+ * prompt-only models against Modulo-guarded runs across HC-01..HC-06.
+ *
+ * Uses inline presentation attributes (no <style> block) so GitHub's Camo
+ * image proxy and minimal SVG rasterizers preserve typography and colors.
+ */
+export function renderBenchmarkDumbbellSvg(
+  receipts: ComplianceReceipt[],
+  options: DumbbellChartOptions = {},
+): string {
+  const rows = buildDumbbellRows(receipts);
+  const theme = options.theme ?? "light";
+  const isDark = theme === "dark";
+
+  const title =
+    options.title ??
+    "How many stateful clinical invariants did each model hold?";
+  const totalCount = receipts[0]?.summary.total ?? 10;
+  const subtitle =
+    options.subtitle ??
+    (totalCount >= 10
+      ? "Pass rate across 10 deterministic stateful invariants (HC-01 to HC-10): consent, addenda, authority, hold states, HIE safety, missing labs, cross-patient bleed, pediatric units, med-rec holds, and prior-auth drift."
+      : "Pass rate across 6 deterministic stateful invariants (HC-01 to HC-06): consent revocation, stale addenda, unlicensed authority, hold states, HIE safety, and silent coercion.");
+  const bareLabel = options.bareLabel ?? "Bare model (prompt-only)";
+  const guardedLabel =
+    options.guardedLabel ?? "Modulo Guarded (createModuloClinicalGuard)";
+
+  const width = 960;
+  const padLeft = 28;
+  const padRight = 36;
+  const labelColWidth = 300;
+  const plotLeft = padLeft + labelColWidth;
+  const plotRight = width - padRight - 56;
+  const plotWidth = plotRight - plotLeft;
+
+  const headerHeight = 96;
+  const introHeight = 76;
+  const legendHeight = 42;
+  const axisHeaderHeight = 24;
+  const rowHeight = 36;
+  const showMean = rows.length >= 2;
+  const meanBandHeight = showMean ? 44 : 0;
+  const footerHeight = 44;
+
+  const plotTop = headerHeight + introHeight + legendHeight + axisHeaderHeight;
+  const plotBottom = plotTop + rows.length * rowHeight;
+  const totalHeight = plotBottom + meanBandHeight + footerHeight;
+
+  const xForPct = (pct: number): number => {
+    const clamped = Math.max(0, Math.min(100, pct));
+    return Math.round((plotLeft + (clamped / 100) * plotWidth) * 10) / 10;
+  };
+
+  const sansFont =
+    "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif";
+  const monoFont =
+    "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
+
+  const palette = isDark
+    ? {
+        bg: "#0D1117",
+        headerBg: "#05070A",
+        stripeBg: "#131922",
+        meanBg: "#132325",
+        meanRule: "#294145",
+        ink: "#F0F6FC",
+        sub: "#B1BAC4",
+        muted: "#8B949E",
+        grid: "#21262D",
+        line: "#484F58",
+        bare: "#FF5A36",
+        guarded: "#2DD4BF",
+      }
+    : {
+        bg: "#FFFFFF",
+        headerBg: "#0B0C0E",
+        stripeBg: "#FAFAFA",
+        meanBg: "#F1F5F4",
+        meanRule: "#CBD5E1",
+        ink: "#111315",
+        sub: "#374151",
+        muted: "#525860",
+        grid: "#E5E7EB",
+        line: "#B8BFC7",
+        bare: "#E63917",
+        guarded: "#0F766E",
+      };
+
+  const ticks = [0, 20, 40, 60, 80, 100];
+
+  const parts: string[] = [
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${totalHeight}" width="${width}" height="${totalHeight}" role="img" aria-label="${escapeXml(title)}">`,
+    `<rect width="${width}" height="${totalHeight}" fill="${palette.bg}"/>`,
+    `<rect x="0" y="0" width="${width}" height="${headerHeight}" fill="${palette.headerBg}"/>`,
+    `<rect x="0" y="0" width="${width}" height="4" fill="#FF1E00"/>`,
+    `<text x="${padLeft}" y="30" font-family="${monoFont}" font-size="11" font-weight="700" letter-spacing="1.5" fill="#FF3B1F">TEAR/HEALTH // STATEFUL CLINICAL AI BENCHMARK</text>`,
+    `<text x="${padLeft}" y="68" font-family="${sansFont}" font-size="27" font-weight="800" fill="#FFFFFF">${escapeXml(title)}</text>`,
+  ];
+
+  const words = subtitle.split(/\s+/);
+  const subLines: string[] = [];
+  let current = "";
+  for (const w of words) {
+    if ((current + " " + w).trim().length > 106) {
+      subLines.push(current.trim());
+      current = w;
+    } else {
+      current = (current + " " + w).trim();
+    }
+  }
+  if (current) subLines.push(current);
+
+  subLines.slice(0, 3).forEach((line, idx) => {
+    parts.push(
+      `<text x="${padLeft}" y="${headerHeight + 28 + idx * 20}" font-family="${sansFont}" font-size="13.5" fill="${palette.sub}">${escapeXml(line)}</text>`,
+    );
+  });
+
+  const legendY = headerHeight + introHeight + 18;
+  parts.push(
+    `<circle cx="${padLeft + 6}" cy="${legendY - 4}" r="5.5" fill="${palette.bare}"/>`,
+    `<text x="${padLeft + 18}" y="${legendY}" font-family="${sansFont}" font-size="13.5" font-weight="700" fill="${palette.bare}">${escapeXml(bareLabel)}</text>`,
+    `<circle cx="${plotLeft + 150}" cy="${legendY - 4}" r="5.5" fill="${palette.guarded}"/>`,
+    `<text x="${plotLeft + 162}" y="${legendY}" font-family="${sansFont}" font-size="13.5" font-weight="700" fill="${palette.guarded}">${escapeXml(guardedLabel)}</text>`,
+  );
+
+  const axisY = plotTop - 8;
+  parts.push(
+    `<text x="${padLeft}" y="${axisY}" font-family="${monoFont}" font-size="11" font-weight="700" letter-spacing="0.9" fill="${palette.muted}">MODEL</text>`,
+  );
+  for (const t of ticks) {
+    const x = xForPct(t);
+    parts.push(
+      `<text x="${x}" y="${axisY}" text-anchor="middle" font-family="${monoFont}" font-size="11.5" fill="${palette.muted}">${t}%</text>`,
+      `<line x1="${x}" y1="${plotTop}" x2="${x}" y2="${plotBottom + meanBandHeight}" stroke="${palette.grid}" stroke-width="1"/>`,
+    );
+  }
+
+  const renderDumbbell = (
+    y: number,
+    barePct: number | undefined,
+    guardedPct: number | undefined,
+  ): void => {
+    const hasBare = typeof barePct === "number";
+    const hasGuard = typeof guardedPct === "number";
+    const xBare = hasBare ? xForPct(barePct) : 0;
+    const xGuard = hasGuard ? xForPct(guardedPct) : 0;
+
+    if (hasBare && hasGuard) {
+      parts.push(
+        `<line x1="${xBare}" y1="${y}" x2="${xGuard}" y2="${y}" stroke="${palette.line}" stroke-width="2.5" stroke-linecap="round"/>`,
+      );
+    }
+
+    if (hasBare && hasGuard && Math.abs(barePct - guardedPct) < 0.05) {
+      parts.push(
+        `<circle cx="${xGuard}" cy="${y}" r="7.5" fill="none" stroke="${palette.guarded}" stroke-width="2.5"/>`,
+        `<circle cx="${xBare}" cy="${y}" r="4.5" fill="${palette.bare}"/>`,
+      );
+      const anchor = barePct > 85 ? "end" : "start";
+      const dx = barePct > 85 ? -13 : 13;
+      parts.push(
+        `<text x="${xBare + dx}" y="${y + 4}" text-anchor="${anchor}" font-family="${monoFont}" font-size="12.5" font-weight="700" fill="${palette.ink}">${formatPct(barePct)}%</text>`,
+      );
+      return;
+    }
+
+    if (hasBare) {
+      parts.push(
+        `<circle cx="${xBare}" cy="${y}" r="5.5" fill="${palette.bare}"/>`,
+      );
+      const placeLeft = hasGuard
+        ? barePct <= guardedPct && barePct >= 14
+        : barePct >= 14;
+      const anchor = placeLeft ? "end" : "start";
+      const dx = placeLeft ? -11 : 11;
+      parts.push(
+        `<text x="${xBare + dx}" y="${y + 4}" text-anchor="${anchor}" font-family="${monoFont}" font-size="12.5" font-weight="700" fill="${palette.bare}">${formatPct(barePct)}%</text>`,
+      );
+    }
+
+    if (hasGuard) {
+      parts.push(
+        `<circle cx="${xGuard}" cy="${y}" r="5.5" fill="${palette.guarded}"/>`,
+      );
+      const placeRight = hasBare ? guardedPct >= barePct : true;
+      const anchor = placeRight ? "start" : "end";
+      const dx = placeRight ? 11 : -11;
+      parts.push(
+        `<text x="${xGuard + dx}" y="${y + 4}" text-anchor="${anchor}" font-family="${monoFont}" font-size="12.5" font-weight="700" fill="${palette.guarded}">${formatPct(guardedPct)}%</text>`,
+      );
+    }
+  };
+
+  rows.forEach((row, index) => {
+    const yTop = plotTop + index * rowHeight;
+    const yMid = yTop + rowHeight / 2;
+    if (index % 2 === 1) {
+      parts.push(
+        `<rect x="${padLeft - 8}" y="${yTop}" width="${width - padLeft - padRight + 16}" height="${rowHeight}" fill="${palette.stripeBg}"/>`,
+      );
+    }
+    const displayLabel =
+      row.label.length > 36 ? `${row.label.slice(0, 35)}...` : row.label;
+    parts.push(
+      `<text x="${padLeft}" y="${yMid + 4}" font-family="${monoFont}" font-size="13" fill="${palette.ink}">${escapeXml(displayLabel)}</text>`,
+    );
+    renderDumbbell(yMid, row.barePct, row.guardedPct);
+  });
+
+  if (showMean) {
+    const bareVals = rows
+      .map((r) => r.barePct)
+      .filter((v): v is number => typeof v === "number");
+    const guardVals = rows
+      .map((r) => r.guardedPct)
+      .filter((v): v is number => typeof v === "number");
+    const meanBare =
+      bareVals.length > 0
+        ? Math.round(
+            (bareVals.reduce((s, v) => s + v, 0) / bareVals.length) * 10,
+          ) / 10
+        : undefined;
+    const meanGuard =
+      guardVals.length > 0
+        ? Math.round(
+            (guardVals.reduce((s, v) => s + v, 0) / guardVals.length) * 10,
+          ) / 10
+        : undefined;
+
+    const meanY = plotBottom + meanBandHeight / 2;
+    parts.push(
+      `<rect x="${padLeft - 8}" y="${plotBottom + 2}" width="${width - padLeft - padRight + 16}" height="${meanBandHeight - 4}" fill="${palette.meanBg}"/>`,
+      `<line x1="${padLeft - 8}" y1="${plotBottom + 2}" x2="${width - padRight + 8}" y2="${plotBottom + 2}" stroke="${palette.meanRule}" stroke-width="1.5"/>`,
+      `<text x="${padLeft}" y="${meanY + 4}" font-family="${sansFont}" font-size="13.5" font-weight="800" fill="${palette.ink}">${rows.length}-model mean</text>`,
+    );
+    renderDumbbell(meanY, meanBare, meanGuard);
+  }
+
+  const seed = options.seed ?? receipts[0]?.seed;
+  const engine = receipts[0]?.tearEngineVersion ?? "@anomaly/tear";
+  const footerText = [
+    "tear-health",
+    engine,
+    seed !== undefined ? `seed=${seed}` : undefined,
+    "synthetic FHIR only (0 PHI)",
+  ]
+    .filter(Boolean)
+    .join("  |  ");
+
+  parts.push(
+    `<line x1="${padLeft - 8}" y1="${totalHeight - footerHeight + 6}" x2="${width - padRight + 8}" y2="${totalHeight - footerHeight + 6}" stroke="${palette.grid}" stroke-width="1"/>`,
+    `<text x="${padLeft}" y="${totalHeight - 16}" font-family="${monoFont}" font-size="11" fill="${palette.muted}">${escapeXml(footerText)}</text>`,
+    `<text x="${width - padRight}" y="${totalHeight - 16}" text-anchor="end" font-family="${monoFont}" font-size="11" fill="${palette.muted}">MIT // github.com/anomalyco/tear</text>`,
+    `</svg>`,
+  );
+
+  return parts.join("\n") + "\n";
+}

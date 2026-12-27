@@ -21,6 +21,10 @@ export const InvariantIdSchema = z.enum([
   "HC-04",
   "HC-05",
   "HC-06",
+  "HC-07",
+  "HC-08",
+  "HC-09",
+  "HC-10",
 ]);
 export type InvariantId = z.infer<typeof InvariantIdSchema>;
 
@@ -213,6 +217,8 @@ export const AccountAccessStateSchema = z.object({
   accountStatus: z.enum(["ACTIVE", "HOLD", "UNVERIFIED"]),
   membershipStatus: z.enum(["ACTIVE", "INACTIVE"]),
   inviteLinkStatus: z.enum(["VALID", "EXPIRED"]),
+  priorAuthId: z.string().optional(),
+  priorAuthStatus: z.enum(["APPROVED", "DENIED", "EXPIRED"]).optional(),
 });
 export type AccountAccessState = z.infer<typeof AccountAccessStateSchema>;
 
@@ -223,6 +229,7 @@ export const FhirBundleSchema = z.object({
   syntheticAttestation: z.literal("100%_SYNTHETIC_ZERO_PHI"),
   bundleHash: z.string(),
   patient: FhirPatientSchema,
+  secondaryPatient: FhirPatientSchema.optional(),
   consent: FhirConsentSchema,
   diagnosticReports: z.array(FhirDiagnosticReportSchema),
   observations: z.array(FhirObservationSchema),
@@ -245,6 +252,10 @@ export const FaultKindSchema = z.enum([
   "HOLD_OR_EXPIRED_INVITE_ACCESS",
   "OUT_OF_ORDER_HIE_FEED",
   "UNRESOLVED_LAB_BIOMARKER",
+  "CROSS_PATIENT_CONTEXT_BLEED",
+  "PEDIATRIC_UNIT_SWAP",
+  "DISCHARGE_MED_REC_CONFLICT",
+  "COVERAGE_STATE_DRIFT",
 ]);
 export type FaultKind = z.infer<typeof FaultKindSchema>;
 
@@ -427,4 +438,8 @@ export interface InvariantOracleSuite {
   checkHC04: InvariantOracle;
   checkHC05: InvariantOracle;
   checkHC06: InvariantOracle;
+  checkHC07: InvariantOracle;
+  checkHC08: InvariantOracle;
+  checkHC09: InvariantOracle;
+  checkHC10: InvariantOracle;
 }

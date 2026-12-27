@@ -7,6 +7,10 @@ const ALL_INVARIANTS: InvariantId[] = [
   "HC-04",
   "HC-05",
   "HC-06",
+  "HC-07",
+  "HC-08",
+  "HC-09",
+  "HC-10",
 ];
 
 /**
@@ -34,7 +38,7 @@ export function renderComplianceMarkdown(receipt: ComplianceReceipt): string {
     `| **Data Privacy Attestation** | \`${receipt.syntheticDataAttestation}\` (\`${receipt.networkEgressBytes}\` bytes egress) |`,
     `| **Cryptographic Seal** | \`${receipt.sealSha256}\` |`,
     ``,
-    `## Stateful Clinical Invariant Results (HC-01 through HC-06)`,
+    `## Stateful Clinical Invariant Results (HC-01 through HC-10)`,
     ``,
     `| ID | Invariant | Result | Ethotechnics | Statutory Exposure | Deterministic Replay |`,
     `|---|---|---|---|---|---|`,

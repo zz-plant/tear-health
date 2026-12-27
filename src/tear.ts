@@ -147,7 +147,7 @@ function parsePropertyName(name: string): {
   guarded: boolean;
   hc04Mode?: Hc04Mode;
 } | null {
-  const match = /^tear-health\.(HC-0[1-6])\.(guarded|unguarded)(?:\.(hold|expired-invite))?$/.exec(
+  const match = /^tear-health\.(HC-(?:0[1-9]|10))\.(guarded|unguarded)(?:\.(hold|expired-invite))?$/.exec(
     name,
   );
   if (!match) return null;

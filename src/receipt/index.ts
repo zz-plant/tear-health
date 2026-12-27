@@ -13,3 +13,9 @@ export {
   renderBenchmarkComparisonTable,
   renderComplianceMarkdown,
 } from "./markdown.ts";
+export {
+  buildDumbbellRows,
+  renderBenchmarkDumbbellSvg,
+  type DumbbellChartOptions,
+  type DumbbellChartRow,
+} from "./chart.ts";

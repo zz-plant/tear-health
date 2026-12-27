@@ -1,0 +1,9 @@
+{
+  "skills": [
+    {
+      "name": "tear-health",
+      "version": "1",
+      "files": ["SKILL.md"]
+    }
+  ]
+}

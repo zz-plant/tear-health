@@ -18,6 +18,10 @@ export const ALL_INVARIANTS: readonly InvariantId[] = [
   "HC-04",
   "HC-05",
   "HC-06",
+  "HC-07",
+  "HC-08",
+  "HC-09",
+  "HC-10",
 ];
 
 export interface RunSuiteOptions {

@@ -1,38 +1,43 @@
-name: ci
+name: CI
 
 on:
   push:
     branches: [main]
   pull_request:
 
-permissions:
-  contents: read
-
 jobs:
-  test:
+  verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
         with:
-          bun-version: "1.4.5"
-      - name: Install
+          bun-version: latest
+
+      - name: Install dependencies
         run: bun install --frozen-lockfile
+
       - name: Typecheck
-        run: bun check
-      - name: Tests
+        run: bun run check
+
+      - name: Unit, harness, oracle, CLI, and PBT tests
         run: bun test
-      - name: Demo comparison
-        run: bun run src/cli/index.ts demo --json > /tmp/demo.json
-      - name: Guarded receipt gate and verification
+
+      - name: "@anomaly/tear model-based tests (HC-01..HC-06)"
         run: |
-          bun run src/cli/index.ts run --guarded --json --out /tmp/receipt.json > /tmp/receipt-stdout.json
-          bun run src/cli/index.ts verify --receipt /tmp/receipt.json
-      - name: Seeded tear properties
-        run: bun run src/cli/index.ts tear --guarded --runs 3
-      - name: tear model-based test
-        run: bunx --bun tear test tear/consent-revocation.tear.ts --runs 3
-      - name: Published schemas are up to date
+          for f in tear/*.tear.ts; do
+            bunx --bun tear test "$f"
+          done
+
+      - name: Guarded property gate
+        run: bun run src/cli/index.ts tear --guarded --runs 5
+
+      - name: Air-gapped zero-egress verification
         run: |
-          bun run scripts/export-schemas.ts
-          git diff --exit-code -- schema/
+          docker run --rm --network none \
+            -v "$PWD:/work" -w /work \
+            oven/bun:latest \
+            sh -c "bun run src/cli/index.ts run --guarded --json > /tmp/receipt.json && bun run src/cli/index.ts verify --receipt /tmp/receipt.json"

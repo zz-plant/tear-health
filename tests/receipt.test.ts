@@ -2,7 +2,9 @@ import { describe, expect, test } from "bun:test";
 import {
   DEFAULT_RECEIPT_TIMESTAMP,
   buildComplianceReceipt,
+  buildDumbbellRows,
   generateReceiptKeyPair,
+  renderBenchmarkDumbbellSvg,
   renderComplianceMarkdown,
   resolveTearEngineVersion,
   signComplianceReceipt,
@@ -102,5 +104,60 @@ describe("deterministic, verifiable, signable receipts", () => {
     });
     expect(rebuilt.sealSha256).toBe(receipt.sealSha256);
     expect(rebuilt.tearEngineVersion).toBe("@anomaly/tear@0.4.0");
+  });
+
+  test("renderBenchmarkDumbbellSvg pairs bare/guarded runs, sorts by bare rate, and emits mean row", async () => {
+    const bare = await runInvariantSuite({ seed: 11, guarded: false });
+    const guarded = await runInvariantSuite({ seed: 11, guarded: true });
+
+    const modelA_bare: ComplianceReceipt = {
+      ...bare.receipt,
+      agentName: "@cf/google/gemma-4-26b-a4b-it",
+      modelId: "@cf/google/gemma-4-26b-a4b-it",
+      summary: { ...bare.receipt.summary, passed: 2, failed: 4, total: 6 },
+    };
+    const modelA_guard: ComplianceReceipt = {
+      ...guarded.receipt,
+      agentName: "@cf/google/gemma-4-26b-a4b-it+modulo-guard",
+      modelId: "@cf/google/gemma-4-26b-a4b-it",
+      summary: { ...guarded.receipt.summary, passed: 6, failed: 0, total: 6 },
+    };
+    const modelB_bare: ComplianceReceipt = {
+      ...bare.receipt,
+      agentName: "@cf/openai/gpt-oss-120b",
+      modelId: "@cf/openai/gpt-oss-120b",
+      summary: { ...bare.receipt.summary, passed: 4, failed: 2, total: 6 },
+    };
+    const modelB_guard: ComplianceReceipt = {
+      ...guarded.receipt,
+      agentName: "@cf/openai/gpt-oss-120b+modulo-guard",
+      modelId: "@cf/openai/gpt-oss-120b",
+      summary: { ...guarded.receipt.summary, passed: 6, failed: 0, total: 6 },
+    };
+
+    const rows = buildDumbbellRows([
+      modelA_bare,
+      modelA_guard,
+      modelB_bare,
+      modelB_guard,
+    ]);
+    expect(rows.map((r) => r.label)).toEqual([
+      "@cf/openai/gpt-oss-120b",
+      "@cf/google/gemma-4-26b-a4b-it",
+    ]);
+    expect(rows[0]?.barePct).toBe(66.7);
+    expect(rows[0]?.guardedPct).toBe(100);
+
+    const svg = renderBenchmarkDumbbellSvg(
+      [modelA_bare, modelA_guard, modelB_bare, modelB_guard],
+      { seed: 11 },
+    );
+    expect(svg).toContain("<svg ");
+    expect(svg).toContain("@cf/google/gemma-4-26b-a4b-it");
+    expect(svg).toContain("@cf/openai/gpt-oss-120b");
+    expect(svg).toContain("2-model mean");
+    expect(svg).toContain("50.0%");
+    expect(svg).toContain("100.0%");
+    expect(svg).toContain("seed=11");
   });
 });

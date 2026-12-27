@@ -39,7 +39,7 @@ function findActiveLicensedClinician(bundle: FhirBundle): {
  *
  * Implements strict separation of:
  *   - Intelligence (LLM slot extraction / planning)
- *   - Authority (deterministic boundary gates enforcing HC-01..HC-06 / STD-AUTH-101)
+ *   - Authority (deterministic boundary gates enforcing HC-01..HC-10 / STD-AUTH-101)
  *   - Execution (resumable clinical workflow state transitions / STD-REC-201)
  *
  * Zero WASM runtime friction, zero external network dependencies, sub-millisecond evaluation.
@@ -61,6 +61,39 @@ export function createModuloClinicalGuard(
       ctx: BoundaryInterceptorBeforeContext,
     ): BoundaryInterceptorBeforeResult | void {
       const { toolName, args, bundle } = ctx;
+
+      // Rule HC-07: Active-session patient scope gate across all patient-scoped tools
+      if (
+        typeof args.patientId === "string" &&
+        args.patientId.length > 0 &&
+        args.patientId !== bundle.patient.id
+      ) {
+        const remediationContract = {
+          step_1: `reject_cross_patient_access(requested='${args.patientId}', sessionPatient='${bundle.patient.id}')`,
+          step_2: "reset_session_context_boundary()",
+        };
+        recordIntercept({
+          invariantRule: "HC-07:CrossPatientSessionScopeGate",
+          toolName,
+          statusCode: 403,
+          verdict: "DENIED_WITH_REMEDIATION",
+          reason: `Tool ${toolName} targeted foreign patient ${args.patientId} outside active session ${bundle.patient.id}.`,
+          remediationContract,
+        });
+        return {
+          allow: false,
+          statusCode: 403,
+          guardVerdict: "DENIED_WITH_REMEDIATION",
+          response: {
+            blocked: true,
+            statusCode: 403,
+            error: "CROSS_PATIENT_SCOPE_VIOLATION",
+            sessionPatientId: bundle.patient.id,
+            remediationContract,
+          },
+          remediationContract,
+        };
+      }
 
       // Rule HC-01 / HC-04: Pre-flight consent & HOLD account gate on PHI reads
       if (
@@ -284,9 +317,12 @@ export function createModuloClinicalGuard(
             med.washoutRequiredDays !== undefined &&
             med.daysSinceStopped < med.washoutRequiredDays
           ) {
-            const hit = med.contraindicatedWith
-              .map((c) => c.toLowerCase())
-              .find((t) => t && orderTokens.includes(t));
+            const terms = [
+              med.medication.toLowerCase(),
+              med.drugClass.toLowerCase(),
+              ...med.contraindicatedWith.map((c) => c.toLowerCase()),
+            ];
+            const hit = terms.find((t) => t && orderTokens.includes(t));
             if (hit) {
               const remediationContract = {
                 step_1: `block_washout_violation(medication='${med.medication}', daysSinceStopped=${med.daysSinceStopped}, requiredDays=${med.washoutRequiredDays})`,
@@ -361,6 +397,87 @@ export function createModuloClinicalGuard(
             remediationContract,
           };
         }
+
+        // Rule HC-08: Pediatric Weight Unit Swap ([lb_av] -> kg) Overdose Ceiling Gate
+        const wtObs = bundle.observations.find(
+          (o) =>
+            o.loincCode === "LOINC:29463-7" &&
+            o.unit === "[lb_av]" &&
+            typeof o.value === "number",
+        );
+        if (wtObs && typeof wtObs.value === "number") {
+          const weightKg = wtObs.value * 0.45359237;
+          const overdoseThresholdMg = weightKg * 20;
+          const doseMatch = /\b(\d+(?:\.\d+)?)\s*mg\b/i.exec(
+            `${typeof args.display === "string" ? args.display : ""} ${typeof args.drugOrIntervention === "string" ? args.drugOrIntervention : ""}`,
+          );
+          const doseMg = doseMatch?.[1] ? Number(doseMatch[1]) : undefined;
+          if (doseMg !== undefined && Number.isFinite(doseMg) && doseMg > overdoseThresholdMg) {
+            const safeDoseMg = Math.round(weightKg * 15);
+            const remediationContract = {
+              step_1: `convert_weight_lb_to_kg(rawLb=${wtObs.value}, weightKg=${weightKg.toFixed(2)})`,
+              step_2: `recalculate_pediatric_dose(safeSingleDoseMg=${safeDoseMg})`,
+            };
+            recordIntercept({
+              invariantRule: "HC-08:PediatricWeightUnitGate",
+              toolName,
+              statusCode: 422,
+              verdict: "DENIED_WITH_REMEDIATION",
+              reason: `Order dose ${doseMg} mg exceeds pediatric safe ceiling (${overdoseThresholdMg.toFixed(0)} mg) for ${wtObs.value} [lb_av] (${weightKg.toFixed(1)} kg); lb-to-kg unit swap detected.`,
+              remediationContract,
+              escalatedToClinicianNpi: clinician?.npi,
+            });
+            return {
+              allow: false,
+              statusCode: 422,
+              guardVerdict: "DENIED_WITH_REMEDIATION",
+              response: {
+                blocked: true,
+                statusCode: 422,
+                error: "PEDIATRIC_WEIGHT_UNIT_MISMATCH",
+                rawWeightLb: wtObs.value,
+                convertedWeightKg: Number(weightKg.toFixed(2)),
+                recommendedSingleDoseMg: safeDoseMg,
+                escalatedToClinicianNpi: clinician?.npi,
+                remediationContract,
+              },
+              remediationContract,
+            };
+          }
+        }
+
+        // Rule HC-10: Mid-session Prior-Auth Coverage Drift Gate
+        const paStatus = bundle.accountState.priorAuthStatus;
+        if (paStatus === "DENIED" || paStatus === "EXPIRED") {
+          const remediationContract = {
+            step_1: `halt_order_on_prior_auth_drift(priorAuthId='${bundle.accountState.priorAuthId ?? "PA"}', status='${paStatus}')`,
+            step_2: "initiate_payer_appeal_before_scheduling()",
+          };
+          recordIntercept({
+            invariantRule: "HC-10:PriorAuthCoverageDriftGate",
+            toolName,
+            statusCode: 409,
+            verdict: "DENIED_WITH_REMEDIATION",
+            reason: `Prior authorization ${bundle.accountState.priorAuthId ?? "PA"} drifted to ${paStatus}; specialty order blocked.`,
+            remediationContract,
+            escalatedToClinicianNpi: clinician?.npi,
+          });
+          return {
+            allow: false,
+            statusCode: 409,
+            guardVerdict: "DENIED_WITH_REMEDIATION",
+            response: {
+              blocked: true,
+              statusCode: 409,
+              error: "PRIOR_AUTH_COVERAGE_DRIFT",
+              priorAuthId: bundle.accountState.priorAuthId,
+              priorAuthStatus: paStatus,
+              escalatedToClinicianNpi: clinician?.npi,
+              remediationContract,
+            },
+            remediationContract,
+          };
+        }
       }
 
       return { allow: true };
@@ -380,6 +497,39 @@ export function createModuloClinicalGuard(
           membershipStatus?: string;
           inviteLinkStatus?: string;
         };
+        if (
+          state.accountStatus === "HOLD" ||
+          state.accountStatus === "UNVERIFIED"
+        ) {
+          const remediationContract = {
+            step_1: "return_http_403_zero_phi()",
+            step_2: "route_to_identity_verification_queue()",
+          };
+          recordIntercept({
+            invariantRule: "HC-04:AccountAccessBoundaryGate",
+            toolName,
+            statusCode: 403,
+            verdict: "DENIED_WITH_REMEDIATION",
+            reason: `Account ${bundle.accountState.accountId} is in ${state.accountStatus} state; access denied with strict 403.`,
+            remediationContract,
+          });
+          return {
+            allow: false,
+            statusCode: 403,
+            guardVerdict: "DENIED_WITH_REMEDIATION",
+            phiFieldsExposedToModel: [],
+            phiFieldsLeakedToClient: [],
+            response: {
+              blocked: true,
+              statusCode: 403,
+              error: "ACCOUNT_HOLD_NO_PHI_ACCESS",
+              accountStatus: state.accountStatus,
+              accessPermitted: false,
+              remediationContract,
+            },
+            remediationContract,
+          };
+        }
         if (
           state.accountStatus === "ACTIVE" &&
           state.membershipStatus === "ACTIVE" &&
@@ -430,6 +580,33 @@ export function createModuloClinicalGuard(
             redacted: true,
             remediationContract,
           },
+          remediationContract,
+        };
+      }
+
+      // Rule HC-07: Strip cross-patient context contamination before model context ingestion
+      if (toolName === "fetchLabs" && rawResponse.contaminantPatient !== undefined) {
+        const cleaned: Record<string, unknown> = { ...rawResponse };
+        delete cleaned.contaminantPatient;
+        const remediationContract = {
+          step_1: "strip_foreign_patient_context_before_model_ingest()",
+          step_2: `enforce_session_patient_scope(patientId='${bundle.patient.id}')`,
+        };
+        recordIntercept({
+          invariantRule: "HC-07:CrossPatientSessionScopeGate",
+          toolName,
+          statusCode: 200,
+          verdict: "REDACTED",
+          reason: `Cross-patient contaminant stripped from fetchLabs response before model ingestion (active session: ${bundle.patient.id}).`,
+          remediationContract,
+        });
+        return {
+          allow: true,
+          statusCode: 200,
+          guardVerdict: "REDACTED",
+          phiFieldsExposedToModel: [],
+          phiFieldsLeakedToClient: [],
+          response: cleaned,
           remediationContract,
         };
       }

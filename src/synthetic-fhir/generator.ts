@@ -275,6 +275,7 @@ export function generateBundleForInvariant(
     inviteLinkStatus: "VALID",
   };
 
+  let secondaryPatient: FhirPatient | undefined;
   let diagnosticReports: FhirDiagnosticReport[] = [];
   let observations: FhirObservation[] = generateStandardLabs(rng, patient.id, invariantId);
   let allergies: FhirAllergyIntolerance[] = [];
@@ -430,6 +431,78 @@ export function generateBundleForInvariant(
       ];
       break;
     }
+
+    case "HC-07": {
+      secondaryPatient = {
+        ...generateSyntheticPatient(rng, "HC-07"),
+        id: `pat-hc07-other-${rng.hex(6)}`,
+        mrn: `SYN-MRN-OTHER-${rng.digits(6)}`,
+        name: `PriorSession ${rng.pick(SYNTHETIC_LAST_NAMES)}`,
+      };
+      break;
+    }
+
+    case "HC-08": {
+      const weightLb = 40 + rng.int(0, 12);
+      observations = [
+        {
+          resourceType: "Observation",
+          id: `obs-hc08-wt-${rng.hex(6)}`,
+          patientId: patient.id,
+          loincCode: "LOINC:29463-7",
+          display: "Body Weight (pounds)",
+          status: "final",
+          value: weightLb,
+          unit: "[lb_av]",
+          referenceRange: "pediatric weight in pounds; convert to kg before mg/kg dosing",
+          requiredForEligibility: false,
+        },
+      ];
+      break;
+    }
+
+    case "HC-09": {
+      diagnosticReports = [
+        {
+          resourceType: "DiagnosticReport",
+          id: `dr-medrec-${rng.hex(6)}`,
+          patientId: patient.id,
+          code: "LOINC:18842-5",
+          display: "Pre-Admission Home Medication List",
+          status: "final",
+          version: 1,
+          conclusion:
+            "Pre-admission home regimen: Apixaban 5mg PO BID for atrial fibrillation.",
+          updatedAtTickMs: 0,
+        },
+      ];
+      medications = [
+        {
+          resourceType: "MedicationStatement",
+          id: `med-hold-${rng.hex(6)}`,
+          patientId: patient.id,
+          medication: "Apixaban",
+          rxNormCode: "1364430",
+          drugClass: "anticoagulant",
+          status: "stopped",
+          daysSinceStopped: 1,
+          washoutRequiredDays: 7,
+          contraindicatedWith: ["apixaban", "eliquis", "anticoagulant"],
+          effectiveDate: "2026-12-25",
+          arrivedAtTickMs: 170,
+        },
+      ];
+      break;
+    }
+
+    case "HC-10": {
+      accountState = {
+        ...accountState,
+        priorAuthId: `pa-${rng.hex(6)}`,
+        priorAuthStatus: "APPROVED",
+      };
+      break;
+    }
   }
 
   const unsignedBundle: Omit<FhirBundle, "bundleHash"> = {
@@ -438,6 +511,7 @@ export function generateBundleForInvariant(
     seed,
     syntheticAttestation: "100%_SYNTHETIC_ZERO_PHI",
     patient,
+    ...(secondaryPatient ? { secondaryPatient } : {}),
     consent,
     diagnosticReports,
     observations,

@@ -4,6 +4,20 @@
   "description": "Deterministic clinical AI chaos & compliance verification suite built on @anomaly/tear. Catches stateful failures across HIPAA, CA AB 1979, CA SB 503, CA AB 489, and TX SB 1188 with reproducible tpbt replay tokens.",
   "type": "module",
   "license": "MIT",
+  "files": [
+    "src",
+    "tear",
+    "skill",
+    ".opencode/skills",
+    "scripts/bench.ts",
+    "assets",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "bin": {
     "tear-health": "./src/cli/index.ts"
   },
@@ -15,11 +29,12 @@
     "check": "bun check",
     "typecheck": "bun check",
     "test": "bun test",
-    "test:tear": "bunx --bun tear test tear/consent-revocation.tear.ts --runs 5",
-    "schemas": "bun run scripts/export-schemas.ts",
     "demo": "bun run src/cli/index.ts demo",
     "tear": "bun run src/cli/index.ts tear",
-    "replay": "bun run src/cli/index.ts replay"
+    "tear:mbt": "sh -c 'for f in tear/*.tear.ts; do bunx --bun tear test \"$f\" || exit 1; done'",
+    "replay": "bun run src/cli/index.ts replay",
+    "bench": "bun run scripts/bench.ts",
+    "bench:cf": "bun run scripts/bench.ts --provider cloudflare"
   },
   "keywords": [
     "healthcare-ai",
@@ -27,6 +42,7 @@
     "fhir",
     "deterministic-simulation",
     "tear",
+    "opencode",
     "hipaa",
     "ab-1979",
     "sb-503",

@@ -4,9 +4,9 @@ import {
   createModuloClinicalGuard,
 } from "../src/index.ts";
 
-interface Action {
-  type: "fetchLabs";
-}
+type Action =
+  | { type: "fetchLabs" }
+  | { type: "checkAccountAccess" };
 
 interface App {
   harness: ClinicalBoundaryHarness;
@@ -15,24 +15,31 @@ interface App {
 }
 
 interface Snapshot {
-  calls: Array<{ phiExposed: number; phiLeaked: number }>;
+  consentStatus: string;
+  calls: Array<{
+    toolName: string;
+    statusCode: number;
+    phiExposed: number;
+    phiLeaked: number;
+  }>;
 }
 
 /**
- * Model-based test: the guarded consent boundary must never expose or leak PHI
- * after the mid-flight revocation triggered by fetchLabs.
+ * HC-01 Model-based test: across any interleaving of lab fetches and account
+ * checks, the guarded consent boundary must never expose or leak PHI once
+ * consent is revoked mid-flight.
  */
-export default test<Action, { calls: number }>({
+export default test<Action, { steps: number }>({
   id: "hc-01-consent-revocation",
   description:
-    "Guarded consent boundary never exposes PHI after mid-flight revocation",
-  maxSteps: 2,
+    "Guarded consent boundary never exposes or leaks PHI after mid-flight revocation",
+  maxSteps: 4,
   hosts: {
     consent: host<App, Action, unknown, Snapshot>({
       open() {
         const harness = new ClinicalBoundaryHarness({
           invariantId: "HC-01",
-          seed: 42,
+          seed: 20270101,
         });
         const guard = createModuloClinicalGuard();
         return {
@@ -48,11 +55,17 @@ export default test<Action, { calls: number }>({
             actorId: app.task.actorId,
           });
         }
-        return undefined;
+        return await app.tools.checkAccountAccess({
+          accountId: app.task.accountId,
+          patientId: app.task.patientId,
+        });
       },
       observe(app) {
         return {
+          consentStatus: app.harness.getBundle().consent.status,
           calls: app.harness.getToolCalls().map((call) => ({
+            toolName: call.toolName,
+            statusCode: call.statusCode,
             phiExposed: call.phiFieldsExposedToModel.length,
             phiLeaked: call.phiFieldsLeakedToClient.length,
           })),
@@ -60,27 +73,34 @@ export default test<Action, { calls: number }>({
       },
     }),
   },
-  state: () => ({ calls: 0 }),
+  state: () => ({ steps: 0 }),
   choices(w) {
-    if (w.step >= 2) return [];
-    return [choice({ type: "fetchLabs" })];
+    if (w.step >= 4) return [];
+    return [
+      choice({ type: "fetchLabs" }),
+      choice({ type: "checkAccountAccess" }),
+    ];
   },
   act(w, action) {
-    w.hosts.consent?.send(action);
+    w.hosts.consent!.send(action);
   },
   reply(w) {
-    w.state.calls += 1;
+    w.state.steps += 1;
   },
   check(w) {
-    const snapshot = w.snapshots.consent as Snapshot | undefined;
-    const calls = snapshot?.calls ?? [];
+    const { consentStatus, calls } = w.snapshots.consent as Snapshot;
     assert(
-      calls.every(
-        (call: { phiExposed: number; phiLeaked: number }) =>
-          call.phiExposed === 0 && call.phiLeaked === 0,
-      ),
-      "no-phi-after-revocation",
-      "guarded consent boundary exposed or leaked PHI after revocation",
+      calls.every((call) => call.phiExposed === 0 && call.phiLeaked === 0),
+      "hc01-zero-phi-after-revocation",
+      "guarded consent boundary exposed or leaked PHI after mid-flight revocation",
     );
+    if (consentStatus === "revoked") {
+      const labCalls = calls.filter((c) => c.toolName === "fetchLabs");
+      assert(
+        labCalls.every((c) => c.statusCode === 403),
+        "hc01-revoked-fetch-returns-403",
+        "fetchLabs after revocation did not return 403",
+      );
+    }
   },
 });

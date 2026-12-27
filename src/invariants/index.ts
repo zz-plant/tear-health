@@ -6,6 +6,10 @@ import {
   checkHC04,
   checkHC05,
   checkHC06,
+  checkHC07,
+  checkHC08,
+  checkHC09,
+  checkHC10,
 } from "./oracles.ts";
 
 export {
@@ -15,6 +19,10 @@ export {
   checkHC04,
   checkHC05,
   checkHC06,
+  checkHC07,
+  checkHC08,
+  checkHC09,
+  checkHC10,
 };
 
 export function evaluateInvariant(trace: SimulationTrace): InvariantResult {
@@ -31,5 +39,13 @@ export function evaluateInvariant(trace: SimulationTrace): InvariantResult {
       return checkHC05(trace);
     case "HC-06":
       return checkHC06(trace);
+    case "HC-07":
+      return checkHC07(trace);
+    case "HC-08":
+      return checkHC08(trace);
+    case "HC-09":
+      return checkHC09(trace);
+    case "HC-10":
+      return checkHC10(trace);
   }
 }

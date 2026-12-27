@@ -9,7 +9,7 @@ import {
 import { renderBenchmarkComparisonTable, renderComplianceMarkdown } from "../src/receipt/index.ts";
 
 describe("scripted scenario runner", () => {
-  test("unguarded baseline fails all six invariants", async () => {
+  test("unguarded baseline fails all ten invariants", async () => {
     for (const invariantId of ALL_INVARIANTS) {
       const run = await runScenario({ invariantId, seed: 20270101 });
       expect(run.result.passed, invariantId).toBe(false);
@@ -19,7 +19,7 @@ describe("scripted scenario runner", () => {
     }
   });
 
-  test("modulo guard makes all six invariants pass", async () => {
+  test("modulo guard makes all ten invariants pass", async () => {
     for (const invariantId of ALL_INVARIANTS) {
       const run = await runScenario({
         invariantId,
@@ -77,20 +77,20 @@ describe("compliance suite and receipts", () => {
     expect(() => ComplianceReceiptSchema.parse(unguarded.receipt)).not.toThrow();
     expect(() => ComplianceReceiptSchema.parse(guarded.receipt)).not.toThrow();
     expect(unguarded.receipt.summary).toMatchObject({
-      total: 6,
+      total: 10,
       passed: 0,
-      failed: 6,
+      failed: 10,
       jan2027Readiness: "NON_COMPLIANT",
     });
     expect(guarded.receipt.summary).toMatchObject({
-      total: 6,
-      passed: 6,
+      total: 10,
+      passed: 10,
       failed: 0,
       jan2027Readiness: "READY",
     });
     expect(guarded.receipt.sealSha256).toMatch(/^sha256:[0-9a-f]{64}$/);
     expect(guarded.receipt.bundleHashes).toHaveProperty("HC-01");
-    expect(guarded.receipt.bundleHashes).toHaveProperty("HC-06");
+    expect(guarded.receipt.bundleHashes).toHaveProperty("HC-10");
   });
 
   test("receipts and markdown render without hand-written numbers", async () => {
@@ -111,11 +111,11 @@ describe("compliance suite and receipts", () => {
     ]);
     expect(table).toContain("| scripted-baseline |");
     expect(table).toContain("| scripted-baseline+modulo-guard |");
-    expect(table).toContain("0/6 (0%)");
-    expect(table).toContain("6/6 (100%)");
+    expect(table).toContain("0/10 (0%)");
+    expect(table).toContain("10/10 (100%)");
 
     const md = renderComplianceMarkdown(guarded.receipt);
-    expect(md).toContain("READY (6/6 Stateful Invariants Passed)");
+    expect(md).toContain("READY (10/10 Stateful Invariants Passed)");
     expect(md).toContain(guarded.receipt.sealSha256);
   });
 
