@@ -23,7 +23,7 @@ tear-health is a local verification tool. It does not run as a hosted service, a
 
 ## Guard boundary
 
-`createModuloClinicalGuard` is an in-process TypeScript policy interceptor (`beforeToolCall` / `afterToolCall`). It is not a sandbox, network control, or security boundary. Use it alongside your own authorization and isolation controls.
+`createModuloClinicalGuard` is an in-process TypeScript policy interceptor (`beforeToolCall` / `afterToolCall`). It handles policy checks inside the process; pair it with your own authorization, isolation, and network controls.
 
 ## Skills and prompts
 

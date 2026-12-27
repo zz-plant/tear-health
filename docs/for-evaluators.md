@@ -2,19 +2,19 @@
 
 A one-page map from common healthcare AI evaluation frameworks to tear-health artifacts. tear-health is an engineering harness over synthetic FHIR R4 data. It is not clinically validated, not medical advice, not a medical device, and not a regulatory compliance determination.
 
-## What tear-health is
+## Scope
 
 - Ten deterministic stateful invariants (`HC-01`..`HC-10`) with a virtual clock, seeded synthetic FHIR R4 bundles, and pure-function binary oracles.
 - A modulo clinical guard that intercepts boundary tool calls; the same scenario runs bare and guarded.
 - Sealed verification receipts and `tpbt2_` replay tokens. A failing token replays in the browser at https://zz-plant.github.io/tear-health/replay/ and reproduces the same trace digest as the CLI.
 - A portable scenario export for other harnesses: `bun run export-scenario HC-01` or `bun run export-scenario all --out scenarios.json`.
 
-## What it is not
+## Boundaries
 
-- Not a GUI or computer-use benchmark. It exercises FHIR-style boundary tools, not clicks through an EHR screen.
-- Not a clinical validity study. The invariants are engineering fixtures; no clinician review is recorded yet.
-- Not a sandbox or network proxy. The guard is an in-process policy boundary.
-- Not a replacement for real-chart benchmarks such as ClinicianBench, PhysicianBench, MedAgentBench, or HealthAdminBench. It is the state, policy, and calculation layer underneath them.
+- tear-health exercises FHIR-style boundary tools. It does not click through an EHR GUI or run computer-use tasks.
+- The invariants are engineering fixtures; no clinician review is recorded yet.
+- The guard is an in-process policy boundary. Pair it with your own authorization, isolation, and network controls.
+- Real-chart benchmarks such as ClinicianBench, PhysicianBench, MedAgentBench, and HealthAdminBench measure broader agent behavior. tear-health is the state, policy, and calculation layer underneath them.
 
 ## Oracle precision and recall limits
 

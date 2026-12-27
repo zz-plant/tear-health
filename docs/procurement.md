@@ -1,6 +1,6 @@
 # Procurement artifacts
 
-tear-health is an offline verification harness. It produces evidence that complements a buyer's GRC paperwork; it does not replace SOC 2, HITRUST, BAAs, or clinical governance.
+tear-health is an offline verification harness. It produces evidence that sits alongside a buyer's GRC paperwork. SOC 2, HITRUST, BAAs, and clinical governance remain separate.
 
 | Buyer | Paper comfort (not replaced) | Real fear | Repo artifact | Scope boundary |
 | --- | --- | --- | --- | --- |

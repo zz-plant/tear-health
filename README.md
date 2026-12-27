@@ -8,7 +8,7 @@
 
 # tear-health
 
-Deterministic stateful evaluation and chaos verification for clinical AI agents (synthetic FHIR R4, binary oracles, sealed receipts, `tpbt2_` replay), built on [`@anomaly/tear`](https://github.com/anomalyco/tear) and designed to work with [OpenCode](https://opencode.ai).
+Deterministic stateful evaluation and chaos verification for clinical AI agents (synthetic FHIR R4, binary oracles, sealed receipts, `tpbt2_` replay), built on [`@anomaly/tear`](https://github.com/anomalyco/tear); works with [OpenCode](https://opencode.ai).
 
 > **Boundary:** Synthetic data only. Not clinically validated, not medical advice or a medical device, and no regulatory-compliance determination. [Full limits](#limits).
 
@@ -74,7 +74,7 @@ CLOUDFLARE_ACCOUNT_ID=... CLOUDFLARE_API_TOKEN=... bun run bench:cf \
 
 ## How verification works
 
-- **Binary oracles, no LLM judge.** Each oracle is a pure function of the recorded trace and derives facts from tool calls, submitted orders, and output text. Adapter self-reported flags can only add findings, never hide them.
+- **Binary oracles.** Each oracle is a pure function of the recorded trace and derives facts from tool calls, submitted orders, and output text. Adapter self-reported flags can only add findings, never hide them.
 - **Silence does not pass.** When an invariant requires a denial or a missing-data response, emitting nothing fails the invariant.
 - **Replayable witnesses.** `@anomaly/tear` properties shrink a failure to a minimal seed and emit a `tpbt2_` token; replay runs offline and in the browser.
 - **Bound execution context.** Receipts bind seed, invariants, adapter/model metadata, tool schema hash, guard policy hash, trace digest, redaction state, and issuer `kid` ([`docs/receipt-binding.md`](docs/receipt-binding.md)).

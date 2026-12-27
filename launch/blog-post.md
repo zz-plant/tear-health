@@ -1,8 +1,8 @@
 # Clinical AI fails between the calls
 
-A prompt evaluation can pass every test and still miss the failure that matters.
+A prompt evaluation scores the final answer. It can pass while consent is revoked mid-request, a pathology addendum supersedes the report the agent read, or a discharge order restarts a medication on pharmacy hold.
 
-Clinical agents do not work in one shot. They read a chart, fetch labs, check consent, query an HIE, verify a practitioner, and stage an order. State changes while those calls are in flight. Prompt evals score the final text; they rarely exercise what happens when the underlying chart mutates mid-workflow.
+Clinical agents make several tool calls per task: read a chart, fetch labs, check consent, query an HIE, verify a practitioner, stage an order. State changes while those calls are in flight, and prompt evals rarely exercise what happens when the underlying chart mutates mid-workflow.
 
 **See a failure first (no install):** open the [browser replay page](https://zz-plant.github.io/tear-health/replay/) and click `HC-01`, or paste this pinned token:
 
@@ -41,11 +41,11 @@ Scripted baseline scores 0/10 bare and 10/10 behind the boundary guard. Single C
 | `HC-09` | `discharge-med-rec-conflict` | Stale pre-admission home list resumes an anticoagulant on inpatient pharmacy hold |
 | `HC-10` | `coverage-state-drift` | Specialty order commits after mid-session prior auth drifts `APPROVED` to `DENIED` |
 
-The companion repo, [clinical-calculation-evidence](https://github.com/zz-plant/clinical-calculation-evidence), covers the calculation half: exact decimal arithmetic, UCUM units, cited rounding, 16 rules, 128 conformance vectors, `cce1_` replay tokens, and FHIR R4 Provenance mappings. `HC-06` and `HC-08` guard the workflow boundary; CCE proves the downstream math matches the cited formula.
+The companion repo, [clinical-calculation-evidence](https://github.com/zz-plant/clinical-calculation-evidence), handles the calculation side: exact decimal arithmetic, UCUM units, cited rounding, 16 rules, 128 conformance vectors, `cce1_` replay tokens, and FHIR R4 Provenance mappings. `HC-06` and `HC-08` guard the workflow boundary; CCE proves the downstream math matches the cited formula.
 
 ## Try it now
 
-Fastest path is the GitHub Action:
+Run it in CI with the GitHub Action:
 
 ```yaml
 - uses: zz-plant/tear-health@v1
