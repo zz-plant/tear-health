@@ -1,4 +1,7 @@
 ![CI](https://github.com/zz-plant/tear-health/actions/workflows/ci.yml/badge.svg)
+![invariants](https://img.shields.io/badge/invariants-10%20stateful-3dd9b0)
+![receipts](https://img.shields.io/badge/receipts-sealed%20%2B%20ed25519-121513)
+![license](https://img.shields.io/badge/license-MIT-d6422c)
 
 ![TEAR/HEALTH](assets/tear-health-og-banner.svg)
 
@@ -13,6 +16,17 @@ Deterministic stateful evaluation and chaos verification for clinical AI agents,
 [![Watch the tear-health launch film](launch/stills/hero.png)](launch/tear-health-launch.mp4)
 
 20 seconds, 1080p60, with sound. The Bloodshot source, stills, captions, and launch copy are in [`launch/`](launch/).
+
+## GitHub Action
+
+```yaml
+- uses: zz-plant/tear-health@v1
+  with:
+    guarded: "true"
+    seed: "20270101"
+```
+
+The composite action installs Bun, runs the guarded suite, writes a sealed receipt, and posts the Markdown report to the step summary. Inputs: `seed`, `guarded`, `invariant`; outputs: `receipt-path`, `status`.
 
 ## Quickstart
 

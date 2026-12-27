@@ -234,7 +234,7 @@ describe("OpenAI-compatible agent adapter", () => {
   test("HTTP errors are surfaced", async () => {
     const fetchImpl = (async () =>
       new Response("server error", { status: 500 })) as unknown as typeof fetch;
-    const adapter = createOpenAiCompatAdapter({ model: "m", fetchImpl });
+    const adapter = createOpenAiCompatAdapter({ model: "m", fetchImpl, maxRetries: 0 });
     await expect(adapter.run(TASK, mockTools())).rejects.toThrow("HTTP 500");
   });
 });

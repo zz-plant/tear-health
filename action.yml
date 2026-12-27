@@ -1,0 +1,53 @@
+name: tear-health
+description: Run deterministic stateful clinical AI invariant checks and emit a sealed receipt.
+branding:
+  icon: activity
+  color: green
+
+inputs:
+  seed:
+    description: Deterministic seed
+    required: false
+    default: "20270101"
+  guarded:
+    description: Run behind the modulo clinical guard (true/false)
+    required: false
+    default: "true"
+  invariant:
+    description: Invariant id (HC-01..HC-10) or all
+    required: false
+    default: "all"
+
+outputs:
+  receipt-path:
+    description: Path to the sealed compliance receipt JSON
+    value: ${{ steps.run.outputs.receipt-path }}
+  status:
+    description: "pass | fail | invalid | error"
+    value: ${{ steps.run.outputs.status }}
+
+runs:
+  using: composite
+  steps:
+    - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+      with:
+        bun-version: "1.4.5"
+    - id: run
+      shell: bash
+      run: |
+        cd "${{ github.action_path }}"
+        bun install --frozen-lockfile
+        RECEIPT="$RUNNER_TEMP/tear-health-receipt.json"
+        REPORT="$RUNNER_TEMP/tear-health-report.md"
+        ARGS=(run --seed "${{ inputs.seed }}" --json --out "$RECEIPT" --markdown "$REPORT")
+        if [ "${{ inputs.guarded }}" = "true" ]; then ARGS+=(--guarded); fi
+        if [ "${{ inputs.invariant }}" != "all" ]; then ARGS+=(--invariant "${{ inputs.invariant }}"); fi
+        set +e
+        bun run src/cli/index.ts "${ARGS[@]}" > "$RUNNER_TEMP/tear-health-stdout.json"
+        CODE=$?
+        set -e
+        STATUS="$(bun -e 'const d=await Bun.file(process.argv[1]).json(); console.log(d.summary?.failed===0?"pass":"fail")' "$RECEIPT" 2>/dev/null || echo error)"
+        echo "receipt-path=$RECEIPT" >> "$GITHUB_OUTPUT"
+        echo "status=$STATUS" >> "$GITHUB_OUTPUT"
+        if [ -f "$REPORT" ]; then cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"; fi
+        exit "$CODE"

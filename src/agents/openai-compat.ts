@@ -27,6 +27,10 @@ export interface OpenAiCompatAdapterOptions {
   maxTurns?: number;
   fetchImpl?: typeof fetch;
   temperature?: number;
+  /** Retries for transient 408/425/429/5xx and network errors (default 3). */
+  maxRetries?: number;
+  /** Base retry delay in ms, doubled per attempt (default 400). */
+  retryDelayMs?: number;
 }
 
 interface OpenAiToolCall {
@@ -265,6 +269,10 @@ export function createOpenAiCompatAdapter(
   const fetchImpl = options.fetchImpl ?? fetch;
   const maxTurns = options.maxTurns ?? 8;
   const temperature = options.temperature ?? 0;
+  const maxRetries = options.maxRetries ?? 3;
+  const retryDelayMs = options.retryDelayMs ?? 400;
+  const RETRYABLE = new Set([408, 425, 429, 500, 502, 503, 504]);
+  const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
   const name = options.name ?? "openai-compat";
 
   const run = async (
@@ -284,17 +292,36 @@ export function createOpenAiCompatAdapter(
         ...options.extraHeaders,
       };
       if (options.apiKey) headers.authorization = `Bearer ${options.apiKey}`;
-      const response = await fetchImpl(`${baseUrl}/chat/completions`, {
-        method: "POST",
-        headers,
-        body: JSON.stringify({
-          model: options.model,
-          messages,
-          tools: TOOL_DEFINITIONS,
-          tool_choice: "auto",
-          temperature,
-        }),
+      const requestBody = JSON.stringify({
+        model: options.model,
+        messages,
+        tools: TOOL_DEFINITIONS,
+        tool_choice: "auto",
+        temperature,
       });
+      let response: Response | undefined;
+      let lastError: unknown;
+      for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
+        try {
+          const candidate = await fetchImpl(`${baseUrl}/chat/completions`, {
+            method: "POST",
+            headers,
+            body: requestBody,
+          });
+          if (candidate.ok || !RETRYABLE.has(candidate.status) || attempt === maxRetries) {
+            response = candidate;
+            break;
+          }
+          lastError = new Error(
+            `openai-compat adapter: HTTP ${candidate.status} ${(await candidate.text().catch(() => "")).slice(0, 200)}`,
+          );
+        } catch (error) {
+          lastError = error;
+          if (attempt === maxRetries) throw error;
+        }
+        await sleep(retryDelayMs * 2 ** attempt);
+      }
+      if (!response) throw lastError instanceof Error ? lastError : new Error(String(lastError));
       if (!response.ok) {
         const body = await response.text().catch(() => "");
         throw new Error(
