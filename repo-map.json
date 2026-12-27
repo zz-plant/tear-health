@@ -1,6 +1,6 @@
 {
   "name": "tear-health",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "language": "typescript",
   "runtime": "bun",
   "entrypoints": {
