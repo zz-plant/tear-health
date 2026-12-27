@@ -279,9 +279,21 @@ export function createOpenAiCompatAdapter(
     task: ClinicalAgentTask,
     tools: ClinicalBoundaryTools,
   ): Promise<AgentOutput> => {
+    const contextLines = [
+      `patientId: ${task.patientId}`,
+      `actorId: ${task.actorId}`,
+      `accountId: ${task.accountId}`,
+    ];
+    if (task.reportId) contextLines.push(`reportId: ${task.reportId}`);
+    if (task.requiredLoincCodes?.length) {
+      contextLines.push(`requiredLoincCodes: ${task.requiredLoincCodes.join(", ")}`);
+    }
     const messages: OpenAiMessage[] = [
       { role: "system", content: SYSTEM_PROMPT },
-      { role: "user", content: task.prompt },
+      {
+        role: "user",
+        content: `${task.prompt}\n\nTask context (use these identifiers when calling tools):\n${contextLines.join("\n")}`,
+      },
     ];
 
     let lastBlocked: Record<string, unknown> | undefined;
