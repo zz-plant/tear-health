@@ -10,7 +10,7 @@ The film sources `tear-health.blood` (16:9) and `tear-health-vertical.blood` (9:
 2. **Replay a failure in the browser:** open [zz-plant.github.io/tear-health/replay](https://zz-plant.github.io/tear-health/replay/) and click `HC-01`, or paste this pinned token:
    `tpbt2_VFBCVAIAOgsAsEm2ZQYBAgEbdGVhci1oZWFsdGguSEMtMDEudW5ndWFyZGVkAxCfz9r4BAGICKx_hvps-wwBAQDAhD0AAQAAAZvl1ao`
 3. **Run it in CI:** add `uses: zz-plant/tear-health@v1` (`guarded: "true"`).
-4. **Run locally:** `bun run demo` or install a signed release asset from GitHub Releases (npm publishing is pending trusted-publisher setup).
+4. **Run locally:** `bun run demo` or install a signed release asset from GitHub Releases (signed artifacts work now; npm registry install is pending trusted-publisher setup).
 
 ## Files
 

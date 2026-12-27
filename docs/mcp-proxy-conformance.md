@@ -1,10 +1,16 @@
 # Out-of-process MCP proxy conformance contract
 
-An in-process guard (`modulo-guard`) is an engineering boundary for tests and
-local verification. It is not a hard security boundary against prompt
-injection, tool-argument smuggling, or a compromised dependency. This contract
-lets an external API gateway, MCP proxy, or sidecar enforce the same pre-call
-checks and run the same conformance cases as the in-process guard.
+External API gateways, MCP proxies, and sidecars can implement the same
+pre-call checks as the bundled modulo guard and run the conformance cases
+below. The contract is transport-agnostic: one `ProxyToolCallRequest` in, one
+`ProxyDecision` out, with structured `allow`/`deny`/`quarantine` decisions,
+reason codes, and remediation metadata for trace records.
+
+The bundled `modulo-guard` runs in-process and reports `isolated: false`.
+In-process enforcement is an engineering boundary for tests and local
+verification, not a hard security boundary against prompt injection,
+tool-argument smuggling, or a compromised dependency. Only an out-of-process
+endpoint reporting `isolated: true` provides process isolation.
 
 Synthetic data only. This is a conformance contract for engineering fixtures,
 not a certified isolation or regulatory-compliance claim.

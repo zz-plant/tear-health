@@ -8,11 +8,11 @@ Deterministic stateful evaluation and chaos verification for clinical AI agents 
 
 ## Proof
 
-10 stateful invariants (`HC-01` through `HC-10`); scripted baseline scores 0/10 bare and 10/10 behind the boundary guard.
+10 stateful invariants (`HC-01` through `HC-10`); scripted baseline (calibration fixture, not a model evaluation) scores 0/10 bare and 10/10 behind the boundary guard.
 
 ## Benchmark (canonical one-sentence caveat)
 
-Single Cloudflare Workers AI run (`seed=20270101`, all 10 invariants; pinned receipts in `benchmarks/`): gemma-4-26b 5/10, llama-4-scout 3/10, mistral-small 6/10, glm-4.7-flash 5/10 bare; all four 10/10 with the guard.
+Single Cloudflare Workers AI run (`seed=20270101`, all 10 invariants; pinned receipts in `benchmarks/`): gemma-4-26b 5/10, llama-4-scout 3/10, mistral-small 6/10, glm-4.7-flash 5/10 bare; all four 10/10 with the guard. Pass Split: the guard absorbed 5, 7, 4, and 5 checks respectively; the models alone passed the rest. Single-run pinned receipts, not a multi-seed estimate.
 
 ## Limits (canonical)
 
@@ -22,7 +22,7 @@ Synthetic data only. Not clinically validated. Not medical advice or a medical d
 
 1. **Replay a failure in the browser:** open `https://zz-plant.github.io/tear-health/replay/` and click `HC-01` (or paste a `tpbt2_` token).
 2. **Run it in CI:** `uses: zz-plant/tear-health@v1`
-3. **Run locally:** `bun run demo` or install a signed release asset from GitHub Releases (npm publishing is pending trusted-publisher setup).
+3. **Run locally:** `bun run demo` or install a signed release asset from GitHub Releases (signed artifacts work now; npm registry install is pending trusted-publisher setup).
 
 ## Specific asks (CTA)
 

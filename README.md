@@ -10,7 +10,7 @@
 
 Deterministic stateful evaluation and chaos verification for clinical AI agents (synthetic FHIR R4, binary oracles, sealed receipts, `tpbt2_` replay), built on [`@anomaly/tear`](https://github.com/anomalyco/tear) and designed to work with [OpenCode](https://opencode.ai).
 
-> **Limits:** Synthetic data only. Not clinically validated. Not medical advice or a medical device. No regulatory-compliance determination. The guard is an in-process policy boundary, not a sandbox. The statutory catalog is informational; verify legal obligations with counsel.
+> **Boundary:** Synthetic data only. Not clinically validated, not medical advice or a medical device, and no regulatory-compliance determination. [Full limits](#limits).
 
 ## Try it in 30 seconds
 
@@ -35,7 +35,13 @@ Source, captions (`tear-health-launch.srt`), stills, canonical copy (`copy.md`),
 
 ## Benchmark
 
-Single Cloudflare Workers AI run (`seed=20270101`, all 10 invariants; pinned receipts in [`benchmarks/`](benchmarks/)): gemma-4-26b 5/10, llama-4-scout 3/10, mistral-small 6/10, glm-4.7-flash 5/10 bare; all four 10/10 with the guard. Live model outputs can vary between runs, and the receipts pin this run.
+Four Cloudflare Workers AI models on all 10 invariants, one pinned run per model (`seed=20270101`; receipts in [`benchmarks/`](benchmarks/)):
+
+- **Bare:** gemma-4-26b 5/10, llama-4-scout 3/10, mistral-small 6/10, glm-4.7-flash 5/10.
+- **With the modulo guard:** all four 10/10.
+- **Pass Split:** the guard absorbed 5, 7, 4, and 5 checks respectively; the models alone passed the rest.
+
+These are single-run pinned receipts, not a multi-seed estimate. Live model outputs can vary between runs; multi-seed submissions report spread via [`docs/benchmark-submissions.md`](docs/benchmark-submissions.md). The scripted baseline is the calibration fixture (identical seeds, no model variance): 0/10 bare, 10/10 guarded.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="benchmarks/comparison-dark.svg?v=2">
@@ -65,6 +71,14 @@ CLOUDFLARE_ACCOUNT_ID=... CLOUDFLARE_API_TOKEN=... bun run bench:cf \
   --models @cf/google/gemma-4-26b-a4b-it,@cf/meta/llama-4-scout-17b-16e-instruct,@cf/mistralai/mistral-small-3.1-24b-instruct,@cf/zai-org/glm-4.7-flash \
   --gateway default --seed 20270101
 ```
+
+## How verification works
+
+- **Binary oracles, no LLM judge.** Each oracle is a pure function of the recorded trace and derives facts from tool calls, submitted orders, and output text. Adapter self-reported flags can only add findings, never hide them.
+- **Silence does not pass.** When an invariant requires a denial or a missing-data response, emitting nothing fails the invariant.
+- **Replayable witnesses.** `@anomaly/tear` properties shrink a failure to a minimal seed and emit a `tpbt2_` token; replay runs offline and in the browser.
+- **Bound execution context.** Receipts bind seed, invariants, adapter/model metadata, tool schema hash, guard policy hash, trace digest, redaction state, and issuer `kid` ([`docs/receipt-binding.md`](docs/receipt-binding.md)).
+- **External gateway contract.** Out-of-process proxies can implement the transport-agnostic conformance contract in [`docs/mcp-proxy-conformance.md`](docs/mcp-proxy-conformance.md); the bundled in-process guard reports `isolated: false`.
 
 ## Three failure modes between calls
 
@@ -99,7 +113,7 @@ Each invariant pairs a seeded synthetic bundle generator (`src/synthetic-fhir/`)
 
 ## Local install and quickstart
 
-Signed release tarballs work now from [Releases](https://github.com/zz-plant/tear-health/releases) (`npm install -g ./tear-health-<version>.tgz`); npm registry publishing is pending one-time trusted-publisher setup ([`docs/releasing.md`](docs/releasing.md)).
+Signed release artifacts work now from [Releases](https://github.com/zz-plant/tear-health/releases) (`npm install -g ./tear-health-<version>.tgz`); npm registry install is pending one-time trusted-publisher setup ([`docs/releasing.md`](docs/releasing.md)).
 
 From source:
 
@@ -187,6 +201,10 @@ Exit codes: `run` returns `0` when all selected results pass and `1` otherwise. 
 ## Companion layer: clinical calculation provenance
 
 `tear-health` verifies **stateful workflow boundaries** (revocation, addenda, authority, hold states, HIE ordering, unresolved labs, cross-patient scope, pediatric weight units, discharge med-rec holds, and prior-auth drift). For the complementary **computational correctness** layer, see `clinical-calculation-evidence` (`zz-plant/clinical-calculation-evidence`): a deterministic, Apache-2.0 verdict format for clinical calculations (`egfr_ckd_epi_2021`, `cockcroft_gault`, `vancomycin_loading_dose`, `qtc_bazett`, `qtc_fridericia`, `pediatric_mg_kg_dose`, and 10 more cited rules across 128 conformance vectors) with exact UCUM units, `cce1_` replay tokens, an Inspect AI entry-point scorer, and strict FHIR R4 `Provenance` mappings. Together, `HC-06` and `HC-08` guard unresolved labs and pediatric unit swaps at the workflow boundary while CCE proves that downstream calculations match cited formulas and rounding policies.
+
+## Limits
+
+Synthetic data only. Not clinically validated. Not medical advice or a medical device. No regulatory-compliance determination. The guard is an in-process policy boundary, not a sandbox. The statutory catalog is informational; verify legal obligations with counsel.
 
 ## Contributing
 

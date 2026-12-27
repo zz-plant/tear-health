@@ -54,7 +54,7 @@ Fastest path is the GitHub Action:
     seed: "20270101"
 ```
 
-Or run locally from source (signed release tarballs are also attached to GitHub Releases; npm publishing is pending trusted-publisher setup):
+Or run locally from source (signed release tarballs are attached to GitHub Releases; npm registry install is pending trusted-publisher setup):
 
 ```sh
 git clone https://github.com/zz-plant/tear-health
