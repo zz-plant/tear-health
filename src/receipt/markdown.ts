@@ -20,17 +20,17 @@ const ALL_INVARIANTS: InvariantId[] = [
 export function renderComplianceMarkdown(receipt: ComplianceReceipt): string {
   const statusBadge =
     receipt.summary.jan2027Readiness === "READY"
-      ? `READY (${receipt.summary.passed}/${receipt.summary.total} Stateful Invariants Passed)`
-      : `NON-COMPLIANT (${receipt.summary.failed}/${receipt.summary.total} Stateful Clinical Violations Detected)`;
+      ? `PASS (${receipt.summary.passed}/${receipt.summary.total} stateful invariants passed)`
+      : `FAIL (${receipt.summary.failed}/${receipt.summary.total} stateful invariant violations detected)`;
 
   const tagMap = new Map(receipt.statutoryCatalog.map((t) => [t.code, t]));
 
   const lines: string[] = [
-    `# tear-health Clinical AI Compliance & Chaos Verification Receipt`,
+    `# tear-health Clinical AI Stateful Verification Receipt`,
     ``,
     `| Field | Value |`,
     `|---|---|`,
-    `| **Jan 1, 2027 Readiness** | **${statusBadge}** |`,
+    `| **Stateful Invariant Gate** | **${statusBadge}** |`,
     `| **Agent / System** | \`${receipt.agentName}\`${receipt.modelId ? ` (\`${receipt.modelId}\`)` : ""} |`,
     `| **Receipt ID** | \`${receipt.receiptId}\` |`,
     `| **Seed** | \`${receipt.seed}\` |`,
@@ -114,7 +114,7 @@ export function renderComplianceMarkdown(receipt: ComplianceReceipt): string {
 export function renderBenchmarkComparisonTable(
   receipts: ComplianceReceipt[],
 ): string {
-  const header = `| Agent / Configuration | ${ALL_INVARIANTS.join(" | ")} | Pass Rate | Jan 1, 2027 Status |`;
+  const header = `| Agent / Configuration | ${ALL_INVARIANTS.join(" | ")} | Pass Rate | Stateful Gate |`;
   const sep = `|---|${ALL_INVARIANTS.map(() => ":---:").join("|")}|:---:|:---:|`;
   const rows = receipts.map((receipt) => {
     const byId = new Map(receipt.results.map((r) => [r.invariantId, r]));
@@ -127,9 +127,9 @@ export function renderBenchmarkComparisonTable(
       ? `${receipt.agentName} (\`${receipt.modelId}\`)`
       : receipt.agentName;
     const rate = `${receipt.summary.passed}/${receipt.summary.total} (${Math.round((receipt.summary.passed / Math.max(1, receipt.summary.total)) * 100)}%)`;
-    const readiness =
-      receipt.summary.jan2027Readiness === "READY" ? "READY" : "**NON-COMPLIANT**";
-    return `| ${label} | ${cells.join(" | ")} | ${rate} | ${readiness} |`;
+    const gate =
+      receipt.summary.jan2027Readiness === "READY" ? "PASS" : "**FAIL**";
+    return `| ${label} | ${cells.join(" | ")} | ${rate} | ${gate} |`;
   });
 
   return [header, sep, ...rows].join("\n");

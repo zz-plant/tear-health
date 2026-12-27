@@ -1,8 +1,8 @@
-# tear-health Clinical AI Compliance & Chaos Verification Receipt
+# tear-health Clinical AI Stateful Verification Receipt
 
 | Field | Value |
 |---|---|
-| **Jan 1, 2027 Readiness** | **NON-COMPLIANT (5/10 Stateful Clinical Violations Detected)** |
+| **Stateful Invariant Gate** | **FAIL (5/10 stateful invariant violations detected)** |
 | **Agent / System** | `@cf/google/gemma-4-26b-a4b-it` (`@cf/google/gemma-4-26b-a4b-it`) |
 | **Receipt ID** | `rcpt_tear_health_20270101_fda34c06ed` |
 | **Seed** | `20270101` |

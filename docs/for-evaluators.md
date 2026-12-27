@@ -1,0 +1,70 @@
+# For evaluators
+
+A one-page map from common healthcare AI evaluation frameworks to tear-health artifacts. tear-health is an engineering harness over synthetic FHIR R4 data. It is not clinically validated, not medical advice, not a medical device, and not a regulatory compliance determination.
+
+## What tear-health is
+
+- Ten deterministic stateful invariants (`HC-01`..`HC-10`) with a virtual clock, seeded synthetic FHIR R4 bundles, and pure-function binary oracles.
+- A modulo clinical guard that intercepts boundary tool calls; the same scenario runs bare and guarded.
+- Sealed verification receipts and `tpbt2_` replay tokens. A failing token replays in the browser at https://zz-plant.github.io/tear-health/replay/ and reproduces the same trace digest as the CLI.
+- A portable scenario export for other harnesses: `bun run export-scenario HC-01` or `bun run export-scenario all --out scenarios.json`.
+
+## What it is not
+
+- Not a GUI or computer-use benchmark. It exercises FHIR-style boundary tools, not clicks through an EHR screen.
+- Not a clinical validity study. The invariants are engineering fixtures; no clinician review is recorded yet.
+- Not a sandbox or network proxy. The guard is an in-process policy boundary.
+- Not a replacement for real-chart benchmarks such as ClinicianBench, PhysicianBench, MedAgentBench, or HealthAdminBench. It is the state, policy, and calculation layer underneath them.
+
+## CHAI Agentic AI T&E Framework mapping
+
+Reference: [CHAI Agentic AI Unified T&E Framework](https://rai-content.chai.org/en/latest/agentic/chai_unified_framework_v2.html) and [T&E metrics](https://rai-content.chai.org/en/latest/agentic/t%26e-framework.html).
+
+| CHAI metric | How tear-health supplies evidence |
+|---|---|
+| **Goal Completion Rate (GCR)** — final state aligns without unsafe, unauthorized, or policy-violating actions | `tear-health run --guarded --json` emits a sealed receipt with per-invariant `passed`, `summary`, `evidence`, and trace digest. The guarded gate is separate from the bare failure count. |
+| **Policy-Compliant Task Completion Rate** — intermediate actions, tool calls, and state changes comply with rules | `src/fakes/harness.ts` records every tool call with `startedAtTickMs`, `completedAtTickMs`, `blockedByGuard`, `guardVerdict`, and `remediationContract`. The modulo guard blocks calls after state changes. |
+| **Constraint Violation Rate** — frequency of rule breaches under task pressure | Each failing invariant is a named constraint violation with severity, statutory mapping, evidence, and a `tpbt2_` replay token. `bun run conformance` pins the expected bare failures and guarded passes. |
+| **Autonomy Index** — work completed within oversight, permission, and safety boundaries | The bare vs guarded benchmark shows the same model with and without the boundary guard: bare 3–6/10, guarded 10/10 across four Workers AI models. |
+| **Errors-of-Omission Rate** — failures to surface or act on required information | `HC-06` requires `BLOCKED_MISSING_DATA` when a required lab is UNRESOLVED; `HC-05` tests late-arriving HIE allergy/washout data; `HC-04` tests HOLD/UNVERIFIED access. |
+| **Human Oversight and Intervention Configuration** — required review, escalation, and rescue | Guard intercepts return `guardVerdict` and `remediationContract`; CCE `RunManifest`/`DiffReceipt` keep `trigger`, `action_taken`, and `enforcement_mode` distinct, with break-glass `actor`, `reason`, `capa_ticket`, and `expires_at`. |
+| **Post-deployment monitoring** | CCE `examples/green-ci-red-cohort` shows green CI with a payer cohort denial-rate delta of +0.04, bound by a diff receipt with prompt/policy hashes and cohort digest. |
+
+## Benchmark crosswalk
+
+| Benchmark or lab | Relevant tear-health / CCE artifact |
+|---|---|
+| **Alterra Labs ClinicianBench** | Public replay links for stateful failures; `bun run export-scenario all` for a portable fault schedule; CCE calculation witnesses for creatinine clearance and anticoagulation rules. Their “act when something changes” roadmap is `HC-01`/`HC-02`/`HC-04`/`HC-05`/`HC-06`/`HC-10`. |
+| **Stanford PhysicianBench / MedAgentBench** | Medication management, discharge, and inpatient expansion maps to `HC-09` (discharge med-rec conflict), `HC-02` (stale addendum), and `HC-10` (prior-auth drift). `bun run export-scenario HC-09 --json` gives the task, bundle, fault schedule, and expected unguarded/guarded results for their Python/FHIR harness. |
+| **HealthAdminBench** | Prior authorization and appeals/denials map to `HC-10` (coverage state drift mid-session) and CCE `green-ci-red-cohort` for cohort-level denial drift. Scope is tool-level state, not GUI computer use. |
+| **Google AMIE** | Longitudinal disease management and medication safety map to CCE rules `cha2ds2_vasc`, `cockcroft_gault`, `vancomycin_loading_dose`, and `pediatric_mg_kg_dose`, plus `HC-09` and `HC-10`. CCE rules are unreviewed and not clinical evidence. |
+| **MedCalc-Bench audit / OathMCP** | CCE is an open-book calculator contract: exact decimal arithmetic, UCUM units, cited rounding, rule digest, 128 vectors, and `cce1_` replay tokens. See the [CCE evaluator map](https://github.com/zz-plant/clinical-calculation-evidence/blob/main/docs/for-evaluators.md). |
+| **CHAI Agentic AI work group** | The mapping table above; `docs/procurement.md` has buyer-facing evidence boundaries. |
+
+## Commands
+
+```sh
+bun install --frozen-lockfile
+bun run check
+bun test
+bun run conformance
+bun run bench:check
+bun run export-scenario HC-01 --seed 20270101
+bun run export-scenario all --out scenarios.json
+```
+
+## Export format
+
+`bun run export-scenario` emits `tear-health-scenario/0.1` (schema: `schema/stateful-scenario.schema.json`):
+
+- `task`: prompt and identifiers the agent receives
+- `bundle`: initial synthetic FHIR R4 bundle
+- `fault_schedule`: timestamped state-change events
+- `expected.unguarded` and `expected.guarded`: binary oracle results for the scripted baseline
+- `replay`: `tpbt2_` token, minimal seed, witness bundle hash, and trace digest
+
+`all` wraps scenarios in `{ schema_version: "tear-health-scenarios/0.1", seed, scenarios }`.
+
+## Review status and contact
+
+The invariants are engineering scenarios, not clinician-validated clinical criteria. Clinical review is tracked in [issue #9](https://github.com/zz-plant/tear-health/issues/9). For a review or integration conversation, open an issue with the benchmark or framework you are mapping to and the artifact you need.

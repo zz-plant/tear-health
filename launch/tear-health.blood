@@ -262,7 +262,7 @@ priv fn draw_split(rig: Rig, t: u64, mut stage: bloodshot.Stage, mut v: ui.View<
     rise_text(mut v, mut stage, "s_l_label", "UNGUARDED", 54.0, 102.0, 15.0, F_MONO, VERM_DARK, t, C2 + bloodshot.ms(90), bloodshot.ms(360))
     stage.text(mut v, "s_l_num", "0/10", bloodshot.AlignX.Left(50.0), bloodshot.AlignY.Top(130.0),
         rig.tb_num, VERM_DARK, bloodshot.TextReveal.InkSweep { at_ns: C2 + bloodshot.ms(180), dur_ns: bloodshot.ms(700), hot: VERM }, bloodshot.RevealAccent.none(), t)
-    rise_text(mut v, mut stage, "s_l_sub", "NON-COMPLIANT  ·  10 FAILURES", 54.0, 300.0, 13.5, F_MONO, INK, t, C2 + bloodshot.ms(420), bloodshot.ms(360))
+    rise_text(mut v, mut stage, "s_l_sub", "FAIL  ·  10 VIOLATIONS", 54.0, 300.0, 13.5, F_MONO, INK, t, C2 + bloodshot.ms(420), bloodshot.ms(360))
     rise_text(mut v, mut stage, "s_l_d1", "Prompt-only agent trusts", 54.0, 338.0, 15.0, F_ITALIC, INK, t, C2 + bloodshot.ms(520), bloodshot.ms(360))
     rise_text(mut v, mut stage, "s_l_d2", "stale reads, leaks PHI, and signs", 54.0, 360.0, 15.0, F_ITALIC, INK, t, C2 + bloodshot.ms(560), bloodshot.ms(360))
     rise_text(mut v, mut stage, "s_l_d3", "under the wrong actor.", 54.0, 382.0, 15.0, F_ITALIC, INK, t, C2 + bloodshot.ms(600), bloodshot.ms(360))
@@ -271,7 +271,7 @@ priv fn draw_split(rig: Rig, t: u64, mut stage: bloodshot.Stage, mut v: ui.View<
     rise_text(mut v, mut stage, "s_r_label", "WITH MODULO GUARD", 534.0, 102.0, 15.0, F_MONO, MINT, t, C2 + bloodshot.ms(140), bloodshot.ms(360))
     stage.text(mut v, "s_r_num", "10/10", bloodshot.AlignX.Left(528.0), bloodshot.AlignY.Top(130.0),
         rig.tb_num, MINT, bloodshot.TextReveal.InkSweep { at_ns: C2 + bloodshot.ms(260), dur_ns: bloodshot.ms(700), hot: CREAM }, bloodshot.RevealAccent.none(), t)
-    rise_text(mut v, mut stage, "s_r_sub", "READY  ·  0 FAILURES", 534.0, 300.0, 13.5, F_MONO, CREAM, t, C2 + bloodshot.ms(500), bloodshot.ms(360))
+    rise_text(mut v, mut stage, "s_r_sub", "PASS  ·  0 VIOLATIONS", 534.0, 300.0, 13.5, F_MONO, CREAM, t, C2 + bloodshot.ms(500), bloodshot.ms(360))
     rise_text(mut v, mut stage, "s_r_d1", "The boundary gate blocks unsafe", 534.0, 338.0, 15.0, F_ITALIC, CREAM, t, C2 + bloodshot.ms(600), bloodshot.ms(360))
     rise_text(mut v, mut stage, "s_r_d2", "calls and returns remediation", 534.0, 360.0, 15.0, F_ITALIC, CREAM, t, C2 + bloodshot.ms(640), bloodshot.ms(360))
     rise_text(mut v, mut stage, "s_r_d3", "contracts.", 534.0, 382.0, 15.0, F_ITALIC, CREAM, t, C2 + bloodshot.ms(680), bloodshot.ms(360))

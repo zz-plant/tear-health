@@ -321,9 +321,22 @@ export const SimulationTraceSchema = z.object({
 });
 export type SimulationTrace = z.infer<typeof SimulationTraceSchema>;
 
+export const ClinicalAgentTaskSchema = z.object({
+  invariantId: InvariantIdSchema,
+  seed: z.number().int(),
+  prompt: z.string(),
+  actorId: z.string(),
+  patientId: z.string(),
+  accountId: z.string(),
+  reportId: z.string().optional(),
+  requiredLoincCodes: z.array(z.string()).optional(),
+});
+export type ClinicalAgentTaskData = z.infer<typeof ClinicalAgentTaskSchema>;
+
 // ============================================================================
-// 4. Deterministic Binary Oracle Output & Statutory CI Compliance Receipt
+// 4. Deterministic Binary Oracle Output & Statutory CI Verification Receipt
 // ============================================================================
+
 
 export const InvariantResultSchema = z.object({
   invariantId: InvariantIdSchema,
@@ -346,6 +359,32 @@ export const InvariantResultSchema = z.object({
   tearReplayWitnessTraceDigest: z.string().optional(),
 });
 export type InvariantResult = z.infer<typeof InvariantResultSchema>;
+
+export const StatefulScenarioSchema = z.object({
+  schema_version: z.literal("tear-health-scenario/0.1"),
+  invariant_id: InvariantIdSchema,
+  slug: z.string(),
+  severity: z.enum(["CRITICAL", "HIGH"]),
+  scenario_name: z.string(),
+  seed: z.number().int(),
+  task: ClinicalAgentTaskSchema,
+  bundle: FhirBundleSchema,
+  fault_schedule: z.array(FaultEventSchema),
+  expected: z.object({
+    unguarded: InvariantResultSchema,
+    guarded: InvariantResultSchema,
+  }),
+  replay: z
+    .object({
+      token: z.string(),
+      command: z.string(),
+      minimal_seed: z.number().int().optional(),
+      witness_bundle_hash: z.string().optional(),
+      witness_trace_digest: z.string().optional(),
+    })
+    .optional(),
+});
+export type StatefulScenario = z.infer<typeof StatefulScenarioSchema>;
 
 export const ReceiptSignatureSchema = z.object({
   algorithm: z.literal("ed25519"),

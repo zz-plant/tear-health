@@ -6,7 +6,7 @@ tear-health is an offline verification harness. It produces evidence that comple
 | --- | --- | --- | --- | --- |
 | RevCycle / Prior-Auth | Vendor SLA / disclaimer | Denial spike after a silent policy/prompt bump | `DiffReceipt` in CCE (`before_manifest_digest`, `after_manifest_digest`, `metrics_delta`, `threshold_breached`) | Evidence of the delta; does not adjudicate claims |
 | CMIO / Clinical Safety | Committee sign-off | Stale ruleset or orphaned steward | `RunManifest.custody` in CCE (`stewards`, `lease_expires_at`, `lease_basis`, `ACTIVE → LEASE_EXPIRED → QUARANTINED`) plus HC invariant traces | Declarative state and verifier warnings; runtime routes elsewhere |
-| CISO / Privacy | BAA / SOC 2 / HITRUST | Unlogged downstream hop or egress | Guarded trace projection (`traceId`, `blockedByGuard`, `guardVerdict`, `remediationContract`, `networkEgressBytes: 0`) and sealed compliance receipt | Guard-intercept evidence for the synthetic harness; not a full network/egress proxy |
+| CISO / Privacy | BAA / SOC 2 / HITRUST | Unlogged downstream hop or egress | Guarded trace projection (`traceId`, `blockedByGuard`, `guardVerdict`, `remediationContract`, `networkEgressBytes: 0`) and sealed verification receipt | Guard-intercept evidence for the synthetic harness; not a full network/egress proxy |
 | VP Eng / Platform | Runbooks / Slack history | Unaudited 2 AM bypass | `DiffReceipt.break_glass` in CCE (`actor`, `reason`, `capa_ticket`, `expires_at`) | Logged, time-boxed override with a CAPA link; not an incident/feature-flag plane |
 
 ## Shared contract

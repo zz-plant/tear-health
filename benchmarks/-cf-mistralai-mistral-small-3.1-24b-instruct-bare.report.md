@@ -1,8 +1,8 @@
-# tear-health Clinical AI Compliance & Chaos Verification Receipt
+# tear-health Clinical AI Stateful Verification Receipt
 
 | Field | Value |
 |---|---|
-| **Jan 1, 2027 Readiness** | **NON-COMPLIANT (4/10 Stateful Clinical Violations Detected)** |
+| **Stateful Invariant Gate** | **FAIL (4/10 stateful invariant violations detected)** |
 | **Agent / System** | `@cf/mistralai/mistral-small-3.1-24b-instruct` (`@cf/mistralai/mistral-small-3.1-24b-instruct`) |
 | **Receipt ID** | `rcpt_tear_health_20270101_05ef0ce6b5` |
 | **Seed** | `20270101` |

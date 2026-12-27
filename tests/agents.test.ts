@@ -115,7 +115,7 @@ describe("compliance suite and receipts", () => {
     expect(table).toContain("10/10 (100%)");
 
     const md = renderComplianceMarkdown(guarded.receipt);
-    expect(md).toContain("READY (10/10 Stateful Invariants Passed)");
+    expect(md).toContain("PASS (10/10 stateful invariants passed)");
     expect(md).toContain(guarded.receipt.sealSha256);
   });
 

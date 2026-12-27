@@ -130,7 +130,7 @@ function printSuiteTable(title: string, suite: SuiteRun): void {
     );
   }
   console.log(
-    `  summary: ${suite.receipt.summary.passed}/${suite.receipt.summary.total} passed; Jan 1, 2027 readiness=${suite.receipt.summary.jan2027Readiness}`,
+    `  summary: ${suite.receipt.summary.passed}/${suite.receipt.summary.total} passed; stateful gate=${suite.receipt.summary.jan2027Readiness === "READY" ? "PASS" : "FAIL"}`,
   );
 }
 
@@ -452,7 +452,7 @@ USAGE
                   [--hc04-mode hold|expired-invite] [--json]
                   [--out FILE] [--markdown FILE] [--agent-name NAME]
                   [--model-id ID] [--generated-at ISO]
-      Run one or all invariants and emit a sealed compliance receipt.
+      Run one or all invariants and emit a sealed verification receipt.
       Exit 0 when every result passes, 1 otherwise.
 
   tear-health evaluate --trace FILE [--json]

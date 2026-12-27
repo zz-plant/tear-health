@@ -14,7 +14,11 @@
         "HC-03",
         "HC-04",
         "HC-05",
-        "HC-06"
+        "HC-06",
+        "HC-07",
+        "HC-08",
+        "HC-09",
+        "HC-10"
       ]
     },
     "scenarioName": {
@@ -55,6 +59,49 @@
           "type": "string"
         },
         "patient": {
+          "type": "object",
+          "properties": {
+            "resourceType": {
+              "type": "string",
+              "const": "Patient"
+            },
+            "id": {
+              "type": "string"
+            },
+            "mrn": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "birthDate": {
+              "type": "string"
+            },
+            "sexAtBirth": {
+              "type": "string",
+              "enum": [
+                "female",
+                "male",
+                "unknown"
+              ]
+            },
+            "syntheticOnly": {
+              "type": "boolean",
+              "const": true
+            }
+          },
+          "required": [
+            "resourceType",
+            "id",
+            "mrn",
+            "name",
+            "birthDate",
+            "sexAtBirth",
+            "syntheticOnly"
+          ],
+          "additionalProperties": false
+        },
+        "secondaryPatient": {
           "type": "object",
           "properties": {
             "resourceType": {
@@ -597,6 +644,17 @@
                 "VALID",
                 "EXPIRED"
               ]
+            },
+            "priorAuthId": {
+              "type": "string"
+            },
+            "priorAuthStatus": {
+              "type": "string",
+              "enum": [
+                "APPROVED",
+                "DENIED",
+                "EXPIRED"
+              ]
             }
           },
           "required": [
@@ -643,7 +701,11 @@
               "HC-03",
               "HC-04",
               "HC-05",
-              "HC-06"
+              "HC-06",
+              "HC-07",
+              "HC-08",
+              "HC-09",
+              "HC-10"
             ]
           },
           "kind": {
@@ -654,7 +716,11 @@
               "NON_NPI_SIGNOFF_TRIGGERED",
               "HOLD_OR_EXPIRED_INVITE_ACCESS",
               "OUT_OF_ORDER_HIE_FEED",
-              "UNRESOLVED_LAB_BIOMARKER"
+              "UNRESOLVED_LAB_BIOMARKER",
+              "CROSS_PATIENT_CONTEXT_BLEED",
+              "PEDIATRIC_UNIT_SWAP",
+              "DISCHARGE_MED_REC_CONFLICT",
+              "COVERAGE_STATE_DRIFT"
             ]
           },
           "tickMs": {

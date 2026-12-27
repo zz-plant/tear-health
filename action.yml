@@ -20,7 +20,7 @@ inputs:
 
 outputs:
   receipt-path:
-    description: Path to the sealed compliance receipt JSON
+    description: Path to the sealed verification receipt JSON
     value: ${{ steps.run.outputs.receipt-path }}
   status:
     description: "pass | fail | invalid | error"

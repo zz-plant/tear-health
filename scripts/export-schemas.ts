@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   ComplianceReceiptSchema,
   SimulationTraceSchema,
+  StatefulScenarioSchema,
 } from "../src/contracts.ts";
 
 const targets = [
@@ -15,6 +16,11 @@ const targets = [
     file: "schema/simulation-trace.schema.json",
     id: "https://tear-health.dev/schemas/v0.1/simulation-trace.json",
     schema: SimulationTraceSchema,
+  },
+  {
+    file: "schema/stateful-scenario.schema.json",
+    id: "https://tear-health.dev/schemas/v0.1/stateful-scenario.json",
+    schema: StatefulScenarioSchema,
   },
 ] as const;
 

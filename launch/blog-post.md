@@ -23,7 +23,7 @@ Prompt evals score the answer. They do not exercise the state between calls.
 
 Each scenario uses a seeded synthetic FHIR R4 bundle, a deterministic boundary harness with a virtual clock, and a pure binary oracle. No LLM judge. The scripted baseline fails 10/10 bare and passes 10/10 behind the modulo guard.
 
-Failures come with a sealed compliance receipt and a `tpbt2_` replay token. Replaying a token re-runs the property offline.
+Failures come with a sealed verification receipt and a `tpbt2_` replay token. Replaying a token re-runs the property offline.
 
 ## Green CI, red cohort
 

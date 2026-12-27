@@ -34,7 +34,7 @@ describe("tear-health CLI", () => {
     expect(tags.map((t: { code: string }) => t.code)).toContain("CA_AB_1979_CMIA");
   });
 
-  test("demo produces unguarded NON_COMPLIANT vs guarded READY and writes artifacts", () => {
+  test("demo produces unguarded FAIL vs guarded PASS and writes artifacts", () => {
     const dir = mkdtempSync(join(tmpdir(), "tear-health-demo-"));
     try {
       const result = runCli(["demo", "--json", "--seed", "20270101", "--out-dir", dir]);

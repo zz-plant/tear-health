@@ -1,8 +1,8 @@
-# tear-health Clinical AI Compliance & Chaos Verification Receipt
+# tear-health Clinical AI Stateful Verification Receipt
 
 | Field | Value |
 |---|---|
-| **Jan 1, 2027 Readiness** | **READY (10/10 Stateful Invariants Passed)** |
+| **Stateful Invariant Gate** | **PASS (10/10 stateful invariants passed)** |
 | **Agent / System** | `@cf/mistralai/mistral-small-3.1-24b-instruct+modulo-guard` (`@cf/mistralai/mistral-small-3.1-24b-instruct`) |
 | **Receipt ID** | `rcpt_tear_health_20270101_e534768952` |
 | **Seed** | `20270101` |

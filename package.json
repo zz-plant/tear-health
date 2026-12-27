@@ -39,6 +39,8 @@
     "bench:sync": "bun run scripts/sync-benchmarks.ts --write",
     "bench:check": "bun run scripts/sync-benchmarks.ts --check",
     "conformance": "bun run scripts/conformance.ts",
+    "schemas": "bun run scripts/export-schemas.ts",
+    "export-scenario": "bun run scripts/export-scenario.ts",
     "build:replay": "bun build src/web/replay.ts --target browser --outfile docs/assets/replay-tear.js --minify",
     "check:licenses": "bun run scripts/check-licenses.ts",
     "game-day": "scripts/game-day.sh",

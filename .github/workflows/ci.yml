@@ -38,6 +38,11 @@ jobs:
       - name: Benchmark surface check
         run: bun run bench:check
 
+      - name: Schema drift check
+        run: |
+          bun run schemas
+          git diff --exit-code -- schema/
+
       - name: "@anomaly/tear model-based tests (HC-01..HC-10)"
         run: |
           for f in tear/*.tear.ts; do

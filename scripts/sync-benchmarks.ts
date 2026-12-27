@@ -9,6 +9,7 @@ import { join } from "node:path";
 import {
   renderBenchmarkComparisonTable,
   renderBenchmarkDumbbellSvg,
+  renderComplianceMarkdown,
   verifyComplianceReceipt,
   type ComplianceReceipt,
 } from "../src/index.ts";
@@ -40,6 +41,7 @@ function buildExpected() {
 
   const receipts: ComplianceReceipt[] = [];
   const expectations: Expectation[] = [];
+  const reportTargets: Array<{ path: string; next: string; label: string }> = [];
   let seed: number | undefined;
 
   for (const name of files) {
@@ -50,6 +52,11 @@ function buildExpected() {
     if (seed === undefined) seed = receipt.seed;
     if (receipt.seed !== seed) fail(`receipt seed mismatch: ${rel} has ${receipt.seed}, expected ${seed}`);
     receipts.push(receipt);
+    reportTargets.push({
+      path: join(benchDir, name.replace(/\.receipt\.json$/, ".report.md")),
+      next: `${renderComplianceMarkdown(receipt)}\n`,
+      label: `benchmarks/${name.replace(/\.receipt\.json$/, ".report.md")}`,
+    });
     expectations.push({
       file: rel,
       passed: receipt.summary.passed,
@@ -77,6 +84,7 @@ function buildExpected() {
     darkSvg,
     table,
     receiptCount: receipts.length,
+    reportTargets,
   };
 }
 
@@ -101,6 +109,10 @@ function sync(write: boolean): void {
   const nextReadme = `${before}\n${expected.table}\n${after}`;
 
   const targets: Array<{ path: string; current: string | undefined; next: string; label: string }> = [
+    ...expected.reportTargets.map((target) => ({
+      ...target,
+      current: readIfExists(target.path),
+    })),
     { path: expectationsPath, current: readIfExists(expectationsPath), next: expected.expectationsJson, label: "conformance/benchmark-expectations.json" },
     { path: join(benchDir, "comparison.md"), current: readIfExists(join(benchDir, "comparison.md")), next: expected.comparisonMd, label: "benchmarks/comparison.md" },
     { path: join(benchDir, "comparison.svg"), current: readIfExists(join(benchDir, "comparison.svg")), next: expected.lightSvg, label: "benchmarks/comparison.svg" },
