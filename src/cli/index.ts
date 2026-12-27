@@ -26,7 +26,8 @@ import type {
   ComplianceReceipt,
 } from "../contracts.ts";
 
-const VERSION = "0.1.0";
+import packageJson from "../../package.json" with { type: "json" };
+const VERSION = packageJson.version;
 const DEFAULT_SEED = 20270101;
 
 interface ParsedArgs {
@@ -440,7 +441,7 @@ function commandVersion(parsed: ParsedArgs): number {
 }
 
 function usage(): string {
-  return `tear-health ${VERSION} — deterministic clinical AI chaos & compliance verification
+  return `tear-health ${VERSION} — deterministic stateful clinical AI verification
 
 USAGE
   tear-health demo [--seed N] [--json] [--out-dir DIR] [--generated-at ISO]

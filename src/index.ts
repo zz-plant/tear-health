@@ -1,5 +1,5 @@
 /**
- * tear-health — deterministic clinical AI chaos & compliance verification suite.
+ * tear-health — deterministic stateful clinical AI verification suite.
  */
 
 export * from "./contracts.ts";
