@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. The format follows Keep a Changelog and releases are generated from Conventional Commits by release-please.
 
+## [0.1.3](https://github.com/zz-plant/tear-health/compare/v0.1.2...v0.1.3) (2026-12-27)
+
+
+### Features
+
+* add browser replay page and benchmark submission workflow ([f7ab964](https://github.com/zz-plant/tear-health/commit/f7ab964177fca2cd69d597d140d43cf36eaab151))
+* add evaluator crosswalk, scenario export, and scoped receipt labels ([9d33f34](https://github.com/zz-plant/tear-health/commit/9d33f34064a5dd163380080f266b6808d9fda36f))
+
 ## [0.1.2](https://github.com/zz-plant/tear-health/compare/v0.1.1...v0.1.2) (2026-12-27)
 
 
