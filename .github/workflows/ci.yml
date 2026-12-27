@@ -26,7 +26,7 @@ jobs:
       - name: Unit, harness, oracle, CLI, and PBT tests
         run: bun test
 
-      - name: "@anomaly/tear model-based tests (HC-01..HC-06)"
+      - name: "@anomaly/tear model-based tests (HC-01..HC-10)"
         run: |
           for f in tear/*.tear.ts; do
             bunx --bun tear test "$f"

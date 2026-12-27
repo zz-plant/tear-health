@@ -93,7 +93,7 @@ export function buildDumbbellRows(
 
 /**
  * Renders a self-contained horizontal dumbbell SVG chart comparing bare
- * prompt-only models against Modulo-guarded runs across HC-01..HC-06.
+ * prompt-only models against Modulo-guarded runs across the invariant slice in the receipts (HC-01..HC-10).
  *
  * Uses inline presentation attributes (no <style> block) so GitHub's Camo
  * image proxy and minimal SVG rasterizers preserve typography and colors.

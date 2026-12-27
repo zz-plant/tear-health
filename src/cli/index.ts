@@ -401,7 +401,7 @@ async function commandVerify(parsed: ParsedArgs): Promise<number> {
 async function commandMcp(parsed: ParsedArgs): Promise<number> {
   const invariant = parseInvariant(parsed);
   if (invariant === "all") {
-    throw new Error("mcp requires --invariant HC-01..HC-06");
+    throw new Error("mcp requires --invariant HC-01..HC-10");
   }
   const seed = parseSeed(parsed);
   const guarded = flagBool(parsed, "guarded");
@@ -444,11 +444,11 @@ function usage(): string {
 
 USAGE
   tear-health demo [--seed N] [--json] [--out-dir DIR] [--generated-at ISO]
-      Run all six invariants for the scripted baseline with and without the
+      Run all ten invariants for the scripted baseline with and without the
       modulo clinical guard; print the comparison table and optionally write
       receipts and Markdown reports.
 
-  tear-health run [--invariant HC-01..HC-06|all] [--seed N] [--guarded]
+  tear-health run [--invariant HC-01..HC-10|all] [--seed N] [--guarded]
                   [--hc04-mode hold|expired-invite] [--json]
                   [--out FILE] [--markdown FILE] [--agent-name NAME]
                   [--model-id ID] [--generated-at ISO]
@@ -458,7 +458,7 @@ USAGE
   tear-health evaluate --trace FILE [--json]
       Re-evaluate a saved SimulationTrace JSON with the binary oracles.
 
-  tear-health tear [--invariant HC-01..HC-06|all] [--guarded] [--runs N]
+  tear-health tear [--invariant HC-01..HC-10|all] [--guarded] [--runs N]
                    [--seed N] [--hc04-mode hold|expired-invite] [--json]
       Run @anomaly/tear property-based checks over generated synthetic seeds.
       Guarded runs must pass; unguarded failures carry genuine tpbt2_ replay
@@ -472,7 +472,7 @@ USAGE
       Recompute a receipt's SHA-256 seal and receiptId, and verify its ed25519
       signature when present. Exit 0 when the receipt is valid.
 
-  tear-health mcp --invariant HC-01..HC-06 [--seed N] [--guarded]
+  tear-health mcp --invariant HC-01..HC-10 [--seed N] [--guarded]
                   [--hc04-mode hold|expired-invite]
       Run a newline-delimited JSON-RPC MCP server over stdio exposing get_task
       and the six clinical boundary tools.

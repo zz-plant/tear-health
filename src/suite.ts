@@ -45,7 +45,7 @@ export interface SuiteRun {
 }
 
 /**
- * Runs all six invariants for one seed/configuration and builds the sealed
+ * Runs all ten invariants for one seed/configuration and builds the sealed
  * compliance receipt. Bundle hashes are taken from the initial deterministic
  * synthetic bundles, not from the mutated end-of-run state.
  */
