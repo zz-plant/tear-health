@@ -8,7 +8,33 @@ export {
   type BuildComplianceReceiptInput,
   type ReceiptKeyPair,
   type ReceiptVerification,
+  type SignReceiptOptions,
+  type VerifyReceiptOptions,
 } from "./emitter.ts";
+export {
+  buildReceiptBinding,
+  canonicalTraceDigest,
+  CLINICAL_TOOL_SCHEMAS,
+  computeBindingPayloadSha256,
+  computeGuardPolicyHash,
+  computeToolSchemaHash,
+  DEFAULT_SYNTHETIC_REDACTION,
+  deriveKid,
+  GUARD_POLICY_VERSION,
+  RECEIPT_BINDING_VERSION,
+  TOOL_SCHEMA_VERSION,
+  verifyReceiptBinding,
+  type BuildReceiptBindingInput,
+  type ReceiptBindingVerification,
+} from "./binding.ts";
+export {
+  applyScenarioRedaction,
+  applyTraceRedaction,
+  DEFAULT_REDACTION_POLICY_ID,
+  redactionWarning,
+  type RedactionMode,
+  type RedactionOptions,
+} from "./redaction.ts";
 export {
   renderBenchmarkComparisonTable,
   renderComplianceMarkdown,

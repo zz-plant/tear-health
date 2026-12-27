@@ -1,5 +1,7 @@
 import { runScenario } from "../agents/index.ts";
-import type { InvariantId } from "../contracts.ts";
+import type { InvariantId, RedactionState } from "../contracts.ts";
+import { DEFAULT_SYNTHETIC_REDACTION } from "../receipt/binding.ts";
+import { redactionWarning } from "../receipt/redaction.ts";
 import { canonicalJson, sha256Hex } from "../synthetic-fhir/prng.ts";
 
 export interface DecodedTpbt {
@@ -36,6 +38,8 @@ export interface BrowserReplayResult {
   interceptCount: number;
   outputText: string | null;
   outputStatus: number | null;
+  redactionState: RedactionState;
+  redactionWarning: string | null;
 }
 
 function readVarint(bytes: Uint8Array, start: number): [number, number] {
@@ -142,6 +146,7 @@ export async function replayTearTokenInBrowser(token: string): Promise<BrowserRe
     ...(parsed.hc04Mode ? { hc04Mode: parsed.hc04Mode } : {}),
   });
   const output = run.trace.outputs[0];
+  const redactionState: RedactionState = { ...DEFAULT_SYNTHETIC_REDACTION };
   return {
     token: token.trim(),
     invariantId: parsed.invariantId,
@@ -166,5 +171,7 @@ export async function replayTearTokenInBrowser(token: string): Promise<BrowserRe
     interceptCount: run.intercepts.length,
     outputText: output?.text ?? null,
     outputStatus: output?.statusCode ?? null,
+    redactionState,
+    redactionWarning: redactionWarning(redactionState),
   };
 }

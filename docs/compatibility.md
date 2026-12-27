@@ -10,6 +10,26 @@
 | Replay tokens | `tpbt2_` (accepts `tpbt1_`) | Token format is owned by `@anomaly/tear`; do not hand-edit tokens. |
 | Invariant set | `HC-01`..`HC-10` | Adding an invariant is additive; removing or renumbering one is breaking. |
 
+## Receipt binding and redaction compatibility
+
+- `ComplianceReceiptSchema.binding` and `ReceiptSignatureSchema.kid` are
+  optional additive fields. Receipts created before v0.1.6 (no `binding`, no
+  `kid`) continue to verify with `sealValid`, `receiptIdValid`, and
+  `bindingPresent: false`. See `docs/receipt-binding.md` for the canonical
+  payload and what is cryptographically bound vs. asserted by the runner.
+- Binding enforcement is cryptographic when a receipt is signed: mutating any
+  bound field invalidates the seal and/or ed25519 signature. Unsigned receipts
+  only carry an internally consistent binding manifest.
+- `SimulationTraceSchema.redactionState` and
+  `StatefulScenarioSchema.redaction_state` are optional. Raw traces without
+  them still parse; exports written by `export-scenario` always record a
+  redaction state (default `synthetic`). De-identified mode removes patient
+  MRN/name/birth date and practitioner NPIs, so de-identified traces are not
+  byte-identical to synthetic traces and have different canonical digests.
+- Key rotation uses `--trusted-kid` (or `verifyComplianceReceipt(receipt, {
+  trustedKids })`): add the new `kid`, rotate signatures, then remove the old
+  `kid`.
+
 ## Expand and contract
 
 For schema or receipt changes:

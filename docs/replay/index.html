@@ -36,7 +36,7 @@
 
 <span class="c"># or reproduce locally from source / signed release asset (npm pending)</span>
 bun run replay &lt;token&gt;</pre>
-  <p class="note">The token is data, not a remote call. Replay runs the scripted baseline against a seeded synthetic FHIR R4 bundle. Synthetic data only. Not clinically validated, not medical advice or a medical device, no regulatory-compliance determination.</p>
+  <p class="note">The token is data, not a remote call. Replay runs the scripted baseline against a seeded synthetic FHIR R4 bundle. Synthetic data only. Replay shows a warning banner if a trace is marked partially redacted, de-identified, or unredacted. Not clinically validated, not medical advice or a medical device, no regulatory-compliance determination.</p>
 
   <footer>MIT · <a href="../">tear-health home</a> · <a href="https://github.com/zz-plant/tear-health">github.com/zz-plant/tear-health</a> · built on <a href="https://github.com/anomalyco/tear">@anomaly/tear</a></footer>
 </div>
@@ -91,6 +91,7 @@ function renderResult(r) {
   resultEl.classList.remove("hidden");
   resultEl.innerHTML = `
     <span class="verdict ${verdictClass}">${verdict}</span>
+    ${r.redactionWarning ? `<p class="note" role="status">${escapeHtml(r.redactionWarning)}</p>` : ""}
     <h2>${escapeHtml(r.invariantId)} · ${escapeHtml(r.summary)}</h2>
     <div class="slug">${escapeHtml(r.slug)} · property ${escapeHtml(r.propertyName)}</div>
     ${evidence ? `<ul class="evidence">${evidence}</ul>` : ""}

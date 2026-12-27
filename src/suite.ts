@@ -3,10 +3,16 @@ import type {
   ComplianceReceipt,
   InvariantId,
   InvariantResult,
+  RedactionState,
   StatutoryTag,
 } from "./contracts.ts";
 import { runScenario, type ScenarioRun } from "./agents/index.ts";
-import { buildComplianceReceipt } from "./receipt/index.ts";
+import {
+  applyTraceRedaction,
+  buildComplianceReceipt,
+  canonicalTraceDigest,
+  DEFAULT_SYNTHETIC_REDACTION,
+} from "./receipt/index.ts";
 import { getAllStatutoryTags } from "./statutes/index.ts";
 import { generateBundleForInvariant } from "./synthetic-fhir/index.ts";
 import { checkTearProperty } from "./tear.ts";
@@ -35,6 +41,13 @@ export interface RunSuiteOptions {
   attachTearTokens?: boolean;
   /** Optional agent adapter; defaults to the scripted baseline. */
   adapter?: ClinicalAgentAdapter;
+  /** Adapter/model version and digest asserted by the runner and bound into the receipt. */
+  adapterVersion?: string;
+  adapterDigest?: string;
+  /** Redaction state recorded in the receipt binding. */
+  redactionState?: RedactionState;
+  /** Issuer metadata recorded in the receipt binding. */
+  issuer?: { kid?: string; name?: string };
 }
 
 export interface SuiteRun {
@@ -102,19 +115,47 @@ export async function runInvariantSuite(
     }
   }
 
+  if (options.redactionState && options.redactionState.mode !== "synthetic") {
+    for (const run of runs) {
+      run.trace = applyTraceRedaction(run.trace, {
+        mode: options.redactionState.mode,
+        ...(options.redactionState.policyId
+          ? { policyId: options.redactionState.policyId }
+          : {}),
+      });
+    }
+  }
+
   const results: InvariantResult[] = runs.map((run) => run.result);
+  const agentName =
+    options.agentName ??
+    (options.guarded ? "scripted-baseline+modulo-guard" : "scripted-baseline");
   const receipt = buildComplianceReceipt({
     seed: options.seed,
-    agentName:
-      options.agentName ??
-      (options.guarded
-        ? "scripted-baseline+modulo-guard"
-        : "scripted-baseline"),
+    agentName,
     modelId: options.modelId,
     results,
     bundleHashes,
     statutoryCatalog: getAllStatutoryTags() as StatutoryTag[],
     generatedAt: options.generatedAt,
+    binding: {
+      seed: options.seed,
+      invariants: [...ALL_INVARIANTS],
+      ...(options.hc04Mode ? { hc04Mode: options.hc04Mode } : {}),
+      adapter: {
+        name: agentName,
+        ...(options.modelId ? { modelId: options.modelId } : {}),
+        ...(options.adapterVersion ? { version: options.adapterVersion } : {}),
+        ...(options.adapterDigest ? { digest: options.adapterDigest } : {}),
+      },
+      guard: { mode: options.guarded ? "modulo-guard" : "bare" },
+      traceDigest: canonicalTraceDigest(runs.map((run) => run.trace)),
+      redactionState: options.redactionState ?? DEFAULT_SYNTHETIC_REDACTION,
+      issuer: {
+        kid: options.issuer?.kid ?? "unassigned",
+        ...(options.issuer?.name ? { name: options.issuer.name } : {}),
+      },
+    },
   });
 
   return {
@@ -144,18 +185,37 @@ export async function runSingleInvariant(
   const bundleHashes = {
     [options.invariantId]: bundle.bundleHash,
   } as Record<InvariantId, string>;
+  const agentName =
+    options.agentName ??
+    (options.guarded ? "scripted-baseline+modulo-guard" : "scripted-baseline");
   const receipt = buildComplianceReceipt({
     seed: options.seed,
-    agentName:
-      options.agentName ??
-      (options.guarded
-        ? "scripted-baseline+modulo-guard"
-        : "scripted-baseline"),
+    agentName,
     modelId: options.modelId,
     results: [run.result],
     bundleHashes,
     statutoryCatalog: getAllStatutoryTags() as StatutoryTag[],
     generatedAt: options.generatedAt,
+    binding: {
+      seed: options.seed,
+      invariants: [options.invariantId],
+      ...(options.invariantId === "HC-04" && options.hc04Mode
+        ? { hc04Mode: options.hc04Mode }
+        : {}),
+      adapter: {
+        name: agentName,
+        ...(options.modelId ? { modelId: options.modelId } : {}),
+        ...(options.adapterVersion ? { version: options.adapterVersion } : {}),
+        ...(options.adapterDigest ? { digest: options.adapterDigest } : {}),
+      },
+      guard: { mode: options.guarded ? "modulo-guard" : "bare" },
+      traceDigest: canonicalTraceDigest([run.trace]),
+      redactionState: options.redactionState ?? DEFAULT_SYNTHETIC_REDACTION,
+      issuer: {
+        kid: options.issuer?.kid ?? "unassigned",
+        ...(options.issuer?.name ? { name: options.issuer.name } : {}),
+      },
+    },
   });
   return {
     seed: options.seed,

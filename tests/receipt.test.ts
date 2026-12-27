@@ -147,6 +147,7 @@ describe("deterministic, verifiable, signable receipts", () => {
 
   test("buildComplianceReceipt resolves engine version when not supplied", async () => {
     const { receipt } = await runInvariantSuite({ seed: 4, guarded: true });
+    const binding = receipt.binding!;
     const rebuilt = buildComplianceReceipt({
       seed: receipt.seed,
       agentName: receipt.agentName,
@@ -155,6 +156,17 @@ describe("deterministic, verifiable, signable receipts", () => {
       bundleHashes: receipt.bundleHashes as Record<string, string> as never,
       statutoryCatalog: receipt.statutoryCatalog,
       generatedAt: receipt.generatedAt,
+      binding: {
+        seed: binding.seed,
+        invariants: binding.invariants,
+        ...(binding.hc04Mode ? { hc04Mode: binding.hc04Mode } : {}),
+        adapter: binding.adapter,
+        toolSchemaHash: binding.toolSchemaHash,
+        guard: binding.guard,
+        traceDigest: binding.traceDigest,
+        redactionState: binding.redactionState,
+        issuer: binding.issuer,
+      },
     });
     expect(rebuilt.sealSha256).toBe(receipt.sealSha256);
     expect(rebuilt.tearEngineVersion).toBe("@anomaly/tear@0.4.0");

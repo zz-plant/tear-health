@@ -282,6 +282,168 @@
         "additionalProperties": false
       }
     },
+    "binding": {
+      "type": "object",
+      "properties": {
+        "canonicalVersion": {
+          "type": "string",
+          "const": "tear-health-binding/0.1"
+        },
+        "payloadSha256": {
+          "type": "string"
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "invariants": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "HC-01",
+              "HC-02",
+              "HC-03",
+              "HC-04",
+              "HC-05",
+              "HC-06",
+              "HC-07",
+              "HC-08",
+              "HC-09",
+              "HC-10"
+            ]
+          }
+        },
+        "hc04Mode": {
+          "type": "string",
+          "enum": [
+            "hold",
+            "expired-invite"
+          ]
+        },
+        "adapter": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "modelId": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "digest": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "additionalProperties": false
+        },
+        "toolSchemaHash": {
+          "type": "string"
+        },
+        "guard": {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "type": "string",
+              "enum": [
+                "bare",
+                "modulo-guard",
+                "custom"
+              ]
+            },
+            "policyHash": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "mode",
+            "policyHash"
+          ],
+          "additionalProperties": false
+        },
+        "traceDigest": {
+          "type": "string"
+        },
+        "redactionState": {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "type": "string",
+              "enum": [
+                "synthetic",
+                "deidentified",
+                "partially_redacted",
+                "unredacted"
+              ]
+            },
+            "policyId": {
+              "type": "string"
+            },
+            "appliedHooks": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "redactedFields": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "mode",
+            "appliedHooks",
+            "redactedFields"
+          ],
+          "additionalProperties": false
+        },
+        "issuer": {
+          "type": "object",
+          "properties": {
+            "kid": {
+              "type": "string"
+            },
+            "issuedAt": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kid",
+            "issuedAt"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "canonicalVersion",
+        "payloadSha256",
+        "seed",
+        "invariants",
+        "adapter",
+        "toolSchemaHash",
+        "guard",
+        "traceDigest",
+        "redactionState",
+        "issuer"
+      ],
+      "additionalProperties": false
+    },
     "sealSha256": {
       "type": "string"
     },
@@ -296,6 +458,9 @@
           "type": "string"
         },
         "valueBase64": {
+          "type": "string"
+        },
+        "kid": {
           "type": "string"
         }
       },

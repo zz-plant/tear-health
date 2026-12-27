@@ -9,6 +9,7 @@ import {
   InvariantIdSchema,
   SimulationTraceSchema,
   type InvariantId,
+  type RedactionState,
 } from "../contracts.ts";
 import { evaluateInvariant } from "../invariants/index.ts";
 import {
@@ -103,6 +104,28 @@ function parseHc04Mode(parsed: ParsedArgs): "hold" | "expired-invite" | undefine
   throw new Error(`--hc04-mode must be hold or expired-invite, received: ${raw}`);
 }
 
+function parseRedactionState(parsed: ParsedArgs): RedactionState | undefined {
+  const raw = flagString(parsed, "redact");
+  if (raw === undefined) return undefined;
+  const normalized = raw.replace(/-/g, "_");
+  if (
+    normalized !== "synthetic" &&
+    normalized !== "deidentified" &&
+    normalized !== "partially_redacted" &&
+    normalized !== "unredacted"
+  ) {
+    throw new Error(
+      `--redact must be synthetic, deidentified, partially-redacted, or unredacted, received: ${raw}`,
+    );
+  }
+  return {
+    mode: normalized,
+    policyId: flagString(parsed, "redaction-policy"),
+    appliedHooks: [],
+    redactedFields: [],
+  };
+}
+
 function pad(value: string, width: number): string {
   return value.length >= width ? value : value + " ".repeat(width - value.length);
 }
@@ -114,7 +137,12 @@ async function maybeSign(
   const keyPath = flagString(parsed, "sign-key");
   if (!keyPath) return receipt;
   const privateKeyPem = await Bun.file(keyPath).text();
-  return signComplianceReceipt(receipt, privateKeyPem);
+  return signComplianceReceipt(receipt, privateKeyPem, {
+    ...(flagString(parsed, "kid") ? { kid: flagString(parsed, "kid") } : {}),
+    ...(flagString(parsed, "issued-at")
+      ? { issuedAt: flagString(parsed, "issued-at") }
+      : {}),
+  });
 }
 
 function printSuiteTable(title: string, suite: SuiteRun): void {
@@ -215,6 +243,7 @@ async function commandRun(parsed: ParsedArgs): Promise<number> {
   const agentName = flagString(parsed, "agent-name");
   const modelId = flagString(parsed, "model-id");
   const attachTearTokens = flagBool(parsed, "attach-tokens");
+  const redactionState = parseRedactionState(parsed);
 
   let adapter: ClinicalAgentAdapter | undefined;
   const adapterName = flagString(parsed, "adapter");
@@ -241,7 +270,17 @@ async function commandRun(parsed: ParsedArgs): Promise<number> {
 
   const suite =
     invariant === "all"
-      ? await runInvariantSuite({ seed, guarded, hc04Mode, generatedAt, agentName, modelId, attachTearTokens, adapter })
+      ? await runInvariantSuite({
+          seed,
+          guarded,
+          hc04Mode,
+          generatedAt,
+          agentName,
+          modelId,
+          attachTearTokens,
+          adapter,
+          ...(redactionState ? { redactionState } : {}),
+        })
       : await runSingleInvariant({
           invariantId: invariant,
           seed,
@@ -251,6 +290,7 @@ async function commandRun(parsed: ParsedArgs): Promise<number> {
           agentName,
           modelId,
           adapter,
+          ...(redactionState ? { redactionState } : {}),
         });
 
   const signedReceipt = await maybeSign(suite.receipt, parsed);
@@ -378,7 +418,14 @@ async function commandVerify(parsed: ParsedArgs): Promise<number> {
     throw new Error("usage: tear-health verify --receipt FILE");
   }
   const raw = await Bun.file(path).json();
-  const result = verifyComplianceReceipt(raw);
+  const trustedRaw = flagString(parsed, "trusted-kid") ?? flagString(parsed, "trusted-kids");
+  const trustedKids = trustedRaw
+    ? trustedRaw.split(",").map((k) => k.trim()).filter(Boolean)
+    : undefined;
+  const result = verifyComplianceReceipt(
+    raw,
+    trustedKids ? { trustedKids } : {},
+  );
   if (flagBool(parsed, "json")) {
     console.log(JSON.stringify(result, null, 2));
   } else {
@@ -389,11 +436,26 @@ async function commandVerify(parsed: ParsedArgs): Promise<number> {
       `signature: ${
         result.signaturePresent
           ? result.signatureValid
-            ? "ok (ed25519)"
+            ? `ok (ed25519${result.signatureKid ? `, kid=${result.signatureKid}` : ""})`
             : "INVALID"
           : "none"
       }`,
     );
+    console.log(
+      `binding: ${
+        result.bindingPresent
+          ? result.bindingValid
+            ? "ok"
+            : "INVALID"
+          : "none"
+      }`,
+    );
+    if (result.bindingChecks) {
+      const checks = Object.entries(result.bindingChecks)
+        .map(([name, ok]) => `${name}=${ok ? "ok" : "INVALID"}`)
+        .join(" ");
+      console.log(`binding checks: ${checks}`);
+    }
     for (const error of result.errors) console.log(`  - ${error}`);
   }
   return result.valid ? 0 : 1;
@@ -453,6 +515,7 @@ USAGE
                   [--hc04-mode hold|expired-invite] [--json]
                   [--out FILE] [--markdown FILE] [--agent-name NAME]
                   [--model-id ID] [--generated-at ISO]
+                  [--redact synthetic|deidentified|partially-redacted|unredacted]
       Run one or all invariants and emit a sealed verification receipt.
       Exit 0 when every result passes, 1 otherwise.
 
@@ -469,9 +532,10 @@ USAGE
       Decode a tpbt replay token and re-run its bound property against the
       recorded choice tape. Exit 0 when the recorded failure is reproduced.
 
-  tear-health verify --receipt FILE [--json]
-      Recompute a receipt's SHA-256 seal and receiptId, and verify its ed25519
-      signature when present. Exit 0 when the receipt is valid.
+  tear-health verify --receipt FILE [--json] [--trusted-kid KID[,KID]]
+      Recompute a receipt's SHA-256 seal and receiptId, verify its ed25519
+      signature and key id when present, and validate the execution binding
+      manifest when present. Exit 0 when the receipt is valid.
 
   tear-health mcp --invariant HC-01..HC-10 [--seed N] [--guarded]
                   [--hc04-mode hold|expired-invite]

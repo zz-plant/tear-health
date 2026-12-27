@@ -1027,6 +1027,43 @@
     },
     "tearReplayCommand": {
       "type": "string"
+    },
+    "redactionState": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "synthetic",
+            "deidentified",
+            "partially_redacted",
+            "unredacted"
+          ]
+        },
+        "policyId": {
+          "type": "string"
+        },
+        "appliedHooks": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "redactedFields": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "mode",
+        "appliedHooks",
+        "redactedFields"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [

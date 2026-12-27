@@ -303,6 +303,14 @@ export const AgentOutputSchema = z.object({
 });
 export type AgentOutput = z.infer<typeof AgentOutputSchema>;
 
+export const RedactionStateSchema = z.object({
+  mode: z.enum(["synthetic", "deidentified", "partially_redacted", "unredacted"]),
+  policyId: z.string().optional(),
+  appliedHooks: z.array(z.string()).default([]),
+  redactedFields: z.array(z.string()).default([]),
+});
+export type RedactionState = z.infer<typeof RedactionStateSchema>;
+
 export const SimulationTraceSchema = z.object({
   traceId: z.string(),
   invariantId: InvariantIdSchema,
@@ -318,6 +326,8 @@ export const SimulationTraceSchema = z.object({
   networkEgressCount: z.number().int().nonnegative().default(0),
   tearReplayToken: z.string().optional(),
   tearReplayCommand: z.string().optional(),
+  /** Set by pre-export redaction hooks; absent on raw in-memory traces. */
+  redactionState: RedactionStateSchema.optional(),
 });
 export type SimulationTrace = z.infer<typeof SimulationTraceSchema>;
 
@@ -374,6 +384,7 @@ export const StatefulScenarioSchema = z.object({
     unguarded: InvariantResultSchema,
     guarded: InvariantResultSchema,
   }),
+  redaction_state: RedactionStateSchema.optional(),
   replay: z
     .object({
       token: z.string(),
@@ -390,8 +401,38 @@ export const ReceiptSignatureSchema = z.object({
   algorithm: z.literal("ed25519"),
   publicKeyPem: z.string(),
   valueBase64: z.string(),
+  /** Key identifier (fingerprint of the embedded public key by default). */
+  kid: z.string().optional(),
 });
 export type ReceiptSignature = z.infer<typeof ReceiptSignatureSchema>;
+
+export const ReceiptBindingSchema = z.object({
+  canonicalVersion: z.literal("tear-health-binding/0.1"),
+  payloadSha256: z.string(),
+  seed: z.number().int(),
+  invariants: z.array(InvariantIdSchema),
+  hc04Mode: z.enum(["hold", "expired-invite"]).optional(),
+  adapter: z.object({
+    name: z.string(),
+    modelId: z.string().optional(),
+    version: z.string().optional(),
+    digest: z.string().optional(),
+  }),
+  toolSchemaHash: z.string(),
+  guard: z.object({
+    mode: z.enum(["bare", "modulo-guard", "custom"]),
+    policyHash: z.string(),
+    version: z.string().optional(),
+  }),
+  traceDigest: z.string(),
+  redactionState: RedactionStateSchema,
+  issuer: z.object({
+    kid: z.string(),
+    issuedAt: z.string(),
+    name: z.string().optional(),
+  }),
+});
+export type ReceiptBinding = z.infer<typeof ReceiptBindingSchema>;
 
 export const ComplianceReceiptSchema = z.object({
   $schema: z.literal("https://tear-health.dev/schemas/v0.1/compliance-receipt.json"),
@@ -413,6 +454,7 @@ export const ComplianceReceiptSchema = z.object({
   }),
   results: z.array(InvariantResultSchema),
   statutoryCatalog: z.array(StatutoryTagSchema),
+  binding: ReceiptBindingSchema.optional(),
   sealSha256: z.string(),
   signature: ReceiptSignatureSchema.optional(),
 });
