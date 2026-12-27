@@ -1,6 +1,6 @@
 {
   "name": "tear-health",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Deterministic clinical AI chaos & compliance verification suite built on @anomaly/tear. Catches stateful failures across HIPAA, CA AB 1979, CA SB 503, CA AB 489, and TX SB 1188 with reproducible tpbt replay tokens.",
   "type": "module",
   "license": "MIT",

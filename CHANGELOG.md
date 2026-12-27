@@ -2,6 +2,22 @@
 
 All notable changes to this project are documented here. The format follows Keep a Changelog and releases are generated from Conventional Commits by release-please.
 
+## [0.1.1](https://github.com/zz-plant/tear-health/compare/v0.1.0...v0.1.1) (2026-12-27)
+
+
+### Features
+
+* add cross-repo compatibility gate and procurement docs ([7983400](https://github.com/zz-plant/tear-health/commit/7983400b479686d1f7a13f544cb31a226552372a))
+* add native Bloodshot launch film and decontaminated launch copy ([b948717](https://github.com/zz-plant/tear-health/commit/b948717b80566443f02ea732ed230382abbf9f62))
+* add tear-health v0.1 clinical AI compliance harness ([52b7661](https://github.com/zz-plant/tear-health/commit/52b7661d5fa9585406d04e5255fc0e60e764f775))
+* expand to 10 stateful invariants (HC-01..HC-10), MBT suite, OpenCode skill, and SVG benchmark charts ([e6e3b3e](https://github.com/zz-plant/tear-health/commit/e6e3b3ea6db0a2a49212804342af566c417206f7))
+* harden oracles, receipts, and agent integrations ([8222059](https://github.com/zz-plant/tear-health/commit/8222059468792fd68517ab0dd68708eb453fe9a2))
+
+
+### Bug Fixes
+
+* stale invariant counts in CLI help, comments, and CI label ([a21f909](https://github.com/zz-plant/tear-health/commit/a21f909f533cf1d308bbfbd84d3bcd33301aa4f9))
+
 ## [Unreleased]
 
 ### Added
