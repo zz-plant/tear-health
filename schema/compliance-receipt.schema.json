@@ -444,6 +444,214 @@
       ],
       "additionalProperties": false
     },
+    "benchmark": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "string",
+          "const": "tear-health-benchmark-meta/0.1"
+        },
+        "seeds": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "runCount": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "guard": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "mode": {
+              "type": "string",
+              "enum": [
+                "bare",
+                "modulo-guard"
+              ]
+            },
+            "policyHash": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "enabled",
+            "mode"
+          ],
+          "additionalProperties": false
+        },
+        "model": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "provider": {
+              "type": "string",
+              "enum": [
+                "cloudflare",
+                "openai-compat",
+                "other"
+              ]
+            },
+            "endpoint": {
+              "type": "string",
+              "minLength": 1
+            },
+            "revision": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "provider",
+            "endpoint"
+          ],
+          "additionalProperties": false
+        },
+        "seedResults": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "seed": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "passed": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "total": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "passRate": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            },
+            "required": [
+              "seed",
+              "passed",
+              "total",
+              "passRate"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "spread": {
+          "type": "object",
+          "properties": {
+            "minPassRate": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "maxPassRate": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "meanPassRate": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "required": [
+            "minPassRate",
+            "maxPassRate",
+            "meanPassRate"
+          ],
+          "additionalProperties": false
+        },
+        "traceAttachments": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string",
+                "minLength": 1
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^sha256:[0-9a-f]{64}$"
+              },
+              "redactionState": {
+                "type": "object",
+                "properties": {
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "synthetic",
+                      "deidentified",
+                      "partially_redacted",
+                      "unredacted"
+                    ]
+                  },
+                  "policyId": {
+                    "type": "string"
+                  },
+                  "appliedHooks": {
+                    "default": [],
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "redactedFields": {
+                    "default": [],
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "mode",
+                  "appliedHooks",
+                  "redactedFields"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "path",
+              "sha256",
+              "redactionState"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "seeds",
+        "runCount",
+        "guard",
+        "model",
+        "seedResults",
+        "traceAttachments"
+      ],
+      "additionalProperties": false
+    },
     "sealSha256": {
       "type": "string"
     },

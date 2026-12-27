@@ -11,21 +11,31 @@
  *
  * Usage (Cloudflare):
  *   CLOUDFLARE_ACCOUNT_ID=... CLOUDFLARE_API_TOKEN=... bun run bench:cf \
- *     --models @cf/google/gemma-4-26b-a4b-it,openai/gpt-4.1,anthropic/claude-sonnet-4 \
- *     --gateway default
+ *     --models @cf/google/gemma-4-26b-a4b-it,openai/gpt-4.1 \
+ *     --gateway default [--seeds 20270101,20270102] [--model-revision REV]
  *
  * Usage (Generic OpenAI-compatible):
  *   OPENAI_API_KEY=... bun run bench \
  *     --models gpt-4.1 --base-url https://api.openai.com/v1
+ *
+ * PR validation:
+ *   bun run scripts/bench.ts --validate-pr --base origin/main
+ *   bun run scripts/bench.ts --validate-receipts benchmarks/foo.receipt.json
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import {
+  ComplianceReceiptSchema,
+  buildComplianceReceipt,
+  computeGuardPolicyHash,
   createOpenAiCompatAdapter,
   renderBenchmarkComparisonTable,
   renderBenchmarkDumbbellSvg,
   renderComplianceMarkdown,
   runInvariantSuite,
+  type BenchmarkMetadata,
+  type BenchmarkSeedResult,
+  type BuildReceiptBindingInput,
   type ComplianceReceipt,
 } from "../src/index.ts";
 
@@ -40,6 +50,264 @@ function getFlag(argv: string[], name: string): string | undefined {
 
 function slugify(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9._-]+/g, "-");
+}
+
+function parseSeeds(argv: string[]): number[] {
+  const raw = getFlag(argv, "seeds") ?? getFlag(argv, "seed") ?? "20270101";
+  const seeds = raw
+    .split(",")
+    .map((s) => Number(s.trim()))
+    .filter((n) => Number.isFinite(n));
+  if (seeds.length === 0 || seeds.some((s) => !Number.isInteger(s))) {
+    throw new Error(`--seeds must be a comma-separated list of integers, got: ${raw}`);
+  }
+  if (new Set(seeds).size !== seeds.length) {
+    throw new Error(`--seeds contains duplicate seeds: ${raw}`);
+  }
+  return seeds;
+}
+
+export function computeSeedSpread(
+  seedResults: BenchmarkSeedResult[],
+): { minPassRate: number; maxPassRate: number; meanPassRate: number } | undefined {
+  if (seedResults.length === 0) return undefined;
+  const rates = seedResults.map((r) => r.passRate);
+  const min = Math.min(...rates);
+  const max = Math.max(...rates);
+  const mean = rates.reduce((sum, rate) => sum + rate, 0) / rates.length;
+  return { minPassRate: min, maxPassRate: max, meanPassRate: mean };
+}
+
+export function formatSeedSpread(label: string, seedResults: BenchmarkSeedResult[]): string {
+  const spread = computeSeedSpread(seedResults);
+  if (!spread) return "";
+  const pct = (rate: number) => `${Math.round(rate * 100)}%`;
+  const list = seedResults
+    .map((r) => `${r.seed}:${r.passed}/${r.total}`)
+    .join(", ");
+  return `seed spread ${label}: ${list} (min ${pct(spread.minPassRate)}, max ${pct(spread.maxPassRate)}, mean ${pct(spread.meanPassRate)})`;
+}
+
+export interface BenchmarkValidationResult {
+  valid: boolean;
+  errors: string[];
+}
+
+/**
+ * Validates a benchmark submission receipt. New submissions must carry
+ * `benchmark` metadata (seeds, runCount, guard, model provider/endpoint,
+ * per-seed results, and any trace attachments with sha256 + redaction state).
+ */
+export function validateBenchmarkSubmissionReceipt(
+  input: unknown,
+  options: { requireBenchmarkMetadata?: boolean } = {},
+): BenchmarkValidationResult {
+  const errors: string[] = [];
+  const parsed = ComplianceReceiptSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      valid: false,
+      errors: parsed.error.issues.map(
+        (issue) => `schema ${issue.path.join(".") || "<root>"}: ${issue.message}`,
+      ),
+    };
+  }
+  const receipt = parsed.data;
+  if (!options.requireBenchmarkMetadata) {
+    return { valid: true, errors };
+  }
+
+  const meta = receipt.benchmark;
+  if (!meta) {
+    errors.push("missing benchmark metadata (seeds, runCount, guard, model, seedResults)");
+    return { valid: false, errors };
+  }
+
+  if (meta.seeds.length === 0) errors.push("benchmark.seeds must not be empty");
+  if (new Set(meta.seeds).size !== meta.seeds.length) {
+    errors.push("benchmark.seeds must be unique");
+  }
+  if (meta.runCount < meta.seeds.length) {
+    errors.push("benchmark.runCount must be >= benchmark.seeds.length");
+  }
+
+  const guardedAgent = receipt.agentName.includes("+modulo-guard");
+  const expectedGuardMode = guardedAgent ? "modulo-guard" : "bare";
+  if (meta.guard.mode !== expectedGuardMode) {
+    errors.push(
+      `benchmark.guard.mode (${meta.guard.mode}) does not match agentName (${expectedGuardMode})`,
+    );
+  }
+  if (meta.guard.enabled !== guardedAgent) {
+    errors.push("benchmark.guard.enabled does not match agentName guard suffix");
+  }
+
+  if (!meta.model.id) errors.push("benchmark.model.id is required");
+  if (!meta.model.endpoint) errors.push("benchmark.model.endpoint is required");
+  if (!meta.model.provider) errors.push("benchmark.model.provider is required");
+  if (!receipt.modelId) {
+    errors.push("receipt.modelId is required for benchmark submissions");
+  } else if (meta.model.id !== receipt.modelId) {
+    errors.push("benchmark.model.id does not match receipt.modelId");
+  }
+
+  if (meta.seedResults.length !== meta.seeds.length) {
+    errors.push("benchmark.seedResults length must equal benchmark.seeds length");
+  }
+  for (const [index, result] of meta.seedResults.entries()) {
+    if (result.seed !== meta.seeds[index]) {
+      errors.push(`benchmark.seedResults[${index}].seed does not match benchmark.seeds`);
+    }
+    if (result.total <= 0 || result.passed > result.total) {
+      errors.push(`benchmark.seedResults[${index}] has invalid passed/total`);
+    }
+    const expectedRate = result.passed / Math.max(1, result.total);
+    if (Math.abs(result.passRate - expectedRate) > 1e-9) {
+      errors.push(`benchmark.seedResults[${index}].passRate does not match passed/total`);
+    }
+  }
+  const primary = meta.seedResults[0];
+  if (
+    primary &&
+    (primary.seed !== receipt.seed ||
+      primary.passed !== receipt.summary.passed ||
+      primary.total !== receipt.summary.total)
+  ) {
+    errors.push("benchmark.seedResults[0] must match the primary receipt seed/summary");
+  }
+
+  const spread = computeSeedSpread(meta.seedResults);
+  if (meta.seeds.length > 1 && !meta.spread) {
+    errors.push("benchmark.spread is required when multiple seeds are supplied");
+  }
+  if (meta.spread && spread) {
+    const matches =
+      Math.abs(meta.spread.minPassRate - spread.minPassRate) <= 1e-9 &&
+      Math.abs(meta.spread.maxPassRate - spread.maxPassRate) <= 1e-9 &&
+      Math.abs(meta.spread.meanPassRate - spread.meanPassRate) <= 1e-9;
+    if (!matches) errors.push("benchmark.spread does not match benchmark.seedResults");
+  }
+
+  for (const [index, attachment] of meta.traceAttachments.entries()) {
+    if (!/^sha256:[0-9a-f]{64}$/.test(attachment.sha256)) {
+      errors.push(`benchmark.traceAttachments[${index}].sha256 is not a sha256 digest`);
+    }
+    if (attachment.redactionState.mode === "unredacted") {
+      errors.push(
+        `benchmark.traceAttachments[${index}] must be redacted (unredacted attachments are rejected)`,
+      );
+    }
+  }
+
+  return { valid: errors.length === 0, errors };
+}
+
+function bindingInputFromReceipt(
+  binding: NonNullable<ComplianceReceipt["binding"]>,
+): BuildReceiptBindingInput {
+  return {
+    seed: binding.seed,
+    invariants: binding.invariants,
+    ...(binding.hc04Mode ? { hc04Mode: binding.hc04Mode } : {}),
+    adapter: binding.adapter,
+    toolSchemaHash: binding.toolSchemaHash,
+    guard: binding.guard,
+    traceDigest: binding.traceDigest,
+    redactionState: binding.redactionState,
+    issuer: binding.issuer,
+  };
+}
+
+function withBenchmarkMetadata(
+  receipt: ComplianceReceipt,
+  benchmark: BenchmarkMetadata,
+): ComplianceReceipt {
+  if (!receipt.binding) {
+    throw new Error("benchmark receipt is missing its execution binding");
+  }
+  return buildComplianceReceipt({
+    seed: receipt.seed,
+    agentName: receipt.agentName,
+    modelId: receipt.modelId,
+    results: receipt.results,
+    bundleHashes: receipt.bundleHashes as Record<string, never>,
+    statutoryCatalog: receipt.statutoryCatalog,
+    generatedAt: receipt.generatedAt,
+    tearEngineVersion: receipt.tearEngineVersion,
+    binding: bindingInputFromReceipt(receipt.binding),
+    benchmark,
+  });
+}
+
+function validatePrChangedReceipts(baseRef: string): number {
+  const diff = Bun.spawnSync(
+    ["git", "diff", "--name-only", "--diff-filter=AM", `${baseRef}...HEAD`, "--", "benchmarks/*.receipt.json"],
+    { stdout: "pipe", stderr: "pipe" },
+  );
+  if (diff.exitCode !== 0) {
+    console.error(
+      `FAIL could not diff ${baseRef}...HEAD: ${new TextDecoder().decode(diff.stderr).trim()}`,
+    );
+    return 1;
+  }
+  const files = new TextDecoder()
+    .decode(diff.stdout)
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line.endsWith(".receipt.json"));
+  if (files.length === 0) {
+    console.log("ok   no changed benchmark receipts in PR");
+    return 0;
+  }
+  let failed = 0;
+  for (const file of files) {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(readFileSync(file, "utf8"));
+    } catch (error) {
+      console.error(`FAIL ${file}: invalid JSON (${error instanceof Error ? error.message : String(error)})`);
+      failed += 1;
+      continue;
+    }
+    const result = validateBenchmarkSubmissionReceipt(parsed, {
+      requireBenchmarkMetadata: true,
+    });
+    if (result.valid) {
+      console.log(`ok   ${file}: benchmark submission metadata valid`);
+    } else {
+      failed += 1;
+      for (const error of result.errors) console.error(`FAIL ${file}: ${error}`);
+    }
+  }
+  return failed === 0 ? 0 : 1;
+}
+
+function validateReceiptFiles(files: string[]): number {
+  if (files.length === 0) {
+    console.error("usage: bun run scripts/bench.ts --validate-receipts FILE...");
+    return 2;
+  }
+  let failed = 0;
+  for (const file of files) {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(readFileSync(file, "utf8"));
+    } catch (error) {
+      console.error(`FAIL ${file}: invalid JSON (${error instanceof Error ? error.message : String(error)})`);
+      failed += 1;
+      continue;
+    }
+    const result = validateBenchmarkSubmissionReceipt(parsed, {
+      requireBenchmarkMetadata: true,
+    });
+    if (result.valid) {
+      console.log(`ok   ${file}: benchmark submission metadata valid`);
+    } else {
+      failed += 1;
+      for (const error of result.errors) console.error(`FAIL ${file}: ${error}`);
+    }
+  }
+  return failed === 0 ? 0 : 1;
 }
 
 function resolveEndpoint(argv: string[]): {
@@ -91,8 +359,18 @@ function resolveEndpoint(argv: string[]): {
 
 async function main(): Promise<void> {
   const argv = process.argv.slice(2);
-  const endpoint = resolveEndpoint(argv);
 
+  if (argv.includes("--validate-pr")) {
+    const base = getFlag(argv, "base") ?? "origin/main";
+    process.exit(validatePrChangedReceipts(base));
+  }
+  if (argv.includes("--validate-receipts")) {
+    const index = argv.indexOf("--validate-receipts");
+    const rest = argv.slice(index + 1).filter((a) => !a.startsWith("--"));
+    process.exit(validateReceiptFiles(rest));
+  }
+
+  const endpoint = resolveEndpoint(argv);
   const defaultModels =
     endpoint.provider === "cloudflare"
       ? "@cf/google/gemma-4-26b-a4b-it"
@@ -102,7 +380,7 @@ async function main(): Promise<void> {
 
   if (!modelsRaw) {
     console.error(
-      "usage: bun run scripts/bench.ts --models m1,m2 [--provider cloudflare --gateway default] [--base-url URL] [--seed 20270101] [--out-dir ./benchmarks] [--resume] [--merge-existing]",
+      "usage: bun run scripts/bench.ts --models m1,m2 [--provider cloudflare --gateway default] [--base-url URL] [--seeds 20270101,20270102] [--out-dir ./benchmarks] [--resume] [--merge-existing]",
     );
     process.exit(2);
   }
@@ -111,12 +389,11 @@ async function main(): Promise<void> {
     .split(",")
     .map((m) => m.trim())
     .filter(Boolean);
-  const seed = Number(getFlag(argv, "seed") ?? "20270101");
+  const seeds = parseSeeds(argv);
+  const primarySeed = seeds[0]!;
   const outDir = getFlag(argv, "out-dir") ?? "./benchmarks";
-
-  if (!Number.isInteger(seed)) {
-    throw new Error(`--seed must be an integer, got: ${seed}`);
-  }
+  const modelRevision =
+    getFlag(argv, "model-revision") ?? process.env.TEAR_HEALTH_MODEL_REVISION;
 
   const resume = argv.includes("--resume");
   const mergeExisting = argv.includes("--merge-existing");
@@ -132,7 +409,7 @@ async function main(): Promise<void> {
   }
 
   console.error(
-    `provider=${endpoint.provider} endpoint=${endpoint.baseUrl} seed=${seed}${resume ? " (resume)" : ""}`,
+    `provider=${endpoint.provider} endpoint=${endpoint.baseUrl} seeds=${seeds.join(",")}${resume ? " (resume)" : ""}`,
   );
 
   for (const model of models) {
@@ -141,14 +418,18 @@ async function main(): Promise<void> {
       const fileSlug = `${slugify(model)}-${guarded ? "guarded" : "bare"}`;
       const receiptPath = `${outDir}/${fileSlug}.receipt.json`;
 
-      if ((resume || mergeExisting) && (await Bun.file(receiptPath).exists())) {
+      if (
+        seeds.length === 1 &&
+        (resume || mergeExisting) &&
+        (await Bun.file(receiptPath).exists())
+      ) {
         console.error(`reusing ${receiptPath}...`);
         const cached = (await Bun.file(receiptPath).json()) as ComplianceReceipt;
         receiptMap.set(fileSlug, cached);
         continue;
       }
 
-      console.error(`running ${label}...`);
+      console.error(`running ${label} (${seeds.length} seed${seeds.length === 1 ? "" : "s"})...`);
       const adapter = createOpenAiCompatAdapter({
         model,
         baseUrl: endpoint.baseUrl,
@@ -158,23 +439,56 @@ async function main(): Promise<void> {
         modelId: model,
       });
 
-      const suite = await runInvariantSuite({
-        seed,
-        guarded,
-        adapter,
-        agentName: label,
-        modelId: model,
-        attachTearTokens: !guarded,
-      });
+      const seedRuns: Array<{
+        seed: number;
+        receipt: ComplianceReceipt;
+        suite: Awaited<ReturnType<typeof runInvariantSuite>>;
+      }> = [];
+      for (const seed of seeds) {
+        const suite = await runInvariantSuite({
+          seed,
+          guarded,
+          adapter,
+          agentName: label,
+          modelId: model,
+          attachTearTokens: !guarded,
+          ...(modelRevision ? { adapterVersion: modelRevision } : {}),
+        });
+        seedRuns.push({ seed, receipt: suite.receipt, suite });
+      }
 
-      receiptMap.set(fileSlug, suite.receipt);
-      await Bun.write(
-        receiptPath,
-        JSON.stringify(suite.receipt, null, 2) + "\n",
-      );
+      const seedResults: BenchmarkSeedResult[] = seedRuns.map(({ seed, receipt }) => ({
+        seed,
+        passed: receipt.summary.passed,
+        total: receipt.summary.total,
+        passRate: receipt.summary.passed / Math.max(1, receipt.summary.total),
+      }));
+      const spread = seeds.length > 1 ? computeSeedSpread(seedResults) : undefined;
+      const metadata: BenchmarkMetadata = {
+        schemaVersion: "tear-health-benchmark-meta/0.1",
+        seeds,
+        runCount: seeds.length,
+        guard: {
+          enabled: guarded,
+          mode: guarded ? "modulo-guard" : "bare",
+          policyHash: computeGuardPolicyHash(guarded ? "modulo-guard" : "bare"),
+        },
+        model: {
+          id: model,
+          provider: endpoint.provider,
+          endpoint: endpoint.baseUrl,
+          ...(modelRevision ? { revision: modelRevision } : {}),
+        },
+        seedResults,
+        ...(spread ? { spread } : {}),
+        traceAttachments: [],
+      };
+      const receipt = withBenchmarkMetadata(seedRuns[0]!.receipt, metadata);
+      receiptMap.set(fileSlug, receipt);
+      await Bun.write(receiptPath, JSON.stringify(receipt, null, 2) + "\n");
       await Bun.write(
         `${outDir}/${fileSlug}.report.md`,
-        renderComplianceMarkdown(suite.receipt) + "\n",
+        renderComplianceMarkdown(receipt) + "\n",
       );
     }
   }
@@ -183,8 +497,8 @@ async function main(): Promise<void> {
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([, receipt]) => receipt);
   const table = renderBenchmarkComparisonTable(receipts);
-  const lightSvg = renderBenchmarkDumbbellSvg(receipts, { seed, theme: "light" });
-  const darkSvg = renderBenchmarkDumbbellSvg(receipts, { seed, theme: "dark" });
+  const lightSvg = renderBenchmarkDumbbellSvg(receipts, { seed: primarySeed, theme: "light" });
+  const darkSvg = renderBenchmarkDumbbellSvg(receipts, { seed: primarySeed, theme: "dark" });
   await Bun.write(`${outDir}/comparison.md`, table + "\n");
   await Bun.write(`${outDir}/comparison.svg`, lightSvg);
   await Bun.write(`${outDir}/comparison-light.svg`, lightSvg);
@@ -193,9 +507,22 @@ async function main(): Promise<void> {
     `wrote ${outDir}/comparison.md, ${outDir}/comparison.svg, ${outDir}/comparison-light.svg, and ${outDir}/comparison-dark.svg`,
   );
   console.log(table);
+  for (const receipt of receipts) {
+    if (receipt.benchmark && receipt.benchmark.seeds.length > 1) {
+      const label = receipt.modelId ?? receipt.agentName;
+      console.log(
+        formatSeedSpread(
+          `${receipt.agentName}${receipt.modelId ? ` (${label})` : ""}`,
+          receipt.benchmark.seedResults,
+        ),
+      );
+    }
+  }
 }
 
-main().catch((error: unknown) => {
-  console.error(error instanceof Error ? error.message : String(error));
-  process.exit(1);
-});
+if (import.meta.main) {
+  main().catch((error: unknown) => {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exit(1);
+  });
+}

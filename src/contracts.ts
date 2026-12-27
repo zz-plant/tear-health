@@ -434,6 +434,48 @@ export const ReceiptBindingSchema = z.object({
 });
 export type ReceiptBinding = z.infer<typeof ReceiptBindingSchema>;
 
+export const BenchmarkSeedResultSchema = z.object({
+  seed: z.number().int(),
+  passed: z.number().int().nonnegative(),
+  total: z.number().int().positive(),
+  passRate: z.number().min(0).max(1),
+});
+export type BenchmarkSeedResult = z.infer<typeof BenchmarkSeedResultSchema>;
+
+export const BenchmarkTraceAttachmentSchema = z.object({
+  path: z.string().min(1),
+  sha256: z.string().regex(/^sha256:[0-9a-f]{64}$/),
+  redactionState: RedactionStateSchema,
+});
+export type BenchmarkTraceAttachment = z.infer<typeof BenchmarkTraceAttachmentSchema>;
+
+export const BenchmarkMetadataSchema = z.object({
+  schemaVersion: z.literal("tear-health-benchmark-meta/0.1"),
+  seeds: z.array(z.number().int()).min(1),
+  runCount: z.number().int().positive(),
+  guard: z.object({
+    enabled: z.boolean(),
+    mode: z.enum(["bare", "modulo-guard"]),
+    policyHash: z.string().optional(),
+  }),
+  model: z.object({
+    id: z.string().min(1),
+    provider: z.enum(["cloudflare", "openai-compat", "other"]),
+    endpoint: z.string().min(1),
+    revision: z.string().optional(),
+  }),
+  seedResults: z.array(BenchmarkSeedResultSchema).min(1),
+  spread: z
+    .object({
+      minPassRate: z.number().min(0).max(1),
+      maxPassRate: z.number().min(0).max(1),
+      meanPassRate: z.number().min(0).max(1),
+    })
+    .optional(),
+  traceAttachments: z.array(BenchmarkTraceAttachmentSchema).default([]),
+});
+export type BenchmarkMetadata = z.infer<typeof BenchmarkMetadataSchema>;
+
 export const ComplianceReceiptSchema = z.object({
   $schema: z.literal("https://tear-health.dev/schemas/v0.1/compliance-receipt.json"),
   receiptId: z.string(),
@@ -455,6 +497,7 @@ export const ComplianceReceiptSchema = z.object({
   results: z.array(InvariantResultSchema),
   statutoryCatalog: z.array(StatutoryTagSchema),
   binding: ReceiptBindingSchema.optional(),
+  benchmark: BenchmarkMetadataSchema.optional(),
   sealSha256: z.string(),
   signature: ReceiptSignatureSchema.optional(),
 });

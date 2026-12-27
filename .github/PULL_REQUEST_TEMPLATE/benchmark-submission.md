@@ -1,9 +1,13 @@
 ## Benchmark submission
 
 - **Model:** `<provider/model>`
+- **Model revision / digest:** `<version or digest, or "not exposed">`
 - **Provider / endpoint:** `<Cloudflare Workers AI | OpenAI-compatible URL>`
+- **Guard mode:** `bare` and `modulo-guard`
 - **Run date:** `<YYYY-MM-DD>`
-- **Seed:** `20270101`
+- **Seeds:** `20270101` (single seed) or `<seed1,seed2,...>` with pass-rate spread
+- **Run count per configuration:** `<number>`
+- **Trace attachments (optional):** `<path sha256:<digest> redaction mode, or none>`
 - **Command:**
   ```sh
   <exact bench command>

@@ -9,6 +9,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import {
+  type BenchmarkMetadata,
   type ComplianceReceipt,
   ComplianceReceiptSchema,
   type InvariantId,
@@ -64,6 +65,8 @@ export interface BuildComplianceReceiptInput {
   generatedAt?: string;
   /** Canonical execution-context binding; suite runs always provide it. */
   binding?: BuildReceiptBindingInput;
+  /** Benchmark provenance metadata for submitted model runs. */
+  benchmark?: BenchmarkMetadata;
 }
 
 function sealUnsignedPayload(unsignedPayload: Record<string, unknown>): {
@@ -115,6 +118,7 @@ export function buildComplianceReceipt(
     results: input.results,
     statutoryCatalog: input.statutoryCatalog,
     ...(binding ? { binding } : {}),
+    ...(input.benchmark ? { benchmark: input.benchmark } : {}),
   };
 
   const { sealSha256, receiptId } = sealUnsignedPayload(unsignedPayload);

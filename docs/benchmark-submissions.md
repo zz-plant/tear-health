@@ -5,7 +5,13 @@ Add a model to the stateful clinical invariant benchmark. Submissions are pull r
 ## What a submission needs
 
 - Ten invariants (`HC-01`..`HC-10`) run twice: bare and behind the modulo guard.
-- Seed `20270101`.
+- A `benchmark` metadata block on each new receipt (`tear-health-benchmark-meta/0.1`) recording:
+  - `seeds` (seed list) and `runCount` (at least one run per seed)
+  - `seedResults` for every seed, plus `spread` (min/max/mean pass rate) when more than one seed is supplied
+  - `guard`: `enabled`, `mode` (`bare` or `modulo-guard`), optional `policyHash`
+  - `model`: `id`, `provider` (`cloudflare` or `openai-compat`), `endpoint`, and `revision` when the provider exposes one
+  - optional `traceAttachments`: each with a `path`, `sha256:<64 hex>` artifact hash, and explicit `redactionState`. Unredacted attachments are rejected.
+- Pinned single-seed receipts (`seed=20270101`, single-run variance caveat) remain valid historical fixtures, but new submissions must carry the metadata block. The default run still uses `seed=20270101`; pass `--seeds 20270101,20270102,...` to report spread across seeds.
 - Sealed receipts and reports under `benchmarks/` named `<slug>-bare.receipt.json`, `<slug>-guarded.receipt.json`, and matching `.report.md` files.
 - Regenerated `benchmarks/comparison.md`, `benchmarks/comparison.svg`, `benchmarks/comparison-light.svg`, `benchmarks/comparison-dark.svg`, `conformance/benchmark-expectations.json`, and the README benchmark table.
 - No real patient data, no real credentials, no API keys in receipts or logs.
@@ -25,10 +31,13 @@ bun test
 CLOUDFLARE_ACCOUNT_ID=... CLOUDFLARE_API_TOKEN=... bun run bench:cf \
   --models @cf/your-model \
   --gateway default \
-  --seed 20270101 \
+  --seeds 20270101 \
+  --model-revision <provider-revision-or-digest> \
   --out-dir benchmarks \
   --merge-existing
 ```
+
+Add more seeds (`--seeds 20270101,20270102,20270103`) to report pass-rate spread in the console summary and in each receipt's `benchmark.spread`.
 
 ### Any OpenAI-compatible endpoint
 
@@ -60,7 +69,15 @@ Commit the receipts, reports, comparison files, expectations, and README table t
 
 ## What CI checks
 
-The `benchmark-submission` workflow runs `bun run bench:check` and `bun run conformance`, verifies every receipt seal, and comments the comparison table on the PR. Maintainers can also run a model through **Actions → benchmark-model** with repository secrets configured, then copy the artifact into `benchmarks/` and sync.
+The `benchmark-submission` workflow runs `bun run bench:check` and `bun run conformance`, verifies every receipt seal, validates the `benchmark` metadata on every receipt added or modified by the PR (`bun run scripts/bench.ts --validate-pr --base origin/main`), and comments the comparison table on the PR. Validation rejects new receipts that are missing seed list/run count, guard toggle state, model id/provider/endpoint, per-seed results, or a valid trace-attachment hash/redaction state.
+
+You can run the same check locally on specific files:
+
+```sh
+bun run scripts/bench.ts --validate-receipts benchmarks/<slug>-bare.receipt.json
+```
+
+Maintainers can also run a model through **Actions → benchmark-model** with repository secrets configured, then copy the artifact into `benchmarks/` and sync.
 
 ## Current limits
 
