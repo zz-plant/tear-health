@@ -16,9 +16,7 @@ Deterministic stateful evaluation and chaos verification for clinical AI agents 
 
 Clinical agents make several tool calls per task, and chart state can change while those calls are in flight: consent is revoked, a pathology addendum lands, a pharmacy hold appears. Prompt evals score the final answer, so a model can pass while returning PHI, signing under the wrong actor, or resuming a held drug.
 
-tear-health turns those transitions into ten deterministic scenarios with binary oracles (deterministic checks with no second model in the loop), a boundary guard, sealed receipts, and `tpbt2_` replay tokens (a token that reproduces the failure offline). On one pinned run, four Workers AI models passed 3 to 6 of 10 invariants bare and 10/10 with the guard; the guard absorbed 4 to 7 failures per model. The scripted baseline is the calibration fixture: 0/10 bare, 10/10 guarded.
-
-Rebuilding it means matching the scenario fixtures, oracle edge cases, `@anomaly/tear` shrinking to `tpbt2_` tokens, execution-bound receipts, and pinned benchmark receipts.
+tear-health turns those transitions into ten deterministic scenarios with pure-code binary oracles, a boundary guard, sealed receipts, and offline `tpbt2_` replay tokens. On one pinned run, four Workers AI models passed 3 to 6 of 10 invariants bare and 10/10 with the guard; the guard absorbed 4 to 7 failures per model. The scripted baseline is the calibration fixture: 0/10 bare, 10/10 guarded.
 
 ## Where it fits
 
@@ -34,10 +32,10 @@ tear-health checks what happens across tool calls. CCE checks the calculation an
 
 ## Use it when
 
-- **You deploy or evaluate a clinical agent:** run the suite behind the guard in CI and fail on any stateful violation.
-- **You need to compare models:** score bare and guarded runs, then submit pinned receipts with pass split and seed spread.
-- **You are reviewing an incident:** paste the `tpbt2_` token into the browser replay or CLI and reproduce the exact trace.
-- **You run an eval harness:** export the task, synthetic FHIR bundle, fault schedule, expected outcomes, and replay token for Inspect AI, CHAI T&E, or your own stack.
+- **Deploying or evaluating a clinical agent:** run the suite behind the guard in CI and fail on any stateful violation.
+- **Comparing models:** score bare and guarded runs, then submit pinned receipts with pass split and seed spread.
+- **Reviewing an incident:** paste the `tpbt2_` token into the browser replay or CLI and reproduce the exact trace.
+- **Running an external eval harness:** export the task, synthetic FHIR bundle, fault schedule, expected outcomes, and replay token for Inspect AI, CHAI T&E, or your own stack.
 
 ## Try it in 30 seconds
 

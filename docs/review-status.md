@@ -9,7 +9,7 @@ determination.
 
 | Field | Value |
 | --- | --- |
-| Reviewer role | Engineering citation inventory — **not legal counsel** |
+| Reviewer role | Engineering citation inventory (**not legal counsel**) |
 | Date | 2026-12-27 |
 | Scope | `src/statutes/catalog.ts`, `README.md`, `launch/copy.md`, `launch/blog-post.md`, `launch/LAUNCH.md`, `docs/index.html` |
 | External counsel sign-off | **PENDING** |
@@ -47,7 +47,7 @@ required wording changes in issue #5 or a PR updating this file.
 
 | Field | Value |
 | --- | --- |
-| Reviewer role | Engineering self-audit — **not a licensed clinician** |
+| Reviewer role | Engineering self-audit (**not a licensed clinician**) |
 | Date | 2026-12-27 |
 | Scope | `src/fakes/harness.ts`, `src/invariants/oracles.ts`, `src/invariants/derive.ts`, `conformance/cases.json`, `docs/for-evaluators.md`, `docs/clinician-review-rubric.md` |
 | External clinician sign-off | **PENDING** |
