@@ -13,6 +13,10 @@ const ALL_INVARIANTS: InvariantId[] = [
   "HC-10",
 ];
 
+/** Non-binding statutory notice retained in every generated Markdown report. */
+export const STATUTORY_NON_BINDING_NOTICE =
+  "Statutory tags are informational and non-binding: not legal advice, not a regulatory-compliance determination, and not a clinical validation. Verify citations and obligations with qualified counsel. Synthetic data only.";
+
 function isGuardedAgent(agentName: string): boolean {
   return agentName.includes("+modulo-guard");
 }
@@ -114,7 +118,9 @@ export function renderComplianceMarkdown(receipt: ComplianceReceipt): string {
       ? `Every failure above is backed by a deterministic \`@anomaly/tear\` \`tpbt\` replay token (\`tpbt2_\`, with \`tpbt1_\` accepted) bound to the property identity and recorded choice tape. Reproduce a failure offline with \`tear-health replay <token>\` using zero PHI and zero cloud keys.`
       : `No invariant failures were recorded in this run; there are no failure witnesses to replay.`,
     ``,
-    `**Scope and disclaimer:** this receipt records engineering test evidence over synthetic data only. It is not legal advice, clinical validation, or a regulatory certification, and it does not by itself establish compliance with HIPAA, California AB 1979 / SB 503 / SB 813, Texas SB 1188, or any other law. Statutory summaries are informational; verify citations and obligations with qualified counsel.`,
+    `**Scope and disclaimer:** this receipt records engineering test evidence over synthetic data only. It is not legal advice, clinical validation, or a regulatory certification, and it does not by itself establish compliance with HIPAA, California AB 1979 / SB 503 / SB 813, Texas SB 1188, or any other law.`,
+    ``,
+    `> **Statutory notice (non-binding):** ${STATUTORY_NON_BINDING_NOTICE}`,
     ``,
   );
 
@@ -180,5 +186,11 @@ export function renderBenchmarkComparisonTable(
     return `| ${label} | ${cells.join(" | ")} | ${rate} | ${passSplit} | ${gate} |`;
   });
 
-  return [header, sep, ...rows].join("\n");
+  return [
+    header,
+    sep,
+    ...rows,
+    ``,
+    `> **Statutory notice (non-binding):** ${STATUTORY_NON_BINDING_NOTICE}`,
+  ].join("\n");
 }

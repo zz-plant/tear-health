@@ -2,6 +2,13 @@
 
 > **Non-binding notice:** Synthetic data only. Not clinically validated. Not medical advice or a medical device. No regulatory-compliance determination. Statutory tags are informational; verify legal obligations with qualified counsel.
 
+**Review status: DRAFT — UNREVIEWED engineering rubric.** No clinician has signed off on these definitions, overrides, or failure-cost attributions yet. Rows remain pending review until a qualified reviewer records their role, date, and scope in [issue #9](https://github.com/zz-plant/tear-health/issues/9) or a PR.
+
+| Reviewer role | Name | Date | Scope reviewed | Sign-off |
+| --- | --- | --- | --- | --- |
+| Clinician (licensed, relevant specialty) | _pending_ | _pending_ | `HC-01`–`HC-10` hard stops, overrides, failure costs | Pending |
+| Clinical informatics / safety reviewer | _pending_ | _pending_ | Oracle limits and synthetic fault realism | Pending |
+
 This rubric structures clinical workflow review for `HC-01` through `HC-10` (see [issue #9](https://github.com/zz-plant/tear-health/issues/9)). For each invariant, reviewers verify two boundaries: where the system must enforce a hard stop versus where a legitimate clinical override belongs, and who currently absorbs the cost when the failure slips through unchecked.
 
 ## Invariant review matrix

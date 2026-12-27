@@ -25,3 +25,5 @@
 - [ ] Ran `bun run bench:check`, `bun run conformance`, and `bun test`
 - [ ] No credentials, real patient data, or real NPIs in receipts, reports, or logs
 - [ ] Read `docs/benchmark-submissions.md`
+
+> **Statutory notice (non-binding):** Statutory tags and citations in this repository are informational and non-binding: not legal advice, not a regulatory-compliance determination, and not a clinical validation. Verify obligations with qualified counsel. Synthetic data only.

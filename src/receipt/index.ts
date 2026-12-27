@@ -12,6 +12,7 @@ export {
 export {
   renderBenchmarkComparisonTable,
   renderComplianceMarkdown,
+  STATUTORY_NON_BINDING_NOTICE,
 } from "./markdown.ts";
 export {
   buildDumbbellRows,

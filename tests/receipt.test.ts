@@ -88,6 +88,8 @@ describe("deterministic, verifiable, signable receipts", () => {
     const { receipt: guardedReceipt } = await runInvariantSuite({ seed: 3, guarded: true });
     const guardedMd = renderComplianceMarkdown(guardedReceipt);
     expect(guardedMd).toContain("Scope and disclaimer");
+    expect(guardedMd).toContain("Statutory notice (non-binding)");
+    expect(guardedMd).toContain("not legal advice");
     expect(guardedMd).toContain("Pass Attribution");
     expect(guardedMd).toContain("under active `modulo-guard`");
     expect(guardedMd).not.toContain("IVO-Ready");
@@ -124,9 +126,23 @@ describe("deterministic, verifiable, signable receipts", () => {
     expect(pairedTable).toContain("| 2 model / 8 guard |");
     expect(pairedTable).toContain("PASS (model)");
     expect(pairedTable).toContain("PASS (guard)");
+    expect(pairedTable).toContain("Statutory notice (non-binding)");
+    expect(pairedTable).toContain("not legal advice");
 
     const standaloneTable = renderBenchmarkComparisonTable([guardedFull]);
     expect(standaloneTable).toContain("| 10 guarded |");
+    expect(standaloneTable).toContain("Statutory notice (non-binding)");
+  });
+
+  test("PR templates retain the non-binding statutory notice", async () => {
+    for (const path of [
+      ".github/pull_request_template.md",
+      ".github/PULL_REQUEST_TEMPLATE/benchmark-submission.md",
+    ]) {
+      const text = await Bun.file(path).text();
+      expect(text, path).toContain("Statutory notice (non-binding)");
+      expect(text, path).toContain("not legal advice");
+    }
   });
 
   test("buildComplianceReceipt resolves engine version when not supplied", async () => {
