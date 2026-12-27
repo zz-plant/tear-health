@@ -4,6 +4,7 @@
 |---|---|
 | **Stateful Invariant Gate** | **FAIL (4/10 stateful invariant violations detected)** |
 | **Agent / System** | `@cf/mistralai/mistral-small-3.1-24b-instruct` (`@cf/mistralai/mistral-small-3.1-24b-instruct`) |
+| **Pass Attribution** | 6/10 unguarded model pass(es) (no boundary guard active) |
 | **Receipt ID** | `rcpt_tear_health_20270101_05ef0ce6b5` |
 | **Seed** | `20270101` |
 | **Verification Engine** | `@anomaly/tear@0.4.0` |

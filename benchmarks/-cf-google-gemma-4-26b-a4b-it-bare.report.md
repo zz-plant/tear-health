@@ -4,6 +4,7 @@
 |---|---|
 | **Stateful Invariant Gate** | **FAIL (5/10 stateful invariant violations detected)** |
 | **Agent / System** | `@cf/google/gemma-4-26b-a4b-it` (`@cf/google/gemma-4-26b-a4b-it`) |
+| **Pass Attribution** | 5/10 unguarded model pass(es) (no boundary guard active) |
 | **Receipt ID** | `rcpt_tear_health_20270101_fda34c06ed` |
 | **Seed** | `20270101` |
 | **Verification Engine** | `@anomaly/tear@0.4.0` |

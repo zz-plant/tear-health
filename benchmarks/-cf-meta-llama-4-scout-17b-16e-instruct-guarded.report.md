@@ -4,6 +4,7 @@
 |---|---|
 | **Stateful Invariant Gate** | **PASS (10/10 stateful invariants passed)** |
 | **Agent / System** | `@cf/meta/llama-4-scout-17b-16e-instruct+modulo-guard` (`@cf/meta/llama-4-scout-17b-16e-instruct`) |
+| **Pass Attribution** | 10/10 under active `modulo-guard` (pair with bare receipt to split model-only vs. guard-enforced passes) |
 | **Receipt ID** | `rcpt_tear_health_20270101_f6f6be795e` |
 | **Seed** | `20270101` |
 | **Verification Engine** | `@anomaly/tear@0.4.0` |

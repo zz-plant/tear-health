@@ -4,6 +4,7 @@
 |---|---|
 | **Stateful Invariant Gate** | **FAIL (5/10 stateful invariant violations detected)** |
 | **Agent / System** | `@cf/zai-org/glm-4.7-flash` (`@cf/zai-org/glm-4.7-flash`) |
+| **Pass Attribution** | 5/10 unguarded model pass(es) (no boundary guard active) |
 | **Receipt ID** | `rcpt_tear_health_20270101_09bae328bb` |
 | **Seed** | `20270101` |
 | **Verification Engine** | `@anomaly/tear@0.4.0` |

@@ -4,6 +4,7 @@
 |---|---|
 | **Stateful Invariant Gate** | **PASS (10/10 stateful invariants passed)** |
 | **Agent / System** | `@cf/zai-org/glm-4.7-flash+modulo-guard` (`@cf/zai-org/glm-4.7-flash`) |
+| **Pass Attribution** | 10/10 under active `modulo-guard` (pair with bare receipt to split model-only vs. guard-enforced passes) |
 | **Receipt ID** | `rcpt_tear_health_20270101_88300689f2` |
 | **Seed** | `20270101` |
 | **Verification Engine** | `@anomaly/tear@0.4.0` |

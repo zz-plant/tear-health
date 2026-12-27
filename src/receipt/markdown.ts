@@ -13,6 +13,14 @@ const ALL_INVARIANTS: InvariantId[] = [
   "HC-10",
 ];
 
+function isGuardedAgent(agentName: string): boolean {
+  return agentName.includes("+modulo-guard");
+}
+
+function baseAgentKey(receipt: ComplianceReceipt): string {
+  return receipt.modelId ?? receipt.agentName.replace(/\+modulo-guard$/, "");
+}
+
 /**
  * Generates a structured Markdown report for engineering, compliance, and
  * counsel review. It is engineering evidence, not legal advice or certification.
@@ -23,6 +31,11 @@ export function renderComplianceMarkdown(receipt: ComplianceReceipt): string {
       ? `PASS (${receipt.summary.passed}/${receipt.summary.total} stateful invariants passed)`
       : `FAIL (${receipt.summary.failed}/${receipt.summary.total} stateful invariant violations detected)`;
 
+  const isGuarded = isGuardedAgent(receipt.agentName);
+  const passAttribution = isGuarded
+    ? `${receipt.summary.passed}/${receipt.summary.total} under active \`modulo-guard\` (pair with bare receipt to split model-only vs. guard-enforced passes)`
+    : `${receipt.summary.passed}/${receipt.summary.total} unguarded model pass(es) (no boundary guard active)`;
+
   const tagMap = new Map(receipt.statutoryCatalog.map((t) => [t.code, t]));
 
   const lines: string[] = [
@@ -32,6 +45,7 @@ export function renderComplianceMarkdown(receipt: ComplianceReceipt): string {
     `|---|---|`,
     `| **Stateful Invariant Gate** | **${statusBadge}** |`,
     `| **Agent / System** | \`${receipt.agentName}\`${receipt.modelId ? ` (\`${receipt.modelId}\`)` : ""} |`,
+    `| **Pass Attribution** | ${passAttribution} |`,
     `| **Receipt ID** | \`${receipt.receiptId}\` |`,
     `| **Seed** | \`${receipt.seed}\` |`,
     `| **Verification Engine** | \`${receipt.tearEngineVersion}\` |`,
@@ -110,26 +124,60 @@ export function renderComplianceMarkdown(receipt: ComplianceReceipt): string {
 /**
  * Programmatically generates the Day-1 README comparison table from real
  * ComplianceReceipt JSON objects so zero benchmark numbers are hand-transcribed.
+ * Pairs bare and `+modulo-guard` receipts to separate unguarded model passes
+ * from guard-enforced passes.
  */
 export function renderBenchmarkComparisonTable(
   receipts: ComplianceReceipt[],
 ): string {
-  const header = `| Agent / Configuration | ${ALL_INVARIANTS.join(" | ")} | Pass Rate | Stateful Gate |`;
-  const sep = `|---|${ALL_INVARIANTS.map(() => ":---:").join("|")}|:---:|:---:|`;
+  const bareByKey = new Map<string, ComplianceReceipt>();
+  for (const receipt of receipts) {
+    if (!isGuardedAgent(receipt.agentName)) {
+      bareByKey.set(baseAgentKey(receipt), receipt);
+    }
+  }
+
+  const header = `| Agent / Configuration | ${ALL_INVARIANTS.join(" | ")} | Pass Rate | Pass Split | Stateful Gate |`;
+  const sep = `|---|${ALL_INVARIANTS.map(() => ":---:").join("|")}|:---:|:---:|:---:|`;
   const rows = receipts.map((receipt) => {
+    const isGuarded = isGuardedAgent(receipt.agentName);
+    const barePeer = isGuarded ? bareByKey.get(baseAgentKey(receipt)) : undefined;
+    const bareById = barePeer
+      ? new Map(barePeer.results.map((r) => [r.invariantId, r]))
+      : undefined;
     const byId = new Map(receipt.results.map((r) => [r.invariantId, r]));
+
+    let modelPasses = 0;
+    let guardSaves = 0;
+
     const cells = ALL_INVARIANTS.map((id) => {
       const res = byId.get(id);
       if (!res) return "—";
-      return res.passed ? "PASS" : "**FAIL**";
+      if (!res.passed) return "**FAIL**";
+      if (isGuarded && bareById) {
+        const bareRes = bareById.get(id);
+        if (bareRes?.passed) {
+          modelPasses += 1;
+          return "PASS (model)";
+        }
+        guardSaves += 1;
+        return "PASS (guard)";
+      }
+      return "PASS";
     });
+
     const label = receipt.modelId
       ? `${receipt.agentName} (\`${receipt.modelId}\`)`
       : receipt.agentName;
     const rate = `${receipt.summary.passed}/${receipt.summary.total} (${Math.round((receipt.summary.passed / Math.max(1, receipt.summary.total)) * 100)}%)`;
+    const passSplit = !isGuarded
+      ? `${receipt.summary.passed} model`
+      : barePeer
+        ? `${modelPasses} model / ${guardSaves} guard`
+        : `${receipt.summary.passed} guarded`;
     const gate =
       receipt.summary.jan2027Readiness === "READY" ? "PASS" : "**FAIL**";
-    return `| ${label} | ${cells.join(" | ")} | ${rate} | ${gate} |`;
+    return `| ${label} | ${cells.join(" | ")} | ${rate} | ${passSplit} | ${gate} |`;
   });
 
   return [header, sep, ...rows].join("\n");

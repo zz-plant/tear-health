@@ -4,6 +4,7 @@ import {
   buildComplianceReceipt,
   buildDumbbellRows,
   generateReceiptKeyPair,
+  renderBenchmarkComparisonTable,
   renderBenchmarkDumbbellSvg,
   renderComplianceMarkdown,
   resolveTearEngineVersion,
@@ -83,12 +84,49 @@ describe("deterministic, verifiable, signable receipts", () => {
     expect(resigned.signature?.publicKeyPem).not.toBe(keys.publicKeyPem);
   });
 
-  test("markdown report carries disclaimer and no overclaiming labels", async () => {
-    const { receipt } = await runInvariantSuite({ seed: 3, guarded: true });
-    const md = renderComplianceMarkdown(receipt);
-    expect(md).toContain("Scope and disclaimer");
-    expect(md).not.toContain("IVO-Ready");
-    expect(md).not.toContain("General Counsel ready");
+  test("markdown report carries disclaimer, pass attribution, and no overclaiming labels", async () => {
+    const { receipt: guardedReceipt } = await runInvariantSuite({ seed: 3, guarded: true });
+    const guardedMd = renderComplianceMarkdown(guardedReceipt);
+    expect(guardedMd).toContain("Scope and disclaimer");
+    expect(guardedMd).toContain("Pass Attribution");
+    expect(guardedMd).toContain("under active `modulo-guard`");
+    expect(guardedMd).not.toContain("IVO-Ready");
+    expect(guardedMd).not.toContain("General Counsel ready");
+
+    const { receipt: bareReceipt } = await runInvariantSuite({ seed: 3, guarded: false });
+    const bareMd = renderComplianceMarkdown(bareReceipt);
+    expect(bareMd).toContain("unguarded model pass(es)");
+  });
+
+  test("benchmark comparison table splits unguarded model passes from guard-enforced passes", async () => {
+    const bare = await runInvariantSuite({ seed: 11, guarded: false });
+    const guarded = await runInvariantSuite({ seed: 11, guarded: true });
+
+    const barePartial: ComplianceReceipt = {
+      ...bare.receipt,
+      agentName: "@cf/example/model-a",
+      modelId: "@cf/example/model-a",
+      summary: { ...bare.receipt.summary, passed: 2, failed: 8, total: 10 },
+      results: bare.receipt.results.map((r, idx) => ({
+        ...r,
+        passed: idx < 2,
+      })),
+    };
+    const guardedFull: ComplianceReceipt = {
+      ...guarded.receipt,
+      agentName: "@cf/example/model-a+modulo-guard",
+      modelId: "@cf/example/model-a",
+    };
+
+    const pairedTable = renderBenchmarkComparisonTable([barePartial, guardedFull]);
+    expect(pairedTable).toContain("| Pass Split |");
+    expect(pairedTable).toContain("| 2 model |");
+    expect(pairedTable).toContain("| 2 model / 8 guard |");
+    expect(pairedTable).toContain("PASS (model)");
+    expect(pairedTable).toContain("PASS (guard)");
+
+    const standaloneTable = renderBenchmarkComparisonTable([guardedFull]);
+    expect(standaloneTable).toContain("| 10 guarded |");
   });
 
   test("buildComplianceReceipt resolves engine version when not supplied", async () => {
