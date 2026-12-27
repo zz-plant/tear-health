@@ -1,3 +1,5 @@
+![CI](https://github.com/zz-plant/tear-health/actions/workflows/ci.yml/badge.svg)
+
 ![TEAR/HEALTH](assets/tear-health-og-banner.svg)
 
 # tear-health
