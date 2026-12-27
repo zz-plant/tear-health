@@ -1,0 +1,42 @@
+name: benchmark-submission
+
+on:
+  pull_request:
+    paths:
+      - "benchmarks/**"
+      - "conformance/benchmark-expectations.json"
+      - "scripts/bench.ts"
+      - "scripts/sync-benchmarks.ts"
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  verify-benchmark:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: "1.4.5"
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      - name: Verify benchmark surface
+        run: bun run bench:check
+      - name: Conformance and eval regression
+        run: bun run conformance
+      - name: Comment benchmark summary
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "### Benchmark surface"
+            echo ""
+            echo '```'
+            cat benchmarks/comparison.md
+            echo '```'
+          } > "$RUNNER_TEMP/benchmark-comment.md"
+          gh pr comment "${{ github.event.pull_request.number }}" --body-file "$RUNNER_TEMP/benchmark-comment.md"

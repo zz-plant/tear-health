@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Replay a tear-health failure token</title>
+<meta name="description" content="Paste a tpbt2_ replay token and re-run the deterministic tear-health scenario in your browser. No install, no network, synthetic data only.">
+<style>
+  :root { --paper:#f2eee3; --ink:#121513; --verm:#d6422c; --muted:#5a5449; --deep:#0a1412; --mint:#60ecc4; --line:#d9d3c4; --ok:#1f7a5c; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font-family: Georgia, "Times New Roman", serif; line-height:1.5; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 44px 24px 72px; }
+  .kicker { font-family: ui-monospace, Menlo, monospace; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  h1 { font-size: clamp(34px, 6vw, 58px); line-height: 1.04; margin: 14px 0 10px; font-weight: 600; letter-spacing: -0.02em; }
+  h1 em { color: var(--verm); }
+  .sub { font-size: 18px; color: var(--muted); max-width: 720px; margin: 0 0 24px; }
+  textarea { width:100%; min-height:92px; padding:14px; border:1px solid var(--line); border-radius:8px; background:#fbf8f0; color:var(--ink); font-family: ui-monospace, Menlo, monospace; font-size: 13px; line-height:1.45; resize:vertical; }
+  .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin: 14px 0 6px; }
+  button { padding: 11px 20px; border-radius: 999px; border: 1px solid var(--ink); background: var(--ink); color: var(--paper); font-family: ui-monospace, Menlo, monospace; font-size: 14px; cursor:pointer; }
+  button.alt { background: transparent; color: var(--ink); }
+  button:disabled { opacity:.5; cursor:wait; }
+  .examples { display:flex; flex-wrap:wrap; gap:8px; margin: 14px 0 8px; }
+  .chip { border:1px solid var(--line); background:#fbf8f0; color:var(--ink); border-radius:999px; padding:6px 12px; font-family: ui-monospace, Menlo, monospace; font-size:12px; cursor:pointer; }
+  .chip:hover { border-color: var(--ink); }
+  .card { background:#fbf8f0; border:1px solid var(--line); border-radius:10px; padding:20px; margin-top:22px; }
+  .verdict { display:inline-block; padding:5px 12px; border-radius:999px; font-family: ui-monospace, Menlo, monospace; font-size:13px; letter-spacing:.06em; color:#fff; background:var(--verm); }
+  .verdict.pass { background: var(--ok); }
+  .verdict.error { background: var(--muted); }
+  .card h2 { margin: 14px 0 4px; font-size: 26px; }
+  .card .slug { font-family: ui-monospace, Menlo, monospace; color: var(--muted); font-size: 13px; }
+  .card p.summary { font-size: 18px; margin: 14px 0; }
+  dl { display:grid; grid-template-columns: 190px 1fr; gap:8px 16px; margin: 18px 0 0; font-size: 14px; }
+  dt { font-family: ui-monospace, Menlo, monospace; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing:.06em; padding-top:3px; }
+  dd { margin:0; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; word-break: break-all; }
+  ul.evidence { margin: 8px 0 0; padding-left: 20px; color: var(--ink); }
+  pre { background: var(--deep); color:#f4efe2; padding:14px; border-radius:8px; overflow-x:auto; font-family: ui-monospace, Menlo, monospace; font-size:12px; line-height:1.5; white-space:pre-wrap; word-break:break-word; }
+  pre .c { color: var(--mint); }
+  h2.section { margin-top: 44px; font-size: 26px; }
+  .note { color: var(--muted); font-size: 14px; border-left: 2px solid var(--verm); padding-left: 14px; }
+  a { color: inherit; }
+  footer { margin-top: 48px; border-top: 1px solid var(--line); padding-top: 16px; font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: var(--muted); }
+  .hidden { display:none; }
+  @media (max-width: 640px) { dl { grid-template-columns: 1fr; gap:2px 0; } dd { margin-bottom:10px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">tear-health · browser replay</div>
+  <h1>Paste a failure token.<br><em>Watch it fail again.</em></h1>
+  <p class="sub">A <code>tpbt2_</code> token binds a property identity, a master seed, and the shrunk choice tape. This page decodes it and re-runs the deterministic scenario in your browser. No install, no network, synthetic data only.</p>
+
+  <textarea id="token" spellcheck="false" autocomplete="off" placeholder="tpbt2_..."></textarea>
+  <div class="row">
+    <button id="run">Replay in browser</button>
+    <button id="clear" class="alt">Clear</button>
+    <span id="status" class="kicker"></span>
+  </div>
+  <div class="examples" id="examples"></div>
+
+  <div id="result" class="card hidden" aria-live="polite"></div>
+
+  <h2 class="section">Run it in CI</h2>
+  <pre>- uses: zz-plant/tear-health@v1
+  with:
+    guarded: "true"
+    seed: "20270101"
+
+<span class="c"># or reproduce locally</span>
+bunx tear-health replay &lt;token&gt;</pre>
+  <p class="note">The token is data, not a remote call. Replay runs the scripted baseline against a seeded synthetic FHIR R4 bundle. The guard is an in-process policy boundary, not a sandbox. Nothing here is clinical advice.</p>
+
+  <footer>MIT · <a href="../">tear-health home</a> · <a href="https://github.com/zz-plant/tear-health">github.com/zz-plant/tear-health</a> · built on <a href="https://github.com/anomalyco/tear">@anomaly/tear</a></footer>
+</div>
+
+<script type="module">
+import { replayTearTokenInBrowser } from "../assets/replay-tear.js";
+
+const EXAMPLES = [
+  ["HC-01", "tpbt2_VFBCVAIAOgsAsEm2ZQYBAgEbdGVhci1oZWFsdGguSEMtMDEudW5ndWFyZGVkAxCfz9r4BAGICKx_hvps-wwBAQDAhD0AAQAAAZvl1ao"],
+  ["HC-02", "tpbt2_VFBCVAIAOgsAsEm2ZQYBAgEbdGVhci1oZWFsdGguSEMtMDIudW5ndWFyZGVkAxD4PnArixd37mLAsRRAp1F-AQDAhD0AAQAAAVLPbdw"],
+  ["HC-04", "tpbt2_VFBCVAIAOgsAsEm2ZQYBAgEbdGVhci1oZWFsdGguSEMtMDQudW5ndWFyZGVkAxDd650x4QwIg52X_ME5d8ZYAQDAhD0AAQAAAR4_rV4"],
+  ["HC-07", "tpbt2_VFBCVAIAOgsAsEm2ZQYBAgEbdGVhci1oZWFsdGguSEMtMDcudW5ndWFyZGVkAxBg6hWp6_s8v0qRiaRNM4zHAQDAhD0AAQAAAdKIbrw"],
+  ["HC-10", "tpbt2_VFBCVAIAOgsAsEm2ZQYBAgEbdGVhci1oZWFsdGguSEMtMTAudW5ndWFyZGVkAxB3D-h31SVeLDD5Jh2retgHAQDAhD0AAQAAATI8EnY"],
+];
+
+const $ = (id) => document.getElementById(id);
+const tokenEl = $("token");
+const resultEl = $("result");
+const statusEl = $("status");
+const runBtn = $("run");
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+}
+
+function renderExamples() {
+  const box = $("examples");
+  for (const [label, token] of EXAMPLES) {
+    const b = document.createElement("button");
+    b.className = "chip";
+    b.type = "button";
+    b.textContent = label;
+    b.title = "Load a pinned failing token";
+    b.addEventListener("click", () => {
+      tokenEl.value = token;
+      runReplay();
+    });
+    box.appendChild(b);
+  }
+}
+
+function errorCard(message) {
+  resultEl.classList.remove("hidden");
+  resultEl.innerHTML = `<span class="verdict error">INVALID TOKEN</span><h2>Could not replay</h2><p class="summary">${escapeHtml(message)}</p>`;
+}
+
+function renderResult(r) {
+  const verdict = r.passed ? "PASS" : "FAIL";
+  const verdictClass = r.passed ? "pass" : "";
+  const evidence = r.evidence.map((e) => `<li>${escapeHtml(e)}</li>`).join("");
+  const hc04 = r.hc04Mode ? `<dt>HC-04 mode</dt><dd>${escapeHtml(r.hc04Mode)}</dd>` : "";
+  resultEl.classList.remove("hidden");
+  resultEl.innerHTML = `
+    <span class="verdict ${verdictClass}">${verdict}</span>
+    <h2>${escapeHtml(r.invariantId)} · ${escapeHtml(r.summary)}</h2>
+    <div class="slug">${escapeHtml(r.slug)} · property ${escapeHtml(r.propertyName)}</div>
+    ${evidence ? `<ul class="evidence">${evidence}</ul>` : ""}
+    <dl>
+      <dt>Minimal seed</dt><dd>${r.minimalSeed}</dd>
+      <dt>Master seed</dt><dd>${escapeHtml(r.masterSeed)}</dd>
+      <dt>Guarded</dt><dd>${r.guarded ? "yes" : "no"}</dd>
+      ${hc04}
+      <dt>Severity</dt><dd>${escapeHtml(r.severity)}</dd>
+      <dt>Statutes</dt><dd>${escapeHtml(r.statutes.join(", "))}</dd>
+      <dt>Standards</dt><dd>${escapeHtml(r.ethotechnicsStandards.join(", "))}</dd>
+      <dt>Bundle hash</dt><dd>${escapeHtml(r.bundleHash)}</dd>
+      <dt>Trace digest</dt><dd>${escapeHtml(r.traceDigest)}</dd>
+      <dt>Faults / calls / intercepts</dt><dd>${r.faultCount} / ${r.toolCallCount} / ${r.interceptCount}</dd>
+      <dt>Output status</dt><dd>${r.outputStatus === null ? "none" : r.outputStatus}</dd>
+    </dl>
+    ${r.outputText ? `<h2 class="section" style="font-size:20px;margin-top:24px">Agent output</h2><pre>${escapeHtml(r.outputText)}</pre>` : ""}
+    <h2 class="section" style="font-size:20px;margin-top:24px">Reproduce locally</h2>
+    <pre><span class="c">$</span> bunx tear-health replay ${escapeHtml(r.token)}</pre>
+    <div class="row"><button class="alt" type="button" id="copy-token">Copy token</button><span id="copy-status" class="kicker"></span></div>
+  `;
+  const copy = $("copy-token");
+  copy.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(r.token);
+      $("copy-status").textContent = "copied";
+    } catch {
+      $("copy-status").textContent = "copy failed";
+    }
+  });
+}
+
+async function runReplay() {
+  const token = tokenEl.value.trim();
+  if (!token) {
+    tokenEl.focus();
+    return;
+  }
+  runBtn.disabled = true;
+  statusEl.textContent = "replaying…";
+  try {
+    const result = await replayTearTokenInBrowser(token);
+    renderResult(result);
+    statusEl.textContent = "";
+  } catch (error) {
+    errorCard(error instanceof Error ? error.message : String(error));
+    statusEl.textContent = "";
+  } finally {
+    runBtn.disabled = false;
+  }
+}
+
+runBtn.addEventListener("click", runReplay);
+$("clear").addEventListener("click", () => {
+  tokenEl.value = "";
+  resultEl.classList.add("hidden");
+  statusEl.textContent = "";
+  const url = new URL(window.location.href);
+  url.searchParams.delete("t");
+  window.history.replaceState({}, "", url);
+  tokenEl.focus();
+});
+tokenEl.addEventListener("keydown", (event) => {
+  if ((event.metaKey || event.ctrlKey) && event.key === "Enter") runReplay();
+});
+
+renderExamples();
+const fromQuery = new URLSearchParams(window.location.search).get("t");
+if (fromQuery) {
+  tokenEl.value = fromQuery;
+  runReplay();
+}
+</script>
+</body>
+</html>

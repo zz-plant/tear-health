@@ -35,6 +35,9 @@ jobs:
       - name: Conformance and eval regression
         run: bun run conformance
 
+      - name: Benchmark surface check
+        run: bun run bench:check
+
       - name: "@anomaly/tear model-based tests (HC-01..HC-10)"
         run: |
           for f in tear/*.tear.ts; do
@@ -65,3 +68,4 @@ jobs:
           bun run check
           bun test
           bun run conformance
+          bun run bench:check

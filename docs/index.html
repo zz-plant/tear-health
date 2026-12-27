@@ -42,6 +42,7 @@
       <p class="sub">Deterministic stateful tests for clinical agents: ten failure modes, synthetic FHIR R4 data, binary oracles, sealed receipts, and replayable failure tokens.</p>
       <div class="buttons">
         <a class="btn" href="https://github.com/zz-plant/tear-health">View on GitHub</a>
+        <a class="btn alt" href="replay/">Replay a token</a>
         <a class="btn alt" href="https://github.com/zz-plant/tear-health/releases/tag/v0.1.2">Release v0.1.2</a>
         <a class="btn alt" href="https://github.com/zz-plant/tear-health/blob/main/launch/tear-health-launch.mp4">Watch the film</a>
       </div>
@@ -53,7 +54,7 @@
   <div class="grid">
     <div class="card"><div class="n">01 / TEN INVARIANTS</div><h3>Stateful failure modes</h3><p>Revocation in flight, stale addenda, unlicensed sign-off, HOLD state, HIE ordering, unresolved labs, cross-patient bleed, pediatric unit swaps, med-rec holds, prior-auth drift.</p></div>
     <div class="card"><div class="n">02 / EVIDENCE</div><h3>Sealed receipts</h3><p>Every verdict binds case, candidate, rule, toolchain, seed, and witness digests. Optional ed25519 signatures. Offline verification.</p></div>
-    <div class="card"><div class="n">03 / REPLAY</div><h3>Minimal witnesses</h3><p>Failing properties shrink to a minimal seed and emit a <code>tpbt2_</code> token that reproduces the failure without network access.</p></div>
+    <div class="card"><div class="n">03 / REPLAY</div><h3>Minimal witnesses</h3><p>Failing properties shrink to a minimal seed and emit a <code>tpbt2_</code> token that reproduces the failure without network access. <a href="replay/">Replay one in the browser</a>.</p></div>
   </div>
 
   <h2>Run it locally</h2>

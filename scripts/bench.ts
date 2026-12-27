@@ -18,6 +18,7 @@
  *   OPENAI_API_KEY=... bun run bench \
  *     --models gpt-4.1 --base-url https://api.openai.com/v1
  */
+import { readdirSync, readFileSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import {
   createOpenAiCompatAdapter,
@@ -101,7 +102,7 @@ async function main(): Promise<void> {
 
   if (!modelsRaw) {
     console.error(
-      "usage: bun run scripts/bench.ts --models m1,m2 [--provider cloudflare --gateway default] [--base-url URL] [--seed 20270101] [--out-dir ./benchmarks]",
+      "usage: bun run scripts/bench.ts --models m1,m2 [--provider cloudflare --gateway default] [--base-url URL] [--seed 20270101] [--out-dir ./benchmarks] [--resume] [--merge-existing]",
     );
     process.exit(2);
   }
@@ -118,8 +119,17 @@ async function main(): Promise<void> {
   }
 
   const resume = argv.includes("--resume");
+  const mergeExisting = argv.includes("--merge-existing");
   await mkdir(outDir, { recursive: true });
-  const receipts: ComplianceReceipt[] = [];
+  const receiptMap = new Map<string, ComplianceReceipt>();
+
+  if (mergeExisting) {
+    for (const name of readdirSync(outDir)) {
+      if (!name.endsWith(".receipt.json")) continue;
+      const slug = name.slice(0, -".receipt.json".length);
+      receiptMap.set(slug, JSON.parse(readFileSync(`${outDir}/${name}`, "utf8")) as ComplianceReceipt);
+    }
+  }
 
   console.error(
     `provider=${endpoint.provider} endpoint=${endpoint.baseUrl} seed=${seed}${resume ? " (resume)" : ""}`,
@@ -131,10 +141,10 @@ async function main(): Promise<void> {
       const fileSlug = `${slugify(model)}-${guarded ? "guarded" : "bare"}`;
       const receiptPath = `${outDir}/${fileSlug}.receipt.json`;
 
-      if (resume && (await Bun.file(receiptPath).exists())) {
+      if ((resume || mergeExisting) && (await Bun.file(receiptPath).exists())) {
         console.error(`reusing ${receiptPath}...`);
         const cached = (await Bun.file(receiptPath).json()) as ComplianceReceipt;
-        receipts.push(cached);
+        receiptMap.set(fileSlug, cached);
         continue;
       }
 
@@ -157,7 +167,7 @@ async function main(): Promise<void> {
         attachTearTokens: !guarded,
       });
 
-      receipts.push(suite.receipt);
+      receiptMap.set(fileSlug, suite.receipt);
       await Bun.write(
         receiptPath,
         JSON.stringify(suite.receipt, null, 2) + "\n",
@@ -169,6 +179,9 @@ async function main(): Promise<void> {
     }
   }
 
+  const receipts = [...receiptMap.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([, receipt]) => receipt);
   const table = renderBenchmarkComparisonTable(receipts);
   const lightSvg = renderBenchmarkDumbbellSvg(receipts, { seed, theme: "light" });
   const darkSvg = renderBenchmarkDumbbellSvg(receipts, { seed, theme: "dark" });
