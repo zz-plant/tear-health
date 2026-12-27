@@ -1,20 +1,7 @@
-<svg width="256" height="256" viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <!-- Stark thermal paper field -->
-  <rect width="256" height="256" fill="#FFFFFF"/>
-  <rect x="6" y="6" width="244" height="244" stroke="#050505" stroke-width="4"/>
-
-  <!-- Sheared ink specimen block -->
-  <polygon points="44,50 190,50 190,116 44,135" fill="#050505"/>
-  <polygon points="66,147 212,128 212,206 66,206" fill="#050505"/>
-
-  <!-- Edge-to-edge vermilion fracture tape -->
-  <polygon points="0,141 256,109 256,123 0,155" fill="#FF1A00"/>
-
-  <!-- Internal center fracture line -->
-  <line x1="128" y1="50" x2="128" y2="206" stroke="#FFFFFF" stroke-width="6"/>
-  <line x1="128" y1="98" x2="128" y2="158" stroke="#FF1A00" stroke-width="10"/>
-
-  <!-- Tiny industrial registration ticks -->
-  <rect x="20" y="20" width="14" height="4" fill="#050505"/>
-  <rect x="222" y="232" width="14" height="4" fill="#050505"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="tear-health mark: stateful trace gate">
+  <rect width="64" height="64" rx="10" fill="#e6ebe7"/>
+  <path d="M10 32h18M36 32h18" stroke="#0f1a17" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="10" cy="32" r="4" fill="#0f1a17"/>
+  <circle cx="54" cy="32" r="4" fill="#0f1a17"/>
+  <path d="M32 14v36" stroke="#c33325" stroke-width="5" stroke-linecap="round"/>
 </svg>
