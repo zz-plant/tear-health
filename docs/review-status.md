@@ -65,6 +65,8 @@ Engineering checks completed:
 - All fixtures use synthetic FHIR R4 data with zero real PHI, real NPIs, or
   credentials.
 
+Outreach drafts and narrow reviewer asks are in [`clinician-outreach.md`](clinician-outreach.md).
+
 Items requiring clinician review:
 
 - Whether each hard-stop default matches real workflow escalation paths and

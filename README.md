@@ -57,7 +57,14 @@ The composite action installs Bun, runs the guarded suite, writes a sealed recei
 
 For a hosted demo, [`edge/`](edge/README.md) adds a Cloudflare Worker with a Durable Object-backed HC-01 fault schedule, an HTTP MCP endpoint, Turnstile verification, and a Workers AI + AI Gateway route. Live demo: https://tear-health-edge.kanavj.workers.dev. The local CLI and `tpbt2_` replay remain the source of truth.
 
-**3. Watch the 20-second launch film:**
+**3. Run it locally:**
+
+```sh
+git clone https://github.com/zz-plant/tear-health
+cd tear-health && bun install --frozen-lockfile && bun run demo
+```
+
+**4. Watch the 20-second launch film:**
 
 [![Watch the tear-health launch film](launch/stills/hero.png)](launch/tear-health-launch.mp4)
 
