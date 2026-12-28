@@ -23,8 +23,8 @@ Engineering checks completed:
 - `INVARIANT_STATUTES` references only catalog codes; no citation text was
   changed in this audit.
 - README, launch copy, blog post, landing page, and generated reports retain
-  the non-binding statutory notice and avoid readiness or compliance
-  certification claims.
+  the non-binding statutory notice and avoid compliance-certification
+  claims.
 
 Items requiring counsel verification against chaptered text and primary
 sources (do not rely on these summaries without review):

@@ -81,7 +81,7 @@ check(toolNames.length === cases.mcp_tools.length, "MCP tool list matches fixtur
 const bench = JSON.parse(
   readFileSync(join(root, "conformance/benchmark-expectations.json"), "utf8"),
 ) as {
-  receipts: Array<{ file: string; passed: number; total: number; readiness: string }>;
+  receipts: Array<{ file: string; passed: number; total: number; gateStatus: string }>;
 };
 for (const expected of bench.receipts) {
   const receipt = JSON.parse(readFileSync(join(root, expected.file), "utf8")) as ComplianceReceipt;
@@ -90,7 +90,7 @@ for (const expected of bench.receipts) {
   check(
     receipt.summary.passed === expected.passed &&
       receipt.summary.total === expected.total &&
-      receipt.summary.jan2027Readiness === expected.readiness,
+      receipt.summary.gateStatus === expected.gateStatus,
     `benchmark claim matches receipt: ${expected.file}`,
   );
 }

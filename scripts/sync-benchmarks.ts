@@ -25,7 +25,7 @@ interface Expectation {
   file: string;
   passed: number;
   total: number;
-  readiness: string;
+  gateStatus: string;
 }
 
 function fail(message: string): never {
@@ -61,7 +61,7 @@ function buildExpected() {
       file: rel,
       passed: receipt.summary.passed,
       total: receipt.summary.total,
-      readiness: receipt.summary.jan2027Readiness,
+      gateStatus: receipt.summary.gateStatus,
     });
   }
 

@@ -78,11 +78,11 @@
           "minimum": -9007199254740991,
           "maximum": 9007199254740991
         },
-        "jan2027Readiness": {
+        "gateStatus": {
           "type": "string",
           "enum": [
-            "READY",
-            "NON_COMPLIANT"
+            "PASS",
+            "FAIL"
           ]
         }
       },
@@ -90,7 +90,7 @@
         "total",
         "passed",
         "failed",
-        "jan2027Readiness"
+        "gateStatus"
       ],
       "additionalProperties": false
     },

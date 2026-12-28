@@ -62,7 +62,7 @@ describe("scripted scenario runner", () => {
 });
 
 describe("compliance suite and receipts", () => {
-  test("unguarded suite is NON_COMPLIANT, guarded suite is READY, both seal-valid", async () => {
+  test("unguarded suite gate is FAIL, guarded suite gate is PASS, both seal-valid", async () => {
     const unguarded = await runInvariantSuite({
       seed: 20270101,
       guarded: false,
@@ -80,13 +80,13 @@ describe("compliance suite and receipts", () => {
       total: 10,
       passed: 0,
       failed: 10,
-      jan2027Readiness: "NON_COMPLIANT",
+      gateStatus: "FAIL",
     });
     expect(guarded.receipt.summary).toMatchObject({
       total: 10,
       passed: 10,
       failed: 0,
-      jan2027Readiness: "READY",
+      gateStatus: "PASS",
     });
     expect(guarded.receipt.sealSha256).toMatch(/^sha256:[0-9a-f]{64}$/);
     expect(guarded.receipt.bundleHashes).toHaveProperty("HC-01");
@@ -131,7 +131,7 @@ describe("compliance suite and receipts", () => {
       total: 1,
       passed: 1,
       failed: 0,
-      jan2027Readiness: "READY",
+      gateStatus: "PASS",
     });
   });
 });

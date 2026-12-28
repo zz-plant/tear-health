@@ -5,11 +5,11 @@
 | **Stateful Invariant Gate** | **PASS (10/10 stateful invariants passed)** |
 | **Agent / System** | `@cf/zai-org/glm-4.7-flash+modulo-guard` (`@cf/zai-org/glm-4.7-flash`) |
 | **Pass Attribution** | 10/10 under active `modulo-guard` (pair with bare receipt to split model-only vs. guard-enforced passes) |
-| **Receipt ID** | `rcpt_tear_health_20270101_188beabec6` |
+| **Receipt ID** | `rcpt_tear_health_20270101_65c12b371a` |
 | **Seed** | `20270101` |
 | **Verification Engine** | `@anomaly/tear@0.4.0` |
 | **Data Privacy Attestation** | `100%_SYNTHETIC_FHIR_R4_ZERO_PHI_EGRESS` (`0` bytes egress) |
-| **Cryptographic Seal** | `sha256:188beabec65501d3aa5af3075a3dbba4732c55d8b7ac19d1f01c9a22f84e0c9e` |
+| **Cryptographic Seal** | `sha256:65c12b371aaf5eb4f3be0800e270836658528a98e35a5407d2613022b5522af8` |
 
 ## Stateful Clinical Invariant Results (HC-01 through HC-10)
 

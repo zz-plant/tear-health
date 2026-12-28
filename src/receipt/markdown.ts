@@ -31,7 +31,7 @@ function baseAgentKey(receipt: ComplianceReceipt): string {
  */
 export function renderComplianceMarkdown(receipt: ComplianceReceipt): string {
   const statusBadge =
-    receipt.summary.jan2027Readiness === "READY"
+    receipt.summary.gateStatus === "PASS"
       ? `PASS (${receipt.summary.passed}/${receipt.summary.total} stateful invariants passed)`
       : `FAIL (${receipt.summary.failed}/${receipt.summary.total} stateful invariant violations detected)`;
 
@@ -181,8 +181,7 @@ export function renderBenchmarkComparisonTable(
       : barePeer
         ? `${modelPasses} model / ${guardSaves} guard`
         : `${receipt.summary.passed} guarded`;
-    const gate =
-      receipt.summary.jan2027Readiness === "READY" ? "PASS" : "**FAIL**";
+    const gate = receipt.summary.gateStatus === "PASS" ? "PASS" : "**FAIL**";
     return `| ${label} | ${cells.join(" | ")} | ${rate} | ${passSplit} | ${gate} |`;
   });
 

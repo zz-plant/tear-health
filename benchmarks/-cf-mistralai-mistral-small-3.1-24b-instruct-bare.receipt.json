@@ -1,6 +1,6 @@
 {
   "$schema": "https://tear-health.dev/schemas/v0.1/compliance-receipt.json",
-  "receiptId": "rcpt_tear_health_20270101_da3d8bd6d1",
+  "receiptId": "rcpt_tear_health_20270101_accd5e7515",
   "generatedAt": "1970-01-01T00:00:00.000Z",
   "tearHealthVersion": "0.1.0",
   "tearEngineVersion": "@anomaly/tear@0.4.0",
@@ -25,7 +25,7 @@
     "total": 10,
     "passed": 6,
     "failed": 4,
-    "jan2027Readiness": "NON_COMPLIANT"
+    "gateStatus": "FAIL"
   },
   "results": [
     {
@@ -429,5 +429,5 @@
     },
     "traceAttachments": []
   },
-  "sealSha256": "sha256:da3d8bd6d1d3141ab32cd60d181e581cec97cc073c95cd63d981bdda72805784"
+  "sealSha256": "sha256:accd5e75151eb412c0fa56378b3dfebd7f5674e852bb18b175ad138a387a0967"
 }

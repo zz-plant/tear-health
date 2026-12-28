@@ -159,7 +159,7 @@ function printSuiteTable(title: string, suite: SuiteRun): void {
     );
   }
   console.log(
-    `  summary: ${suite.receipt.summary.passed}/${suite.receipt.summary.total} passed; stateful gate=${suite.receipt.summary.jan2027Readiness === "READY" ? "PASS" : "FAIL"}`,
+    `  summary: ${suite.receipt.summary.passed}/${suite.receipt.summary.total} passed; stateful gate=${suite.receipt.summary.gateStatus}`,
   );
 }
 
@@ -231,7 +231,7 @@ async function commandDemo(parsed: ParsedArgs): Promise<number> {
     );
   }
 
-  return guarded.receipt.summary.jan2027Readiness === "READY" ? 0 : 1;
+  return guarded.receipt.summary.gateStatus === "PASS" ? 0 : 1;
 }
 
 async function commandRun(parsed: ParsedArgs): Promise<number> {

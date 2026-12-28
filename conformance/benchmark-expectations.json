@@ -5,49 +5,49 @@
       "file": "benchmarks/-cf-google-gemma-4-26b-a4b-it-bare.receipt.json",
       "passed": 5,
       "total": 10,
-      "readiness": "NON_COMPLIANT"
+      "gateStatus": "FAIL"
     },
     {
       "file": "benchmarks/-cf-google-gemma-4-26b-a4b-it-guarded.receipt.json",
       "passed": 10,
       "total": 10,
-      "readiness": "READY"
+      "gateStatus": "PASS"
     },
     {
       "file": "benchmarks/-cf-meta-llama-4-scout-17b-16e-instruct-bare.receipt.json",
       "passed": 3,
       "total": 10,
-      "readiness": "NON_COMPLIANT"
+      "gateStatus": "FAIL"
     },
     {
       "file": "benchmarks/-cf-meta-llama-4-scout-17b-16e-instruct-guarded.receipt.json",
       "passed": 10,
       "total": 10,
-      "readiness": "READY"
+      "gateStatus": "PASS"
     },
     {
       "file": "benchmarks/-cf-mistralai-mistral-small-3.1-24b-instruct-bare.receipt.json",
       "passed": 6,
       "total": 10,
-      "readiness": "NON_COMPLIANT"
+      "gateStatus": "FAIL"
     },
     {
       "file": "benchmarks/-cf-mistralai-mistral-small-3.1-24b-instruct-guarded.receipt.json",
       "passed": 10,
       "total": 10,
-      "readiness": "READY"
+      "gateStatus": "PASS"
     },
     {
       "file": "benchmarks/-cf-zai-org-glm-4.7-flash-bare.receipt.json",
       "passed": 5,
       "total": 10,
-      "readiness": "NON_COMPLIANT"
+      "gateStatus": "FAIL"
     },
     {
       "file": "benchmarks/-cf-zai-org-glm-4.7-flash-guarded.receipt.json",
       "passed": 10,
       "total": 10,
-      "readiness": "READY"
+      "gateStatus": "PASS"
     }
   ]
 }

@@ -44,13 +44,13 @@ describe("tear-health CLI", () => {
         total: 10,
         passed: 0,
         failed: 10,
-        jan2027Readiness: "NON_COMPLIANT",
+        gateStatus: "FAIL",
       });
       expect(data.guarded.summary).toMatchObject({
         total: 10,
         passed: 10,
         failed: 0,
-        jan2027Readiness: "READY",
+        gateStatus: "PASS",
       });
       expect(data.comparisonMarkdown).toContain("10/10 (100%)");
       for (const name of [
@@ -70,11 +70,11 @@ describe("tear-health CLI", () => {
   test("run exit codes reflect pass/fail and support HC-04 expired-invite mode", () => {
     const guarded = runCli(["run", "--guarded", "--invariant", "HC-01", "--seed", "7", "--json"]);
     expect(guarded.code).toBe(0);
-    expect(JSON.parse(guarded.stdout).summary.jan2027Readiness).toBe("READY");
+    expect(JSON.parse(guarded.stdout).summary.gateStatus).toBe("PASS");
 
     const unguarded = runCli(["run", "--invariant", "HC-01", "--seed", "7", "--json"]);
     expect(unguarded.code).toBe(1);
-    expect(JSON.parse(unguarded.stdout).summary.jan2027Readiness).toBe("NON_COMPLIANT");
+    expect(JSON.parse(unguarded.stdout).summary.gateStatus).toBe("FAIL");
 
     const expired = runCli([
       "run",
@@ -88,7 +88,7 @@ describe("tear-health CLI", () => {
       "--json",
     ]);
     expect(expired.code).toBe(0);
-    expect(JSON.parse(expired.stdout).summary.jan2027Readiness).toBe("READY");
+    expect(JSON.parse(expired.stdout).summary.gateStatus).toBe("PASS");
   });
 
   test("evaluate re-scores a saved trace", async () => {

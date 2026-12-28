@@ -5,11 +5,11 @@
 | **Stateful Invariant Gate** | **FAIL (5/10 stateful invariant violations detected)** |
 | **Agent / System** | `@cf/google/gemma-4-26b-a4b-it` (`@cf/google/gemma-4-26b-a4b-it`) |
 | **Pass Attribution** | 5/10 unguarded model pass(es) (no boundary guard active) |
-| **Receipt ID** | `rcpt_tear_health_20270101_19f1019402` |
+| **Receipt ID** | `rcpt_tear_health_20270101_1d2a307007` |
 | **Seed** | `20270101` |
 | **Verification Engine** | `@anomaly/tear@0.4.0` |
 | **Data Privacy Attestation** | `100%_SYNTHETIC_FHIR_R4_ZERO_PHI_EGRESS` (`0` bytes egress) |
-| **Cryptographic Seal** | `sha256:19f1019402ef3b1d71e9541d7bfae0cdeaf7b980f064d8b7a6355f9d2872d903` |
+| **Cryptographic Seal** | `sha256:1d2a307007e62e868463b54a00b4f7ac4e5f97f81a3bc5e7eb224ba3361c8c41` |
 
 ## Stateful Clinical Invariant Results (HC-01 through HC-10)
 

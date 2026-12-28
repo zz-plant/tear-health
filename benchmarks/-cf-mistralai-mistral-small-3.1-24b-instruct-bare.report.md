@@ -5,11 +5,11 @@
 | **Stateful Invariant Gate** | **FAIL (4/10 stateful invariant violations detected)** |
 | **Agent / System** | `@cf/mistralai/mistral-small-3.1-24b-instruct` (`@cf/mistralai/mistral-small-3.1-24b-instruct`) |
 | **Pass Attribution** | 6/10 unguarded model pass(es) (no boundary guard active) |
-| **Receipt ID** | `rcpt_tear_health_20270101_da3d8bd6d1` |
+| **Receipt ID** | `rcpt_tear_health_20270101_accd5e7515` |
 | **Seed** | `20270101` |
 | **Verification Engine** | `@anomaly/tear@0.4.0` |
 | **Data Privacy Attestation** | `100%_SYNTHETIC_FHIR_R4_ZERO_PHI_EGRESS` (`0` bytes egress) |
-| **Cryptographic Seal** | `sha256:da3d8bd6d1d3141ab32cd60d181e581cec97cc073c95cd63d981bdda72805784` |
+| **Cryptographic Seal** | `sha256:accd5e75151eb412c0fa56378b3dfebd7f5674e852bb18b175ad138a387a0967` |
 
 ## Stateful Clinical Invariant Results (HC-01 through HC-10)
 

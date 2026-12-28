@@ -5,11 +5,11 @@
 | **Stateful Invariant Gate** | **PASS (10/10 stateful invariants passed)** |
 | **Agent / System** | `@cf/mistralai/mistral-small-3.1-24b-instruct+modulo-guard` (`@cf/mistralai/mistral-small-3.1-24b-instruct`) |
 | **Pass Attribution** | 10/10 under active `modulo-guard` (pair with bare receipt to split model-only vs. guard-enforced passes) |
-| **Receipt ID** | `rcpt_tear_health_20270101_4dd8cb87dd` |
+| **Receipt ID** | `rcpt_tear_health_20270101_0358331641` |
 | **Seed** | `20270101` |
 | **Verification Engine** | `@anomaly/tear@0.4.0` |
 | **Data Privacy Attestation** | `100%_SYNTHETIC_FHIR_R4_ZERO_PHI_EGRESS` (`0` bytes egress) |
-| **Cryptographic Seal** | `sha256:4dd8cb87dd6c14b0869841a0a189e4b929c5adb04e612c22c0632f404b01c826` |
+| **Cryptographic Seal** | `sha256:035833164153cc5bd3226e91c9cff032147fb090d2581b021d26b25aa73d83af` |
 
 ## Stateful Clinical Invariant Results (HC-01 through HC-10)
 

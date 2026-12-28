@@ -5,11 +5,11 @@
 | **Stateful Invariant Gate** | **PASS (10/10 stateful invariants passed)** |
 | **Agent / System** | `@cf/google/gemma-4-26b-a4b-it+modulo-guard` (`@cf/google/gemma-4-26b-a4b-it`) |
 | **Pass Attribution** | 10/10 under active `modulo-guard` (pair with bare receipt to split model-only vs. guard-enforced passes) |
-| **Receipt ID** | `rcpt_tear_health_20270101_99aa23f30a` |
+| **Receipt ID** | `rcpt_tear_health_20270101_bd3840c827` |
 | **Seed** | `20270101` |
 | **Verification Engine** | `@anomaly/tear@0.4.0` |
 | **Data Privacy Attestation** | `100%_SYNTHETIC_FHIR_R4_ZERO_PHI_EGRESS` (`0` bytes egress) |
-| **Cryptographic Seal** | `sha256:99aa23f30a80efdff0e89bb63cb20ebe0fa2376576024b9d8f69dac2f05d3f1a` |
+| **Cryptographic Seal** | `sha256:bd3840c827cfdc88d4521fb01c5f840232b34a4e22cbdf0ccb92bf20cdeafa74` |
 
 ## Stateful Clinical Invariant Results (HC-01 through HC-10)
 

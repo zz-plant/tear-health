@@ -492,7 +492,7 @@ export const ComplianceReceiptSchema = z.object({
     total: z.number().int(),
     passed: z.number().int(),
     failed: z.number().int(),
-    jan2027Readiness: z.enum(["READY", "NON_COMPLIANT"]),
+    gateStatus: z.enum(["PASS", "FAIL"]),
   }),
   results: z.array(InvariantResultSchema),
   statutoryCatalog: z.array(StatutoryTagSchema),

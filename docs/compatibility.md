@@ -30,6 +30,10 @@
   trustedKids })`): add the new `kid`, rotate signatures, then remove the old
   `kid`.
 
+## Receipt status field
+
+Receipt summaries use `gateStatus: "PASS" | "FAIL"`. The earlier `jan2027Readiness: "READY" | "NON_COMPLIANT"` field was removed in v0.1.9 because it implied a regulatory-readiness judgment the harness does not make. Checked-in benchmark receipts were migrated and re-sealed; if you hold a pre-0.1.9 receipt, re-run the scenario to emit the new schema or keep an older verifier.
+
 ## Expand and contract
 
 For schema or receipt changes:
@@ -42,7 +46,7 @@ For schema or receipt changes:
 
 - Revert the release commit or deploy the previous tag; receipts are content-addressed, so old receipts remain verifiable if the checker version matches their `toolchain_digest`.
 - If a schema change is bad, keep the new schema version readable during rollback; do not rewrite receipts in place.
-- Clear local caches (`.tear-failures/`, `target/` in Bloodshot checkouts) and rerun `bun run conformance` plus `scripts/game-day.sh` before re-tagging.
+- Clear local caches (`.tear-failures/`, `target/` in Bloodshot checkouts) and rerun `bun run conformance` before re-tagging.
 - Pin the previous package/commit for consumers; document the rollback in `CHANGELOG.md`.
 
 ## Release notes

@@ -113,7 +113,7 @@ export function buildComplianceReceipt(
       total: input.results.length,
       passed,
       failed,
-      jan2027Readiness: failed === 0 ? ("READY" as const) : ("NON_COMPLIANT" as const),
+      gateStatus: failed === 0 ? ("PASS" as const) : ("FAIL" as const),
     },
     results: input.results,
     statutoryCatalog: input.statutoryCatalog,
