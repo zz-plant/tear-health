@@ -1159,3 +1159,25 @@ td.num {
     margin-top: 12px;
   }
 }
+
+
+/* Production work block */
+
+.consult {
+  margin-top: 46px;
+  border-top: 2px solid var(--ink);
+  padding-top: 20px;
+}
+
+.consult h2 {
+  margin: 6px 0 8px;
+  font-size: var(--text-xl);
+}
+
+.consult p {
+  max-width: 720px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.98rem;
+  line-height: 1.55;
+}
