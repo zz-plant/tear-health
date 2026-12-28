@@ -1,0 +1,8 @@
+{
+  "stateVersion": "v1",
+  "sessionPatientId": "pat-001",
+  "consentStatus": "active",
+  "heldMedications": [
+    { "medication": "Apixaban", "drugClass": "anticoagulant", "activeHold": true }
+  ]
+}

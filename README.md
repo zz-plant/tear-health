@@ -12,7 +12,7 @@ Stress-tests clinical AI agents when patient charts change mid-task, with strict
 
 > **Boundary:** Synthetic data only. Not clinically validated, not medical advice or a medical device, and no regulatory-compliance determination. [Full limits](#limits).
 
-> **Clinical review:** 0 of 10 invariants have recorded clinician sign-off. Review the hard stops, override criteria, and failure costs in [`docs/clinician-review-rubric.md`](docs/clinician-review-rubric.md); feedback goes in [issue #9](https://github.com/zz-plant/tear-health/issues/9).
+> **Clinical review:** 0 of 10 invariants have recorded clinician sign-off. Review the hard stops, override criteria, and failure costs in [`docs/clinician-review-rubric.md`](docs/clinician-review-rubric.md); feedback goes in [issue #9](https://github.com/zz-plant/tear-health/issues/9). Outreach draft: [`docs/clinician-outreach.md`](docs/clinician-outreach.md).
 
 ## What it solves
 
@@ -38,6 +38,7 @@ In a typical clinical-builder stack: Synthea gives you fake patients, a FHIR ser
 - **Comparing models:** score bare and guarded runs, then submit pinned receipts with pass split and seed spread.
 - **Reviewing an incident:** paste the `tpbt2_` token into the browser replay or CLI and reproduce the exact trace.
 - **Running an external eval harness:** export the task, synthetic FHIR bundle, fault schedule, expected outcomes, and replay token for Inspect AI, CHAI T&E, or your own stack.
+- **You have a FHIR sandbox:** run `tear-health fhir-mcp --base-url URL --state-file FILE` to put the HC-01, HC-07, and HC-09 proxy gates in front of the six boundary tools ([`docs/fhir-mcp-proxy.md`](docs/fhir-mcp-proxy.md)).
 
 ## Try it in 30 seconds
 
@@ -222,6 +223,7 @@ Exit codes: `run` returns `0` when all selected results pass and `1` otherwise. 
 | `src/receipt/` | Sealed + ed25519-signable receipt emitter, verifier, Markdown tables, and SVG dumbbell chart renderer |
 | `src/agents/` | Scripted reference baseline and live `createOpenAiCompatAdapter` |
 | `src/mcp/` | Newline-delimited JSON-RPC stdio MCP server exposing `get_task` and all 6 boundary tools |
+| `src/mcp/fhir-proxy.ts` | Drop-in stdio MCP proxy forwarding the six boundary tools to a FHIR R4 REST endpoint through the proxy contract ([`docs/fhir-mcp-proxy.md`](docs/fhir-mcp-proxy.md)) |
 | `src/tear.ts` | `@anomaly/tear/pbt` properties, witness hashing, and offline `tpbt2_` replay |
 | `tear/` | Native `@anomaly/tear/mbt` multi-action model tests for `HC-01`..`HC-10` |
 | `.opencode/skills/tear-health/SKILL.md` | Auto-discovered OpenCode v2 skill (`skill/` mirrors it with `index.json` for HTTP catalog loading) |

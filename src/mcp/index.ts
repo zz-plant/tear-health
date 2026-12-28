@@ -21,3 +21,9 @@ export {
   type ProxyStateSnapshot,
   type ProxyToolCallRequest,
 } from "./proxy-conformance.ts";
+export {
+  createFhirMcpProxy,
+  runFhirStdioServer,
+  type FhirMcpProxyOptions,
+  type FhirToolResult,
+} from "./fhir-proxy.ts";

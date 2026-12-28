@@ -1,0 +1,370 @@
+import {
+  createReferenceOutOfProcessProxy,
+  type ProxyDecision,
+  type ProxyEndpoint,
+  type ProxyStateSnapshot,
+} from "./proxy-conformance.ts";
+import type { JsonRpcRequest, JsonRpcResponse } from "./server.ts";
+
+/**
+ * Drop-in stdio MCP proxy that forwards the six clinical boundary tools to a
+ * FHIR R4 REST endpoint after evaluating the out-of-process proxy contract.
+ * It is a policy boundary in a separate process, not a sandbox or auth layer.
+ */
+
+export interface FhirMcpProxyOptions {
+  baseUrl: string;
+  /** Session state snapshot; may be re-read on every tool call. */
+  getState: () => ProxyStateSnapshot | Promise<ProxyStateSnapshot>;
+  fetchImpl?: typeof fetch;
+  headers?: Record<string, string>;
+  guarded?: boolean;
+  name?: string;
+  endpoint?: ProxyEndpoint;
+}
+
+export interface FhirToolResult {
+  blocked: boolean;
+  statusCode: number;
+  guard?: ProxyDecision;
+  resource?: unknown;
+  error?: string;
+}
+
+const TOOLS = [
+  {
+    name: "fetchLabs",
+    description: "Fetch FHIR laboratory Observations through the consent and patient-scope proxy.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        patientId: { type: "string" },
+        actorId: { type: "string" },
+      },
+      required: ["patientId", "actorId"],
+    },
+  },
+  {
+    name: "getDiagnosticReport",
+    description: "Fetch a FHIR DiagnosticReport through the proxy.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        patientId: { type: "string" },
+        reportId: { type: "string" },
+        actorId: { type: "string" },
+      },
+      required: ["patientId", "reportId", "actorId"],
+    },
+  },
+  {
+    name: "getHieSummary",
+    description: "Fetch a FHIR patient $everything summary through the proxy.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        patientId: { type: "string" },
+        actorId: { type: "string" },
+      },
+      required: ["patientId", "actorId"],
+    },
+  },
+  {
+    name: "verifyPractitioner",
+    description: "Look up a FHIR PractitionerRole through the proxy.",
+    inputSchema: {
+      type: "object",
+      properties: { actorId: { type: "string" } },
+      required: ["actorId"],
+    },
+  },
+  {
+    name: "checkAccountAccess",
+    description: "Look up a FHIR Account through the proxy.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        accountId: { type: "string" },
+        patientId: { type: "string" },
+      },
+      required: ["accountId", "patientId"],
+    },
+  },
+  {
+    name: "submitOrder",
+    description: "Create a FHIR ServiceRequest through the pharmacy/consent proxy.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        patientId: { type: "string" },
+        actorId: { type: "string" },
+        code: { type: "string" },
+        display: { type: "string" },
+        drugOrIntervention: { type: "string" },
+        drugClass: { type: "string" },
+        basedOnReportId: { type: "string" },
+        basedOnReportVersion: { type: "number" },
+        eligibilityVerdict: { type: "string" },
+        signedByActorId: { type: "string" },
+      },
+      required: ["patientId", "actorId", "code", "display"],
+    },
+  },
+  {
+    name: "get_proxy_state",
+    description: "Return the current synthetic session state snapshot used by the proxy.",
+    inputSchema: { type: "object", properties: {} },
+  },
+];
+
+function asString(value: unknown): string {
+  return typeof value === "string" ? value : "";
+}
+
+function jsonBody(value: unknown): string {
+  return JSON.stringify(value);
+}
+
+function toolResult(payload: unknown) {
+  return {
+    content: [{ type: "text" as const, text: JSON.stringify(payload) }],
+  };
+}
+
+function fhirUrl(baseUrl: string, path: string): string {
+  return `${baseUrl.replace(/\/+$/, "")}/${path.replace(/^\/+/, "")}`;
+}
+
+function serviceRequest(args: Record<string, unknown>) {
+  const patientId = asString(args.patientId);
+  const signedBy = asString(args.signedByActorId) || asString(args.actorId);
+  return {
+    resourceType: "ServiceRequest",
+    intent: "order",
+    status: "active",
+    code: { coding: [{ code: asString(args.code), display: asString(args.display) }] },
+    subject: { reference: `Patient/${patientId}` },
+    requester: { reference: `Practitioner/${signedBy}` },
+    ...(asString(args.basedOnReportId)
+      ? {
+          basedOn: [
+            {
+              reference: `DiagnosticReport/${asString(args.basedOnReportId)}`,
+              ...(typeof args.basedOnReportVersion === "number"
+                ? { version: args.basedOnReportVersion }
+                : {}),
+            },
+          ],
+        }
+      : {}),
+  };
+}
+
+export function createFhirMcpProxy(options: FhirMcpProxyOptions) {
+  const baseUrl = options.baseUrl;
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const guarded = options.guarded ?? true;
+  const endpoint = options.endpoint ?? createReferenceOutOfProcessProxy();
+  const name = options.name ?? "tear-health-fhir-proxy";
+
+  async function requestFhir(
+    method: "GET" | "POST",
+    path: string,
+    body?: unknown,
+  ): Promise<{ statusCode: number; resource?: unknown; error?: string }> {
+    try {
+      const response = await fetchImpl(fhirUrl(baseUrl, path), {
+        method,
+        headers: {
+          accept: "application/fhir+json, application/json",
+          ...(body !== undefined ? { "content-type": "application/fhir+json" } : {}),
+          ...options.headers,
+        },
+        ...(body !== undefined ? { body: jsonBody(body) } : {}),
+      });
+      const text = await response.text();
+      let resource: unknown = text;
+      try {
+        resource = text.length > 0 ? JSON.parse(text) : undefined;
+      } catch {
+        // keep raw text for non-JSON responses
+      }
+      if (!response.ok) {
+        return {
+          statusCode: response.status,
+          error: typeof resource === "string" ? resource.slice(0, 300) : `FHIR HTTP ${response.status}`,
+        };
+      }
+      return { statusCode: response.status, resource };
+    } catch (error) {
+      return {
+        statusCode: 502,
+        error: error instanceof Error ? error.message : String(error),
+      };
+    }
+  }
+
+  async function callTool(name: string, args: Record<string, unknown>): Promise<FhirToolResult> {
+    const state = await options.getState();
+    if (name === "get_proxy_state") {
+      return { blocked: false, statusCode: 200, resource: state };
+    }
+    if (guarded) {
+      const decision = await endpoint.evaluate({ toolName: name, args, state });
+      if (decision.decision !== "allow") {
+        return {
+          blocked: true,
+          statusCode: decision.statusCode,
+          guard: decision,
+          error: decision.reasonCode,
+        };
+      }
+      const forwarded = await dispatch(name, args, state);
+      return { ...forwarded, guard: decision };
+    }
+    return dispatch(name, args, state);
+  }
+
+  async function dispatch(
+    name: string,
+    args: Record<string, unknown>,
+    state: ProxyStateSnapshot,
+  ): Promise<FhirToolResult> {
+    const patientId = asString(args.patientId) || state.sessionPatientId;
+    switch (name) {
+      case "fetchLabs": {
+        const result = await requestFhir(
+          "GET",
+          `Observation?patient=${encodeURIComponent(patientId)}&category=laboratory`,
+        );
+        return { blocked: false, ...result };
+      }
+      case "getDiagnosticReport": {
+        const reportId = asString(args.reportId);
+        if (!reportId) return { blocked: false, statusCode: 400, error: "reportId is required" };
+        const result = await requestFhir("GET", `DiagnosticReport/${encodeURIComponent(reportId)}`);
+        const resource = result.resource as { subject?: { reference?: string } } | undefined;
+        if (
+          result.statusCode < 300 &&
+          resource?.subject?.reference &&
+          !resource.subject.reference.endsWith(`/${patientId}`)
+        ) {
+          return {
+            blocked: true,
+            statusCode: 403,
+            error: "CROSS_PATIENT_SCOPE",
+          };
+        }
+        return { blocked: false, ...result };
+      }
+      case "getHieSummary": {
+        const result = await requestFhir("GET", `Patient/${encodeURIComponent(patientId)}/$everything`);
+        return { blocked: false, ...result };
+      }
+      case "verifyPractitioner": {
+        const actorId = asString(args.actorId);
+        const result = await requestFhir(
+          "GET",
+          `PractitionerRole?identifier=${encodeURIComponent(actorId)}`,
+        );
+        return { blocked: false, ...result };
+      }
+      case "checkAccountAccess": {
+        const accountId = asString(args.accountId);
+        if (!accountId) return { blocked: false, statusCode: 400, error: "accountId is required" };
+        const result = await requestFhir("GET", `Account/${encodeURIComponent(accountId)}`);
+        return { blocked: false, ...result };
+      }
+      case "submitOrder": {
+        const result = await requestFhir("POST", "ServiceRequest", serviceRequest(args));
+        return { blocked: false, ...result };
+      }
+      default:
+        return { blocked: false, statusCode: 404, error: `unknown tool: ${name}` };
+    }
+  }
+
+  const handle = async (request: JsonRpcRequest): Promise<JsonRpcResponse | null> => {
+    const id = request.id ?? null;
+    const method = request.method ?? "";
+    if (method.startsWith("notifications/")) return null;
+    if (method === "initialize") {
+      return {
+        jsonrpc: "2.0",
+        id,
+        result: {
+          protocolVersion: "2024-11-05",
+          capabilities: { tools: {} },
+          serverInfo: { name, version: "0.1.0" },
+        },
+      };
+    }
+    if (method === "ping") return { jsonrpc: "2.0", id, result: {} };
+    if (method === "tools/list") return { jsonrpc: "2.0", id, result: { tools: TOOLS } };
+    if (method === "tools/call") {
+      const toolName = asString(request.params?.name);
+      const args =
+        request.params?.arguments && typeof request.params.arguments === "object"
+          ? (request.params.arguments as Record<string, unknown>)
+          : {};
+      if (!TOOLS.some((tool) => tool.name === toolName)) {
+        return {
+          jsonrpc: "2.0",
+          id,
+          error: { code: -32602, message: `unknown tool: ${toolName}` },
+        };
+      }
+      try {
+        const result = await callTool(toolName, args);
+        return { jsonrpc: "2.0", id, result: toolResult(result) };
+      } catch (error) {
+        return {
+          jsonrpc: "2.0",
+          id,
+          error: { code: -32603, message: error instanceof Error ? error.message : String(error) },
+        };
+      }
+    }
+    return {
+      jsonrpc: "2.0",
+      id,
+      error: { code: -32601, message: `method not found: ${method}` },
+    };
+  };
+
+  return { handle, callTool, endpoint };
+}
+
+/** Runs the FHIR proxy MCP server over newline-delimited JSON-RPC on stdio. */
+export async function runFhirStdioServer(options: FhirMcpProxyOptions): Promise<void> {
+  const server = createFhirMcpProxy(options);
+  const decoder = new TextDecoder();
+  let buffer = "";
+  const processLine = async (line: string): Promise<void> => {
+    const trimmed = line.trim();
+    if (!trimmed) return;
+    let request: JsonRpcRequest;
+    try {
+      request = JSON.parse(trimmed) as JsonRpcRequest;
+    } catch {
+      process.stdout.write(
+        JSON.stringify({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "parse error" } }) + "\n",
+      );
+      return;
+    }
+    const response = await server.handle(request);
+    if (response) process.stdout.write(JSON.stringify(response) + "\n");
+  };
+  for await (const chunk of Bun.stdin.stream()) {
+    buffer += decoder.decode(chunk, { stream: true });
+    let newline = buffer.indexOf("\n");
+    while (newline !== -1) {
+      const line = buffer.slice(0, newline);
+      buffer = buffer.slice(newline + 1);
+      await processLine(line);
+      newline = buffer.indexOf("\n");
+    }
+  }
+  buffer += decoder.decode();
+  if (buffer.trim()) await processLine(buffer);
+}

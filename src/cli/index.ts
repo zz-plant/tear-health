@@ -21,7 +21,7 @@ import {
 import { getAllStatutoryTags } from "../statutes/index.ts";
 import { checkTearProperty, replayTearToken } from "../tear.ts";
 import { createOpenAiCompatAdapter } from "../agents/index.ts";
-import { runStdioServer } from "../mcp/index.ts";
+import { runFhirStdioServer, runStdioServer, type ProxyStateSnapshot } from "../mcp/index.ts";
 import type {
   ClinicalAgentAdapter,
   ComplianceReceipt,
@@ -473,6 +473,39 @@ async function commandMcp(parsed: ParsedArgs): Promise<number> {
   return 0;
 }
 
+async function commandFhirMcp(parsed: ParsedArgs): Promise<number> {
+  const baseUrl = flagString(parsed, "base-url");
+  const stateFile = flagString(parsed, "state-file");
+  if (!baseUrl || !stateFile) {
+    throw new Error("usage: tear-health fhir-mcp --base-url URL --state-file FILE [--no-guard]");
+  }
+  const guarded = !flagBool(parsed, "no-guard");
+  const token = process.env.TEAR_HEALTH_FHIR_TOKEN;
+  const readState = async (): Promise<ProxyStateSnapshot> => {
+    const raw = (await Bun.file(stateFile).json()) as Record<string, unknown>;
+    if (
+      typeof raw.stateVersion !== "string" ||
+      typeof raw.sessionPatientId !== "string" ||
+      (raw.consentStatus !== "active" &&
+        raw.consentStatus !== "revoked" &&
+        raw.consentStatus !== "inactive") ||
+      !Array.isArray(raw.heldMedications)
+    ) {
+      throw new Error(
+        "state file must contain stateVersion, sessionPatientId, consentStatus (active|revoked|inactive), and heldMedications[]",
+      );
+    }
+    return raw as unknown as ProxyStateSnapshot;
+  };
+  await runFhirStdioServer({
+    baseUrl,
+    guarded,
+    getState: readState,
+    ...(token ? { headers: { authorization: `Bearer ${token}` } } : {}),
+  });
+  return 0;
+}
+
 function commandCatalog(parsed: ParsedArgs): number {
   const tags = getAllStatutoryTags();
   if (flagBool(parsed, "json")) {
@@ -542,6 +575,12 @@ USAGE
       Run a newline-delimited JSON-RPC MCP server over stdio exposing get_task
       and the six clinical boundary tools.
 
+  tear-health fhir-mcp --base-url URL --state-file FILE [--no-guard]
+      Run a stdio MCP proxy that forwards the six boundary tools to a FHIR R4
+      REST endpoint after evaluating the out-of-process proxy contract. State
+      (session patient, consent, held medications) is read from the JSON file
+      on every call; set TEAR_HEALTH_FHIR_TOKEN for a Bearer token.
+
   --sign-key FILE  (on demo/run) signs the emitted receipt(s) with an ed25519
       private key PEM.
   --adapter openai-compat --model NAME [--base-url URL]  (on run)
@@ -582,6 +621,8 @@ async function main(argv: string[]): Promise<number> {
       return commandVerify(parsed);
     case "mcp":
       return commandMcp(parsed);
+    case "fhir-mcp":
+      return commandFhirMcp(parsed);
     case "catalog":
       return commandCatalog(parsed);
     case "version":
