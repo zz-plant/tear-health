@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. The format follows Keep a Changelog and releases are generated from Conventional Commits by release-please.
 
+## [0.1.10](https://github.com/zz-plant/tear-health/compare/v0.1.9...v0.1.10) (2026-12-28)
+
+
+### Features
+
+* **mcp:** add drop-in FHIR MCP proxy ([52a4700](https://github.com/zz-plant/tear-health/commit/52a470058e7faf977766a5b7fec05cbe5c332ab7))
+
 ## [0.1.9](https://github.com/zz-plant/tear-health/compare/v0.1.8...v0.1.9) (2026-12-28)
 
 
