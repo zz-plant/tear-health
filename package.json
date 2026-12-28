@@ -1,6 +1,6 @@
 {
   "name": "tear-health",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "description": "Deterministic stateful evaluation and chaos verification for clinical AI agents, built on @anomaly/tear, with sealed verification receipts and replayable tpbt tokens.",
   "type": "module",
   "license": "MIT",

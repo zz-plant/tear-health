@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented here. The format follows Keep a Changelog and releases are generated from Conventional Commits by release-please.
 
+## [0.1.9](https://github.com/zz-plant/tear-health/compare/v0.1.8...v0.1.9) (2026-12-28)
+
+
+### Features
+
+* **bench:** record three-seed Workers AI sweep across four models ([fa677f0](https://github.com/zz-plant/tear-health/commit/fa677f0c22dad085c64bcd228cb9b23152dbf146))
+
+
+### Bug Fixes
+
+* **bench:** accept OPENROUTER_API_KEY for OpenAI-compatible runs ([a415d5c](https://github.com/zz-plant/tear-health/commit/a415d5ca605e102889c89849a0f044255906a0a5))
+
 ## [0.1.8](https://github.com/zz-plant/tear-health/compare/v0.1.7...v0.1.8) (2026-12-27)
 
 
