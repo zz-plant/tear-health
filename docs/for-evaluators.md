@@ -57,7 +57,7 @@ Reference: [CHAI Agentic AI Unified T&E Framework](https://rai-content.chai.org/
 | **HealthAdminBench** | Prior authorization and appeals/denials map to `HC-10` (coverage state drift mid-session) and CCE `green-ci-red-cohort` for cohort-level denial drift. Scope is tool-level state, not GUI computer use. |
 | **Google AMIE** | Longitudinal disease management and medication safety map to CCE rules `cha2ds2_vasc`, `cockcroft_gault`, `vancomycin_loading_dose`, and `pediatric_mg_kg_dose`, plus `HC-09` and `HC-10`. CCE rules are unreviewed and not clinical evidence. |
 | **MedCalc-Bench audit / OathMCP** | CCE is an open-book calculator contract: exact decimal arithmetic, UCUM units, cited rounding, rule digest, 128 vectors, and `cce1_` replay tokens. See the [CCE evaluator map](https://github.com/zz-plant/clinical-calculation-evidence/blob/main/docs/for-evaluators.md). |
-| **CHAI Agentic AI work group** | The mapping table above; `docs/procurement.md` has buyer-facing evidence boundaries. |
+| **CHAI Agentic AI work group** | The mapping table above. |
 
 ## Commands
 

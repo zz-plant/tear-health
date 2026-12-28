@@ -12,6 +12,8 @@ Stress-tests clinical AI agents when patient charts change mid-task, with strict
 
 > **Boundary:** Synthetic data only. Not clinically validated, not medical advice or a medical device, and no regulatory-compliance determination. [Full limits](#limits).
 
+> **Clinical review:** 0 of 10 invariants have recorded clinician sign-off. Review the hard stops, override criteria, and failure costs in [`docs/clinician-review-rubric.md`](docs/clinician-review-rubric.md); feedback goes in [issue #9](https://github.com/zz-plant/tear-health/issues/9).
+
 ## What it solves
 
 Most AI tests work like a written quiz: ask one question and grade the final answer. Real clinical agents pull lab results, check permissions, read medication lists, and draft orders across several steps, and patient facts can change while those calls are in flight: consent is revoked, a pathology addendum lands, or inpatient pharmacy puts a drug on hold. A quiz-style test can mark the final answer safe even after the agent leaked patient data, let an unlicensed actor sign off, or restarted a held blood thinner.

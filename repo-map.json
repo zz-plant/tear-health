@@ -18,7 +18,6 @@
     "conformance": "bun run conformance",
     "demo": "bun run demo",
     "licenses": "bun run check:licenses",
-    "game_day": "scripts/game-day.sh",
     "launch_render": "launch/render.sh"
   },
   "key_paths": {

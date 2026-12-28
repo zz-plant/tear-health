@@ -58,5 +58,5 @@ Bun + TypeScript. See `CLAUDE.md` for Bun tooling conventions.
 
 - Bootstrap: `scripts/bootstrap.sh`; machine-readable repo map: `repo-map.json`; pinned tool version: `.tool-versions` (Bun 1.4.5).
 - Release integrity: `release-please` updates `CHANGELOG.md` from Conventional Commits; tag releases run `.github/workflows/release.yml` (SLSA attestation, Sigstore signing, OIDC npm publish gated by `PUBLISH_NPM`).
-- Conformance: `bun run conformance` (fixtures in `conformance/`), license check: `bun run check:licenses`, game-day drill: `scripts/game-day.sh`, cross-repo contract: `bun run contract`.
-- Boundaries and compatibility: `docs/agent-boundaries.md`, `docs/compatibility.md`, `docs/operations.md`.
+- Conformance: `bun run conformance` (fixtures in `conformance/`), license check: `bun run check:licenses`, cross-repo contract: `bun run contract`.
+- Boundaries and compatibility: `docs/agent-boundaries.md`, `docs/compatibility.md`.

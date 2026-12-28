@@ -23,7 +23,6 @@ Releases are tag-driven (`v*`). `.github/workflows/release.yml` packs the npm ta
 ./scripts/bootstrap.sh
 bun run conformance
 bun run check:licenses
-./scripts/game-day.sh
 ./launch/render.sh   # if the film or copy changed
 ```
 
@@ -33,7 +32,7 @@ The `cross-repo-contracts` workflow checks out `zz-plant/clinical-calculation-ev
 
 ## Rollback
 
-See `docs/compatibility.md`. Revert the tag/commit, clear caches, rerun `scripts/game-day.sh`, and keep the previous checker version for old receipts.
+See `docs/compatibility.md`. Revert the tag/commit, clear caches, rerun `bun run conformance`, and keep the previous checker version for old receipts.
 
 ## Bump the pinned CCE fixture commit
 

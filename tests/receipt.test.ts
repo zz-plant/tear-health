@@ -1,4 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import {
   DEFAULT_RECEIPT_TIMESTAMP,
   buildComplianceReceipt,
@@ -225,5 +228,26 @@ describe("deterministic, verifiable, signable receipts", () => {
     expect(svg).toContain("50.0%");
     expect(svg).toContain("100.0%");
     expect(svg).toContain("seed=11");
+  });
+
+  test("tampered receipt is rejected and the original rollback copy still verifies", async () => {
+    const { receipt } = await runInvariantSuite({ seed: 20270101, guarded: true });
+    const dir = mkdtempSync(join(tmpdir(), "tear-health-rollback-"));
+    const goodPath = join(dir, "receipt.json");
+    const tamperedPath = join(dir, "tampered.json");
+    writeFileSync(goodPath, JSON.stringify(receipt));
+    expect(verifyComplianceReceipt(JSON.parse(readFileSync(goodPath, "utf8"))).valid).toBe(true);
+
+    const tampered = {
+      ...receipt,
+      summary: { ...receipt.summary, passed: 0 },
+    };
+    writeFileSync(tamperedPath, JSON.stringify(tampered));
+    const rejected = verifyComplianceReceipt(JSON.parse(readFileSync(tamperedPath, "utf8")));
+    expect(rejected.valid).toBe(false);
+    expect(rejected.sealValid).toBe(false);
+
+    const rolledBack = verifyComplianceReceipt(JSON.parse(readFileSync(goodPath, "utf8")));
+    expect(rolledBack.valid).toBe(true);
   });
 });
