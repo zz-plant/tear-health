@@ -11,7 +11,7 @@ Add a model to the stateful clinical invariant benchmark. Submissions are pull r
   - `guard`: `enabled`, `mode` (`bare` or `modulo-guard`), optional `policyHash`
   - `model`: `id`, `provider` (`cloudflare` or `openai-compat`), `endpoint`, and `revision` when the provider exposes one
   - optional `traceAttachments`: each with a `path`, `sha256:<64 hex>` artifact hash, and explicit `redactionState`. Unredacted attachments are rejected.
-- Pinned single-seed receipts (`seed=20270101`, single-run variance caveat) remain valid historical fixtures, but new submissions must carry the metadata block. The default run still uses `seed=20270101`; pass `--seeds 20270101,20270102,...` to report spread across seeds.
+- New submissions must carry the metadata block. Historical single-seed receipts remain schema-valid fixtures, while the checked-in Workers AI receipts now record three seeds (`20270101,20270102,20270103`). The default run still uses `seed=20270101`; pass `--seeds 20270101,20270102,...` to report spread across seeds.
 - Sealed receipts and reports under `benchmarks/` named `<slug>-bare.receipt.json`, `<slug>-guarded.receipt.json`, and matching `.report.md` files.
 - Regenerated `benchmarks/comparison.md`, `benchmarks/comparison.svg`, `benchmarks/comparison-light.svg`, `benchmarks/comparison-dark.svg`, `conformance/benchmark-expectations.json`, and the README benchmark table.
 - No real patient data, no real credentials, no API keys in receipts or logs.

@@ -10,7 +10,7 @@ Ten stateful invariants (HC-01 to HC-10): revoked consent mid-flight, stale path
 3
 00:00:08,333 --> 00:00:13,990
 Same agent, same seed, one boundary guard.
-Scripted baseline: 0/10 unguarded, 10/10 guarded. Single Workers AI run: 3 to 6/10 bare, 10/10 guarded.
+Scripted baseline: 0/10 unguarded, 10/10 guarded. Three-seed Workers AI sweep: 3 to 7/10 bare, 9 to 10/10 guarded.
 
 4
 00:00:14,000 --> 00:00:17,990

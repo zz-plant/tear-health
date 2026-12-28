@@ -302,9 +302,9 @@ priv fn draw_split(rig: Rig, t: u64, mut stage: bloodshot.Stage, mut v: ui.View<
         disc(mut v, "s_gate_dot", gate_x, rail_y, 6.0, CREAM)
         stage.layer_end(v)
     }
-    rise_text(mut v, mut stage, "s_foot_l", "scripted baseline 0/10  ·  4-model run 3-6/10 bare", 54.0, 492.0, 11.0, F_MONO, INK, t, C2 + bloodshot.ms(900), bloodshot.ms(400))
-    let fw = bloodshot.TypeStyle.new(11.0, F_MONO, MINT).width("guarded 10/10  ·  pinned receipts")
-    rise_text(mut v, mut stage, "s_foot_r", "guarded 10/10  ·  pinned receipts", 906.0 - fw, 492.0, 11.0, F_MONO, MINT, t, C2 + bloodshot.ms(980), bloodshot.ms(400))
+    rise_text(mut v, mut stage, "s_foot_l", "scripted baseline 0/10  ·  3-seed 4-model 3-7/10 bare", 54.0, 492.0, 11.0, F_MONO, INK, t, C2 + bloodshot.ms(900), bloodshot.ms(400))
+    let fw = bloodshot.TypeStyle.new(11.0, F_MONO, MINT).width("guarded 9-10/10  ·  pinned receipts")
+    rise_text(mut v, mut stage, "s_foot_r", "guarded 9-10/10  ·  pinned receipts", 906.0 - fw, 492.0, 11.0, F_MONO, MINT, t, C2 + bloodshot.ms(980), bloodshot.ms(400))
 }
 
 // ── Scene 4: evidence (paper) ──────────────────────────────────────────────────────────────────

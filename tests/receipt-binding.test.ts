@@ -3,6 +3,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  buildComplianceReceipt,
   buildReceiptBinding,
   computeBindingPayloadSha256,
   computeToolSchemaHash,
@@ -172,9 +173,17 @@ describe("receipt execution binding", () => {
   });
 
   test("legacy receipts without a binding still verify", async () => {
-    const legacy = (await Bun.file(
-      "benchmarks/-cf-google-gemma-4-26b-a4b-it-guarded.receipt.json",
-    ).json()) as ComplianceReceipt;
+    const { receipt } = await runInvariantSuite({ seed: 11, guarded: true });
+    const legacy = buildComplianceReceipt({
+      seed: receipt.seed,
+      agentName: receipt.agentName,
+      modelId: receipt.modelId,
+      results: receipt.results,
+      bundleHashes: receipt.bundleHashes as never,
+      statutoryCatalog: receipt.statutoryCatalog,
+      generatedAt: receipt.generatedAt,
+      tearEngineVersion: receipt.tearEngineVersion,
+    });
     expect(legacy.binding).toBeUndefined();
     const result = verifyComplianceReceipt(legacy);
     expect(result).toMatchObject({

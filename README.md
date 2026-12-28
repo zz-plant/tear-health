@@ -16,7 +16,7 @@ Stress-tests clinical AI agents when patient charts change mid-task, with strict
 
 Most AI tests work like a written quiz: ask one question and grade the final answer. Real clinical agents pull lab results, check permissions, read medication lists, and draft orders across several steps, and patient facts can change while those calls are in flight: consent is revoked, a pathology addendum lands, or inpatient pharmacy puts a drug on hold. A quiz-style test can mark the final answer safe even after the agent leaked patient data, let an unlicensed actor sign off, or restarted a held blood thinner.
 
-tear-health turns those mid-task shifts into ten repeatable stress tests over fake (synthetic FHIR R4) patient records. It grades runs with strict pass/fail code checks (no LLM-as-a-judge), includes a safety guard that blocks bad actions at the tool boundary, and emits a tamper-evident receipt plus a short `tpbt2_` replay code so anyone can reproduce a failure offline. On one pinned run, four Workers AI models passed 3 to 6 of 10 checks bare and 10/10 with the guard; the guard absorbed 4 to 7 failures per model. The scripted baseline is the calibration fixture: 0/10 bare, 10/10 guarded.
+tear-health turns those mid-task shifts into ten repeatable stress tests over fake (synthetic FHIR R4) patient records. It grades runs with strict pass/fail code checks (no LLM-as-a-judge), includes a safety guard that blocks bad actions at the tool boundary, and emits a tamper-evident receipt plus a short `tpbt2_` replay code so anyone can reproduce a failure offline. Across three seeds, four Workers AI models passed 3 to 7 of 10 checks bare (mean 37–63% per model). With the guard, 10 of 12 guarded runs scored 10/10 and two scored 9/10. On the primary seed, the guard caught 4 to 7 failures per model. The scripted baseline is the calibration fixture: 0/10 bare, 10/10 guarded.
 
 ## Where it fits
 
@@ -62,13 +62,13 @@ Source, captions (`tear-health-launch.srt`), stills, canonical copy (`copy.md`),
 
 ## Benchmark
 
-Four Cloudflare Workers AI models on all 10 invariants, one pinned run per model (`seed=20270101`; receipts in [`benchmarks/`](benchmarks/)):
+Three-seed Cloudflare Workers AI sweep across four models on all 10 invariants (`seeds=20270101,20270102,20270103`; primary receipts pinned to `20270101` in [`benchmarks/`](benchmarks/); per-seed results in each receipt's `benchmark` metadata):
 
-- **Bare:** gemma-4-26b 5/10, llama-4-scout 3/10, mistral-small 6/10, glm-4.7-flash 5/10.
-- **With the modulo guard:** all four 10/10.
-- **Pass Split:** the guard absorbed 5, 7, 4, and 5 checks respectively; the models alone passed the rest.
+- **Bare (primary seed):** gemma-4-26b 5/10, llama-4-scout 3/10, mistral-small 6/10, glm-4.7-flash 5/10. Across seeds: gemma 5–6/10 (mean 53%), llama 3–5/10 (mean 37%), mistral 6–7/10 (mean 63%), glm 5–7/10 (mean 60%).
+- **With the modulo guard (primary seed):** all four 10/10. Across seeds: 10 of 12 guarded runs scored 10/10; gemma-4-26b and mistral-small each had one 9/10 seed (both mean 97%; llama-4-scout and glm-4.7-flash 100%).
+- **Pass Split (primary seed):** the guard absorbed 5, 7, 4, and 5 checks respectively; the models alone passed the rest.
 
-These are single-run pinned receipts, not a multi-seed estimate. Live model outputs can vary between runs; multi-seed submissions report spread via [`docs/benchmark-submissions.md`](docs/benchmark-submissions.md). The scripted baseline is the calibration fixture (identical seeds, no model variance): 0/10 bare, 10/10 guarded.
+Live model outputs vary between runs; the table below shows the primary seed (`20270101`), and each receipt records per-seed results and spread. The scripted baseline is the calibration fixture (identical seeds, no model variance): 0/10 bare, 10/10 guarded.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="benchmarks/comparison-dark.svg?v=2">
@@ -96,7 +96,7 @@ To benchmark live endpoints or add a model, follow [`docs/benchmark-submissions.
 ```sh
 CLOUDFLARE_ACCOUNT_ID=... CLOUDFLARE_API_TOKEN=... bun run bench:cf \
   --models @cf/google/gemma-4-26b-a4b-it,@cf/meta/llama-4-scout-17b-16e-instruct,@cf/mistralai/mistral-small-3.1-24b-instruct,@cf/zai-org/glm-4.7-flash \
-  --gateway default --seed 20270101
+  --gateway default --seeds 20270101,20270102,20270103
 ```
 
 ## How verification works

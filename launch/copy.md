@@ -8,7 +8,7 @@ Deterministic stateful evaluation and chaos verification for clinical AI agents 
 
 ## What it solves
 
-Clinical agents make several tool calls per task, and chart state can change while those calls are in flight: consent is revoked, a pathology addendum lands, a pharmacy hold appears. Prompt evals score the final answer, so a model can pass while returning PHI, signing under the wrong actor, or resuming a held drug. tear-health turns those transitions into ten deterministic scenarios with binary oracles, a boundary guard, sealed receipts, and `tpbt2_` replay tokens. On one pinned run, four Workers AI models passed 3 to 6 of 10 invariants bare and 10/10 with the guard; the guard absorbed 4 to 7 failures per model.
+Clinical agents make several tool calls per task, and chart state can change while those calls are in flight: consent is revoked, a pathology addendum lands, a pharmacy hold appears. Prompt evals score the final answer, so a model can pass while returning PHI, signing under the wrong actor, or resuming a held drug. tear-health turns those transitions into ten deterministic scenarios with binary oracles, a boundary guard, sealed receipts, and `tpbt2_` replay tokens. Across a three-seed sweep, four Workers AI models passed 3 to 7 of 10 invariants bare; with the guard, 10 of 12 guarded runs scored 10/10 and two scored 9/10. On the primary seed the guard absorbed 4 to 7 failures per model.
 
 ## Where it fits
 
@@ -20,7 +20,7 @@ The agent or model calls FHIR-style boundary tools over synthetic data. tear-hea
 
 ## Benchmark (canonical one-sentence caveat)
 
-Single Cloudflare Workers AI run (`seed=20270101`, all 10 invariants; pinned receipts in `benchmarks/`): gemma-4-26b 5/10, llama-4-scout 3/10, mistral-small 6/10, glm-4.7-flash 5/10 bare; all four 10/10 with the guard. Pass Split: the guard absorbed 5, 7, 4, and 5 checks respectively; the models alone passed the rest. Single-run pinned receipts, not a multi-seed estimate.
+Three-seed Cloudflare Workers AI sweep (`seeds=20270101,20270102,20270103`; all 10 invariants; primary receipts pinned to `20270101` in `benchmarks/`): bare ranges gemma-4-26b 5–6/10 (mean 53%), llama-4-scout 3–5/10 (mean 37%), mistral-small 6–7/10 (mean 63%), glm-4.7-flash 5–7/10 (mean 60%); guarded 10/12 runs scored 10/10, with one 9/10 seed each for gemma-4-26b and mistral-small (both mean 97%; llama-4-scout and glm-4.7-flash 100%). Pass Split on the primary seed: the guard absorbed 5, 7, 4, and 5 checks respectively; the models alone passed the rest.
 
 ## Limits (canonical)
 

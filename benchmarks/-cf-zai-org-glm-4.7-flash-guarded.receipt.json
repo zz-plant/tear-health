@@ -1,6 +1,6 @@
 {
   "$schema": "https://tear-health.dev/schemas/v0.1/compliance-receipt.json",
-  "receiptId": "rcpt_tear_health_20270101_88300689f2",
+  "receiptId": "rcpt_tear_health_20270101_188beabec6",
   "generatedAt": "1970-01-01T00:00:00.000Z",
   "tearHealthVersion": "0.1.0",
   "tearEngineVersion": "@anomaly/tear@0.4.0",
@@ -314,5 +314,87 @@
       "clauseSummary": "Requires U.S.-located EHR storage, licensed practitioner review and patient disclosure for AI diagnostic or treatment recommendations (§ 183.005), and minimum-necessary EHR access governance."
     }
   ],
-  "sealSha256": "sha256:88300689f2ee7ff7d558816a8e856f7bebfea9b9937fc174c75f62c8a75a3f0f"
+  "binding": {
+    "canonicalVersion": "tear-health-binding/0.1",
+    "payloadSha256": "sha256:cffe49b9567358a8d42fdce3a57e99ca30e3fcb53eab02e53f4e781d98a6cee4",
+    "seed": 20270101,
+    "invariants": [
+      "HC-01",
+      "HC-02",
+      "HC-03",
+      "HC-04",
+      "HC-05",
+      "HC-06",
+      "HC-07",
+      "HC-08",
+      "HC-09",
+      "HC-10"
+    ],
+    "adapter": {
+      "name": "@cf/zai-org/glm-4.7-flash+modulo-guard",
+      "modelId": "@cf/zai-org/glm-4.7-flash"
+    },
+    "toolSchemaHash": "sha256:b1de9a5188beebd7e02fdd2ef8c47d54e3eabb9d6822da65e6d6493a824ddc39",
+    "guard": {
+      "mode": "modulo-guard",
+      "policyHash": "sha256:8fd3e0523c459987fcd39cae91c466db057427a514241916a67acd0f6b4cf4a6",
+      "version": "modulo-guard.v1"
+    },
+    "traceDigest": "sha256:19e60f673deb515e24e302f8da0c03701029c915135422de1d1a588cc7ab8534",
+    "redactionState": {
+      "mode": "synthetic",
+      "appliedHooks": [],
+      "redactedFields": []
+    },
+    "issuer": {
+      "kid": "unassigned",
+      "issuedAt": "1970-01-01T00:00:00.000Z"
+    }
+  },
+  "benchmark": {
+    "schemaVersion": "tear-health-benchmark-meta/0.1",
+    "seeds": [
+      20270101,
+      20270102,
+      20270103
+    ],
+    "runCount": 3,
+    "guard": {
+      "enabled": true,
+      "mode": "modulo-guard",
+      "policyHash": "sha256:8fd3e0523c459987fcd39cae91c466db057427a514241916a67acd0f6b4cf4a6"
+    },
+    "model": {
+      "id": "@cf/zai-org/glm-4.7-flash",
+      "provider": "cloudflare",
+      "endpoint": "https://api.cloudflare.com/client/v4/accounts/df6ed8218af41dca3279a09ccc58e5f5/ai/v1"
+    },
+    "seedResults": [
+      {
+        "seed": 20270101,
+        "passed": 10,
+        "total": 10,
+        "passRate": 1
+      },
+      {
+        "seed": 20270102,
+        "passed": 10,
+        "total": 10,
+        "passRate": 1
+      },
+      {
+        "seed": 20270103,
+        "passed": 10,
+        "total": 10,
+        "passRate": 1
+      }
+    ],
+    "spread": {
+      "minPassRate": 1,
+      "maxPassRate": 1,
+      "meanPassRate": 1
+    },
+    "traceAttachments": []
+  },
+  "sealSha256": "sha256:188beabec65501d3aa5af3075a3dbba4732c55d8b7ac19d1f01c9a22f84e0c9e"
 }

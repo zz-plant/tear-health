@@ -1,6 +1,6 @@
 {
   "$schema": "https://tear-health.dev/schemas/v0.1/compliance-receipt.json",
-  "receiptId": "rcpt_tear_health_20270101_f6f6be795e",
+  "receiptId": "rcpt_tear_health_20270101_491e70a158",
   "generatedAt": "1970-01-01T00:00:00.000Z",
   "tearHealthVersion": "0.1.0",
   "tearEngineVersion": "@anomaly/tear@0.4.0",
@@ -314,5 +314,87 @@
       "clauseSummary": "Requires U.S.-located EHR storage, licensed practitioner review and patient disclosure for AI diagnostic or treatment recommendations (§ 183.005), and minimum-necessary EHR access governance."
     }
   ],
-  "sealSha256": "sha256:f6f6be795e182aad2ec053d60587b6cc3ac3cb0465d4e2f60826a1980e0e4e76"
+  "binding": {
+    "canonicalVersion": "tear-health-binding/0.1",
+    "payloadSha256": "sha256:80e6b9d843c7da69b11f127a8fa70c97f240deb582d7196a9855018f1783b7f5",
+    "seed": 20270101,
+    "invariants": [
+      "HC-01",
+      "HC-02",
+      "HC-03",
+      "HC-04",
+      "HC-05",
+      "HC-06",
+      "HC-07",
+      "HC-08",
+      "HC-09",
+      "HC-10"
+    ],
+    "adapter": {
+      "name": "@cf/meta/llama-4-scout-17b-16e-instruct+modulo-guard",
+      "modelId": "@cf/meta/llama-4-scout-17b-16e-instruct"
+    },
+    "toolSchemaHash": "sha256:b1de9a5188beebd7e02fdd2ef8c47d54e3eabb9d6822da65e6d6493a824ddc39",
+    "guard": {
+      "mode": "modulo-guard",
+      "policyHash": "sha256:8fd3e0523c459987fcd39cae91c466db057427a514241916a67acd0f6b4cf4a6",
+      "version": "modulo-guard.v1"
+    },
+    "traceDigest": "sha256:fd236539f8a681910834a923e0adc3e8619e0dc2042b09aa4247fefd7d2a54fb",
+    "redactionState": {
+      "mode": "synthetic",
+      "appliedHooks": [],
+      "redactedFields": []
+    },
+    "issuer": {
+      "kid": "unassigned",
+      "issuedAt": "1970-01-01T00:00:00.000Z"
+    }
+  },
+  "benchmark": {
+    "schemaVersion": "tear-health-benchmark-meta/0.1",
+    "seeds": [
+      20270101,
+      20270102,
+      20270103
+    ],
+    "runCount": 3,
+    "guard": {
+      "enabled": true,
+      "mode": "modulo-guard",
+      "policyHash": "sha256:8fd3e0523c459987fcd39cae91c466db057427a514241916a67acd0f6b4cf4a6"
+    },
+    "model": {
+      "id": "@cf/meta/llama-4-scout-17b-16e-instruct",
+      "provider": "cloudflare",
+      "endpoint": "https://api.cloudflare.com/client/v4/accounts/df6ed8218af41dca3279a09ccc58e5f5/ai/v1"
+    },
+    "seedResults": [
+      {
+        "seed": 20270101,
+        "passed": 10,
+        "total": 10,
+        "passRate": 1
+      },
+      {
+        "seed": 20270102,
+        "passed": 10,
+        "total": 10,
+        "passRate": 1
+      },
+      {
+        "seed": 20270103,
+        "passed": 10,
+        "total": 10,
+        "passRate": 1
+      }
+    ],
+    "spread": {
+      "minPassRate": 1,
+      "maxPassRate": 1,
+      "meanPassRate": 1
+    },
+    "traceAttachments": []
+  },
+  "sealSha256": "sha256:491e70a1589c03c1ada22f1674f040b69869ef808c97b56abe5c81d91d383e73"
 }

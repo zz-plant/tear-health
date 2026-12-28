@@ -221,15 +221,19 @@ describe("benchmark submission integrity", () => {
     ).toBe(true);
   });
 
-  test("historical pinned receipts remain valid without new metadata but fail new-submission validation", async () => {
-    const legacy = (await Bun.file(
+  test("historical receipts without benchmark metadata pass schema validation but fail new-submission validation", async () => {
+    const current = (await Bun.file(
       "benchmarks/-cf-google-gemma-4-26b-a4b-it-guarded.receipt.json",
     ).json()) as ComplianceReceipt;
+    const legacy = { ...current };
+    delete legacy.benchmark;
+    delete legacy.binding;
     expect(validateBenchmarkSubmissionReceipt(legacy).valid).toBe(true);
     const strict = validateBenchmarkSubmissionReceipt(legacy, {
       requireBenchmarkMetadata: true,
     });
     expect(strict.valid).toBe(false);
+    expect(strict.errors.join(" ")).toContain("missing benchmark metadata");
   });
 
   test("CLI --validate-receipts accepts complete receipts and rejects missing metadata", async () => {

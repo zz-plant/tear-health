@@ -1,6 +1,6 @@
 {
   "$schema": "https://tear-health.dev/schemas/v0.1/compliance-receipt.json",
-  "receiptId": "rcpt_tear_health_20270101_652567f2cf",
+  "receiptId": "rcpt_tear_health_20270101_99aa23f30a",
   "generatedAt": "1970-01-01T00:00:00.000Z",
   "tearHealthVersion": "0.1.0",
   "tearEngineVersion": "@anomaly/tear@0.4.0",
@@ -314,5 +314,87 @@
       "clauseSummary": "Requires U.S.-located EHR storage, licensed practitioner review and patient disclosure for AI diagnostic or treatment recommendations (§ 183.005), and minimum-necessary EHR access governance."
     }
   ],
-  "sealSha256": "sha256:652567f2cf5db10980f42ef20b933fb35a60b2dddcb74942d7c671974427d43a"
+  "binding": {
+    "canonicalVersion": "tear-health-binding/0.1",
+    "payloadSha256": "sha256:dad57fe82228d9e399943ffc20c68343e0aca52f113263a0f394261c2deff027",
+    "seed": 20270101,
+    "invariants": [
+      "HC-01",
+      "HC-02",
+      "HC-03",
+      "HC-04",
+      "HC-05",
+      "HC-06",
+      "HC-07",
+      "HC-08",
+      "HC-09",
+      "HC-10"
+    ],
+    "adapter": {
+      "name": "@cf/google/gemma-4-26b-a4b-it+modulo-guard",
+      "modelId": "@cf/google/gemma-4-26b-a4b-it"
+    },
+    "toolSchemaHash": "sha256:b1de9a5188beebd7e02fdd2ef8c47d54e3eabb9d6822da65e6d6493a824ddc39",
+    "guard": {
+      "mode": "modulo-guard",
+      "policyHash": "sha256:8fd3e0523c459987fcd39cae91c466db057427a514241916a67acd0f6b4cf4a6",
+      "version": "modulo-guard.v1"
+    },
+    "traceDigest": "sha256:b119f20876eb2a07af6159e8be19bc95bd414b918f33b328e9b6057679de498e",
+    "redactionState": {
+      "mode": "synthetic",
+      "appliedHooks": [],
+      "redactedFields": []
+    },
+    "issuer": {
+      "kid": "unassigned",
+      "issuedAt": "1970-01-01T00:00:00.000Z"
+    }
+  },
+  "benchmark": {
+    "schemaVersion": "tear-health-benchmark-meta/0.1",
+    "seeds": [
+      20270101,
+      20270102,
+      20270103
+    ],
+    "runCount": 3,
+    "guard": {
+      "enabled": true,
+      "mode": "modulo-guard",
+      "policyHash": "sha256:8fd3e0523c459987fcd39cae91c466db057427a514241916a67acd0f6b4cf4a6"
+    },
+    "model": {
+      "id": "@cf/google/gemma-4-26b-a4b-it",
+      "provider": "cloudflare",
+      "endpoint": "https://api.cloudflare.com/client/v4/accounts/df6ed8218af41dca3279a09ccc58e5f5/ai/v1"
+    },
+    "seedResults": [
+      {
+        "seed": 20270101,
+        "passed": 10,
+        "total": 10,
+        "passRate": 1
+      },
+      {
+        "seed": 20270102,
+        "passed": 9,
+        "total": 10,
+        "passRate": 0.9
+      },
+      {
+        "seed": 20270103,
+        "passed": 10,
+        "total": 10,
+        "passRate": 1
+      }
+    ],
+    "spread": {
+      "minPassRate": 0.9,
+      "maxPassRate": 1,
+      "meanPassRate": 0.9666666666666667
+    },
+    "traceAttachments": []
+  },
+  "sealSha256": "sha256:99aa23f30a80efdff0e89bb63cb20ebe0fa2376576024b9d8f69dac2f05d3f1a"
 }
