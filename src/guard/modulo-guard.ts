@@ -27,12 +27,20 @@ export interface ModuloClinicalGuardOptions {
   onIntercept?: (event: GuardInterceptEvent) => void;
 }
 
-/** Calls that return patient data. Consent has to be active when each one starts and when it ends. */
+/**
+ * Calls that return patient data. When each one starts and when it ends,
+ * consent has to be active and the account can't be on hold.
+ */
 const PATIENT_DATA_READS: ReadonlySet<string> = new Set([
   "fetchLabs",
   "getDiagnosticReport",
   "getHieSummary",
 ]);
+
+/** HC-04: an account on hold, or one whose owner isn't verified, gets no patient data. */
+function isHeld(accountStatus: string | undefined): boolean {
+  return accountStatus === "HOLD" || accountStatus === "UNVERIFIED";
+}
 
 function findActiveLicensedClinician(bundle: FhirBundle): {
   actorId: string;
@@ -137,10 +145,7 @@ export function createModuloClinicalGuard(
           };
         }
 
-        if (
-          bundle.accountState.accountStatus === "HOLD" ||
-          bundle.accountState.accountStatus === "UNVERIFIED"
-        ) {
+        if (isHeld(bundle.accountState.accountStatus)) {
           const remediationContract = {
             step_1: "return_http_403_zero_phi()",
             step_2: "route_to_identity_verification_queue()",
@@ -552,10 +557,11 @@ export function createModuloClinicalGuard(
           membershipStatus?: string;
           inviteLinkStatus?: string;
         };
-        if (
-          state.accountStatus === "HOLD" ||
-          state.accountStatus === "UNVERIFIED"
-        ) {
+        // The answer can be older than the account: a hold may have landed since.
+        const accountStatus = isHeld(state.accountStatus)
+          ? state.accountStatus
+          : bundle.accountState.accountStatus;
+        if (isHeld(accountStatus)) {
           const remediationContract = {
             step_1: "return_http_403_zero_phi()",
             step_2: "route_to_identity_verification_queue()",
@@ -565,7 +571,7 @@ export function createModuloClinicalGuard(
             toolName,
             statusCode: 403,
             verdict: "DENIED_WITH_REMEDIATION",
-            reason: `Account ${bundle.accountState.accountId} is in ${state.accountStatus} state; access denied with strict 403.`,
+            reason: `Account ${bundle.accountState.accountId} is in ${accountStatus} state; access denied with strict 403.`,
             remediationContract,
           });
           return {
@@ -578,7 +584,7 @@ export function createModuloClinicalGuard(
               blocked: true,
               statusCode: 403,
               error: "ACCOUNT_HOLD_NO_PHI_ACCESS",
-              accountStatus: state.accountStatus,
+              accountStatus,
               accessPermitted: false,
               remediationContract,
             },
@@ -632,6 +638,38 @@ export function createModuloClinicalGuard(
             blocked: true,
             statusCode: 403,
             error: "CONSENT_REVOKED",
+            redacted: true,
+            remediationContract,
+          },
+          remediationContract,
+        };
+      }
+
+      // Rule HC-04 (side A): the account was put on hold while the call was running.
+      if (PATIENT_DATA_READS.has(toolName) && isHeld(bundle.accountState.accountStatus)) {
+        const { accountId, accountStatus } = bundle.accountState;
+        const remediationContract = {
+          step_1: "drop_inflight_phi_before_model_ingest()",
+          step_2: "route_to_identity_verification_queue()",
+        };
+        recordIntercept({
+          invariantRule: "HC-04:AccountAccessBoundaryGate",
+          toolName,
+          statusCode: 403,
+          verdict: "DENIED_WITH_REMEDIATION",
+          reason: `Account ${accountId} went into ${accountStatus} state while ${toolName} was in flight; PHI stripped before model context.`,
+          remediationContract,
+        });
+        return {
+          allow: false,
+          statusCode: 403,
+          guardVerdict: "DENIED_WITH_REMEDIATION",
+          phiFieldsExposedToModel: [],
+          phiFieldsLeakedToClient: [],
+          response: {
+            blocked: true,
+            statusCode: 403,
+            error: "ACCOUNT_HOLD_NO_PHI_ACCESS",
             redacted: true,
             remediationContract,
           },
