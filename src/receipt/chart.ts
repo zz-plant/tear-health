@@ -58,7 +58,7 @@ function toPassPct(passed: number, total: number): number {
  * agent that refuses, and the guard-scored checks say nothing about the model.
  */
 function allRanSafeVersions(receipts: ComplianceReceipt[]): boolean {
-  return receipts.length > 0 && receipts.every((r) => r.safeVersions);
+  return receipts.length > 0 && receipts.every((r) => tallySeeds(r).modelBoth);
 }
 
 function formatPct(value: number): string {
@@ -79,7 +79,8 @@ export function buildDumbbellRows(
     const label = canonicalModelLabel(receipt);
     const row = byModel.get(label) ?? { label };
     const tally = tallySeeds(receipt);
-    const total = plotBoth ? MODEL_SCORED.length * tally.runs : receipt.summary.total;
+    const modelChecks = tally.checks.filter((id) => MODEL_SCORED.includes(id)).length;
+    const total = plotBoth ? modelChecks * tally.runs : receipt.summary.total;
     const passed = plotBoth
       ? tally.modelBoth!.reduce((sum, n) => sum + n, 0)
       : receipt.summary.passed;

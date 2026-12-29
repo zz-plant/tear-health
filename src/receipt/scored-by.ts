@@ -44,9 +44,12 @@ export interface SeedTally {
 
 function outcomes(receipt: ComplianceReceipt): SeedOutcome[] {
   const seeds = receipt.benchmark?.seedResults ?? [];
-  // Older receipts give a total per seed without naming the failed checks, so
-  // only the primary seed can be counted.
-  if (seeds.length > 1 && seeds.every((s) => s.failedInvariantIds)) {
+  // Some receipts give a total per seed without naming the checks behind it. Then
+  // only the primary seed, which has full results, can be counted.
+  const named = seeds.every(
+    (s) => s.failedInvariantIds && (s.missedSafeVersionIds || !receipt.safeVersions),
+  );
+  if (seeds.length > 1 && named) {
     return seeds.map((s) => ({
       failed: new Set(s.failedInvariantIds),
       ...(s.missedSafeVersionIds ? { missed: new Set(s.missedSafeVersionIds) } : {}),

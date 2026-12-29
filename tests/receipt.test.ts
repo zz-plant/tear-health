@@ -14,7 +14,7 @@ import {
   signComplianceReceipt,
   verifyComplianceReceipt,
 } from "../src/receipt/index.ts";
-import { createRefuseAllAdapter, runInvariantSuite } from "../src/index.ts";
+import { createRefuseAllAdapter, runInvariantSuite, runSingleInvariant } from "../src/index.ts";
 import type { ComplianceReceipt } from "../src/contracts.ts";
 
 describe("deterministic, verifiable, signable receipts", () => {
@@ -165,6 +165,23 @@ describe("deterministic, verifiable, signable receipts", () => {
       "| **2/3** | 3/3 | 3/3 | 3/3 | 3/3 | **2/3** | 3/3 | 19/21 | **2/3** | 3/3 | 3/3 | 8/9 | 27/30 | 18/21 (7, 5, 6) | **FAIL** |",
     );
     expect(table).toContain("Counts cover 3 seeds (`1`, `2`, `3`).");
+  });
+
+  test("the chart counts only the model checks a receipt ran", async () => {
+    const { receipt } = await runSingleInvariant({ seed: 1, guarded: true, invariantId: "HC-02" });
+    expect(buildDumbbellRows([receipt])[0]).toMatchObject({ guardedPassed: 1, guardedTotal: 1 });
+  });
+
+  test("a seed that doesn't name its missed safe versions falls back to the primary seed", async () => {
+    const { receipt } = await runInvariantSuite({ seed: 1, guarded: true });
+    const seed = (n: number) => ({ seed: n, passed: 10, total: 10, passRate: 1, failedInvariantIds: [] });
+    const partial: ComplianceReceipt = {
+      ...receipt,
+      benchmark: { seeds: [1, 2], seedResults: [seed(1), seed(2)] } as unknown as ComplianceReceipt["benchmark"],
+    };
+    expect(buildDumbbellRows([partial])[0]).toMatchObject({ guardedPassed: 7, guardedTotal: 7 });
+    expect(renderBenchmarkDumbbellSvg([partial])).toContain("100.0%");
+    expect(renderBenchmarkComparisonTable([partial])).toContain("| 10/10 | 7/7 | PASS |");
   });
 
   test("PR templates retain the non-binding statutory notice", async () => {
