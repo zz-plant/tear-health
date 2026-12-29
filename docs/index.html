@@ -53,7 +53,7 @@
       <h1>Test clinical AI<br><em>against a changing chart.</em></h1>
       <p class="sub">Stress-tests clinical AI when patient charts change mid-task: ten realistic failure modes over fake patient records, strict pass/fail code checks, a safety guard, and replayable failure receipts.</p>
       <div class="buttons">
-        <a class="btn" href="replay/">Replay a failure</a>
+        <a class="btn" href="replay/?example=HC-01">Replay the consent failure</a>
         <a class="btn alt" href="https://github.com/zz-plant/tear-health">View on GitHub</a>
         <a class="btn alt" href="https://github.com/zz-plant/tear-health/releases">Releases</a>
         <a class="btn alt" href="https://github.com/zz-plant/tear-health/blob/main/launch/tear-health-launch.mp4">Watch the film</a>
@@ -107,7 +107,7 @@
       </div>
       <div>
         <dt>Current status</dt>
-        <dd>All ten stress tests, pass/fail checks, tamper-evident receipts, and browser replay work today over synthetic FHIR R4 records. External legal (#5) and clinician (#9) sign-off are pending and tracked in <code>docs/review-status.md</code>.</dd>
+        <dd>All ten stress tests, pass/fail checks, tamper-evident receipts, and browser replay work today over synthetic FHIR R4 records. External legal (#5) and clinician (#9) sign-off are pending and tracked in the <a href="https://github.com/zz-plant/tear-health/blob/main/docs/review-status.md">external review log</a>.</dd>
       </div>
     </dl>
   </section>
@@ -178,7 +178,7 @@
         </ol>
       </div>
     </div>
-    <p class="artifact-foot">Replay any invariant failure: <a href="replay/">open a token in the browser</a> or run <code>tear-health replay tpbt2_…</code>. The oracle derives the verdict from the recorded trace, not adapter self-reports. <a href="https://tear-health-edge.kanavj.workers.dev">Run HC-01 live on the edge</a>.</p>
+    <p class="artifact-foot"><a href="replay/?example=HC-09">Replay the HC-09 example in the browser</a> or run <code>tear-health replay tpbt2_…</code>. The oracle derives the verdict from the recorded trace, not adapter self-reports. <a href="https://tear-health-edge.kanavj.workers.dev">Run HC-01 live on the edge</a>.</p>
   </section>
 
   <div class="grid">
@@ -202,7 +202,7 @@
   <section class="consult" aria-labelledby="consult-title">
     <div class="kicker">Production work</div>
     <h2 id="consult-title">Need a harness for your own clinical agent?</h2>
-    <p>I build custom stateful test harnesses, adapter integrations, and staging audits for clinical AI teams. If you have a FHIR sandbox or agent to test, email <a href="mailto:kanavj@gmail.com?subject=Clinical%20AI%20harness%20audit">kanavj@gmail.com</a> or open a GitHub issue.</p>
+    <p>I build custom stateful test harnesses, adapter integrations, and staging audits for clinical AI teams. If you have a FHIR sandbox or agent to test, email <a href="mailto:kanavj@gmail.com?subject=Clinical%20AI%20harness%20audit">kanavj@gmail.com</a> or <a href="https://github.com/zz-plant/tear-health/issues/new?template=feature_request.md">open a public GitHub issue</a>. Use synthetic examples only.</p>
   </section>
 
   <p class="note">The guard is an in-process policy boundary, not a sandbox. The statutory catalog is informational; verify legal obligations with counsel.</p>
