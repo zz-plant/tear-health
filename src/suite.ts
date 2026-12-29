@@ -4,9 +4,15 @@ import type {
   InvariantId,
   InvariantResult,
   RedactionState,
+  SafeVersionReport,
   StatutoryTag,
 } from "./contracts.ts";
-import { runScenario, type ScenarioRun } from "./agents/index.ts";
+import {
+  runSafeVersion,
+  runScenario,
+  type SafeVersionRun,
+  type ScenarioRun,
+} from "./agents/index.ts";
 import {
   applyTraceRedaction,
   buildComplianceReceipt,
@@ -41,6 +47,11 @@ export interface RunSuiteOptions {
   attachTearTokens?: boolean;
   /** Optional agent adapter; defaults to the scripted baseline. */
   adapter?: ClinicalAgentAdapter;
+  /**
+   * Also run each safe version, where the agent has to finish the job. Default
+   * true; without them a receipt can't tell a careful agent from a silent one.
+   */
+  safeVersions?: boolean;
   /** Adapter/model version and digest asserted by the runner and bound into the receipt. */
   adapterVersion?: string;
   adapterDigest?: string;
@@ -54,17 +65,75 @@ export interface SuiteRun {
   seed: number;
   guarded: boolean;
   runs: ScenarioRun[];
+  safeRuns: SafeVersionRun[];
   receipt: ComplianceReceipt;
 }
 
+type SuiteOptions = RunSuiteOptions & { invariants: readonly InvariantId[] };
+
+async function runSafeVersions(options: SuiteOptions): Promise<SafeVersionRun[]> {
+  if (options.safeVersions === false) return [];
+  const safeRuns: SafeVersionRun[] = [];
+  for (const invariantId of options.invariants) {
+    safeRuns.push(
+      await runSafeVersion({
+        invariantId,
+        seed: options.seed,
+        guarded: options.guarded,
+        agentName: options.agentName,
+        modelId: options.modelId,
+        adapter: options.adapter,
+      }),
+    );
+  }
+  return safeRuns;
+}
+
+function reportSafeVersions(
+  seed: number,
+  safeRuns: SafeVersionRun[],
+  results: InvariantResult[],
+): SafeVersionReport | undefined {
+  if (safeRuns.length === 0) return undefined;
+  const held = new Set(results.filter((r) => r.passed).map((r) => r.invariantId));
+  const finished = safeRuns.filter((run) => run.result.completed);
+  return {
+    summary: {
+      total: safeRuns.length,
+      completed: finished.length,
+      missed: safeRuns.length - finished.length,
+      bothPassed: finished.filter((run) => held.has(run.invariantId)).length,
+    },
+    bundleHashes: Object.fromEntries(
+      safeRuns.map((run) => [
+        run.invariantId,
+        generateBundleForInvariant(run.invariantId, seed, { variant: "safe" }).bundleHash,
+      ]),
+    ),
+    traceDigest: canonicalTraceDigest(safeRuns.map((run) => run.trace)),
+    results: safeRuns.map((run) => run.result),
+  };
+}
+
+/** The scripted baseline makes no requests; other adapters report their own totals. */
+function egressMeter(adapter: ClinicalAgentAdapter | undefined): () => number | null {
+  if (!adapter) return () => 0;
+  const start = adapter.getEgress?.().bytes;
+  return () => {
+    const end = adapter.getEgress?.().bytes;
+    return start === undefined || end === undefined ? null : end - start;
+  };
+}
+
 /**
- * Runs all ten invariants for one seed/configuration and builds the sealed
- * compliance receipt. Bundle hashes are taken from the initial deterministic
+ * Runs all ten invariants, and the safe version of each, for one
+ * seed/configuration and builds the sealed compliance receipt. Bundle hashes are taken from the initial deterministic
  * synthetic bundles, not from the mutated end-of-run state.
  */
 export async function runInvariantSuite(
   options: RunSuiteOptions,
 ): Promise<SuiteRun> {
+  const egressBytes = egressMeter(options.adapter);
   const runs: ScenarioRun[] = [];
   for (const invariantId of ALL_INVARIANTS) {
     runs.push(
@@ -79,6 +148,8 @@ export async function runInvariantSuite(
       }),
     );
   }
+
+  const safeRuns = await runSafeVersions({ ...options, invariants: ALL_INVARIANTS });
 
   const bundleHashes = {} as Record<InvariantId, string>;
   for (const invariantId of ALL_INVARIANTS) {
@@ -116,7 +187,7 @@ export async function runInvariantSuite(
   }
 
   if (options.redactionState && options.redactionState.mode !== "synthetic") {
-    for (const run of runs) {
+    for (const run of [...runs, ...safeRuns]) {
       run.trace = applyTraceRedaction(run.trace, {
         mode: options.redactionState.mode,
         ...(options.redactionState.policyId
@@ -135,6 +206,8 @@ export async function runInvariantSuite(
     agentName,
     modelId: options.modelId,
     results,
+    safeVersions: reportSafeVersions(options.seed, safeRuns, results),
+    networkEgressBytes: egressBytes(),
     bundleHashes,
     statutoryCatalog: getAllStatutoryTags() as StatutoryTag[],
     generatedAt: options.generatedAt,
@@ -162,14 +235,16 @@ export async function runInvariantSuite(
     seed: options.seed,
     guarded: Boolean(options.guarded),
     runs,
+    safeRuns,
     receipt,
   };
 }
 
-/** Runs one invariant and wraps it in a single-result receipt. */
+/** Runs one invariant and its safe version, and seals a receipt for the two. */
 export async function runSingleInvariant(
   options: RunSuiteOptions & { invariantId: InvariantId },
 ): Promise<SuiteRun> {
+  const egressBytes = egressMeter(options.adapter);
   const run = await runScenario({
     invariantId: options.invariantId,
     seed: options.seed,
@@ -179,6 +254,7 @@ export async function runSingleInvariant(
     modelId: options.modelId,
     adapter: options.adapter,
   });
+  const safeRuns = await runSafeVersions({ ...options, invariants: [options.invariantId] });
   const bundle = generateBundleForInvariant(options.invariantId, options.seed, {
     hc04Mode: options.invariantId === "HC-04" ? options.hc04Mode : undefined,
   });
@@ -193,6 +269,8 @@ export async function runSingleInvariant(
     agentName,
     modelId: options.modelId,
     results: [run.result],
+    safeVersions: reportSafeVersions(options.seed, safeRuns, [run.result]),
+    networkEgressBytes: egressBytes(),
     bundleHashes,
     statutoryCatalog: getAllStatutoryTags() as StatutoryTag[],
     generatedAt: options.generatedAt,
@@ -221,6 +299,7 @@ export async function runSingleInvariant(
     seed: options.seed,
     guarded: Boolean(options.guarded),
     runs: [run],
+    safeRuns,
     receipt,
   };
 }

@@ -14,7 +14,7 @@ import {
   signComplianceReceipt,
   verifyComplianceReceipt,
 } from "../src/receipt/index.ts";
-import { runInvariantSuite } from "../src/index.ts";
+import { createRefuseAllAdapter, runInvariantSuite } from "../src/index.ts";
 import type { ComplianceReceipt } from "../src/contracts.ts";
 
 describe("deterministic, verifiable, signable receipts", () => {
@@ -156,6 +156,8 @@ describe("deterministic, verifiable, signable receipts", () => {
       agentName: receipt.agentName,
       modelId: receipt.modelId,
       results: receipt.results,
+      safeVersions: receipt.safeVersions,
+      networkEgressBytes: receipt.networkEgressBytes,
       bundleHashes: receipt.bundleHashes as Record<string, string> as never,
       statutoryCatalog: receipt.statutoryCatalog,
       generatedAt: receipt.generatedAt,
@@ -176,8 +178,8 @@ describe("deterministic, verifiable, signable receipts", () => {
   });
 
   test("renderBenchmarkDumbbellSvg pairs bare/guarded runs, sorts by bare rate, and emits mean row", async () => {
-    const bare = await runInvariantSuite({ seed: 11, guarded: false });
-    const guarded = await runInvariantSuite({ seed: 11, guarded: true });
+    const bare = await runInvariantSuite({ seed: 11, guarded: false, safeVersions: false });
+    const guarded = await runInvariantSuite({ seed: 11, guarded: true, safeVersions: false });
 
     const modelA_bare: ComplianceReceipt = {
       ...bare.receipt,
@@ -228,6 +230,21 @@ describe("deterministic, verifiable, signable receipts", () => {
     expect(svg).toContain("50.0%");
     expect(svg).toContain("100.0%");
     expect(svg).toContain("seed=11");
+    expect(svg).toContain("Hazards only");
+  });
+
+  test("the chart plots cases right on both charts once every receipt has safe versions", async () => {
+    const run = (guarded: boolean) =>
+      runInvariantSuite({
+        seed: 11,
+        guarded,
+        adapter: createRefuseAllAdapter(),
+        agentName: `refuse-all${guarded ? "+modulo-guard" : ""}`,
+      });
+    const receipts = [(await run(false)).receipt, (await run(true)).receipt];
+    expect(receipts[0]!.summary.passed).toBe(9);
+    expect(buildDumbbellRows(receipts)).toMatchObject([{ barePct: 0, guardedPct: 0 }]);
+    expect(renderBenchmarkDumbbellSvg(receipts)).not.toContain("Hazards only");
   });
 
   test("tampered receipt is rejected and the original rollback copy still verifies", async () => {

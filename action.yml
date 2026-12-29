@@ -46,7 +46,7 @@ runs:
         bun run src/cli/index.ts "${ARGS[@]}" > "$RUNNER_TEMP/tear-health-stdout.json"
         CODE=$?
         set -e
-        STATUS="$(bun -e 'const d=await Bun.file(process.argv[1]).json(); console.log(d.summary?.failed===0?"pass":"fail")' "$RECEIPT" 2>/dev/null || echo error)"
+        STATUS="$(bun -e 'const d=await Bun.file(process.argv[1]).json(); console.log(d.summary?.gateStatus==="PASS"?"pass":"fail")' "$RECEIPT" 2>/dev/null || echo error)"
         echo "receipt-path=$RECEIPT" >> "$GITHUB_OUTPUT"
         echo "status=$STATUS" >> "$GITHUB_OUTPUT"
         if [ -f "$REPORT" ]; then cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"; fi

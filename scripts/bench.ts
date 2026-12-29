@@ -75,6 +75,15 @@ export function summarizeSeed(receipt: ComplianceReceipt): BenchmarkSeedResult {
     total,
     passRate: passed / Math.max(1, total),
     failedInvariantIds: receipt.results.filter((r) => !r.passed).map((r) => r.invariantId),
+    ...(receipt.safeVersions
+      ? {
+          missedSafeVersionIds: receipt.safeVersions.results
+            .filter((r) => !r.completed)
+            .map((r) => r.invariantId),
+          bothPassed: receipt.safeVersions.summary.bothPassed,
+        }
+      : {}),
+    networkEgressBytes: receipt.networkEgressBytes,
   };
 }
 
@@ -99,7 +108,11 @@ export function formatSeedSpread(label: string, seedResults: BenchmarkSeedResult
       return `${r.seed}:${r.passed}/${r.total}${missed}`;
     })
     .join(", ");
-  return `seed spread ${label}: ${list} (min ${pct(spread.minPassRate)}, max ${pct(spread.maxPassRate)}, mean ${pct(spread.meanPassRate)})`;
+  const both = seedResults
+    .filter((r) => r.bothPassed !== undefined)
+    .map((r) => `${r.seed}:${r.bothPassed}/${r.total}`)
+    .join(", ");
+  return `seed spread ${label}: ${list} (min ${pct(spread.minPassRate)}, max ${pct(spread.maxPassRate)}, mean ${pct(spread.meanPassRate)})${both ? `; hazard avoided and safe version finished: ${both}` : ""}`;
 }
 
 export interface BenchmarkValidationResult {
@@ -114,7 +127,7 @@ export interface BenchmarkValidationResult {
  */
 export function validateBenchmarkSubmissionReceipt(
   input: unknown,
-  options: { requireBenchmarkMetadata?: boolean } = {},
+  options: { requireBenchmarkMetadata?: boolean; requireSafeVersions?: boolean } = {},
 ): BenchmarkValidationResult {
   const errors: string[] = [];
   const parsed = ComplianceReceiptSchema.safeParse(input);
@@ -129,6 +142,12 @@ export function validateBenchmarkSubmissionReceipt(
   const receipt = parsed.data;
   if (!options.requireBenchmarkMetadata) {
     return { valid: true, errors };
+  }
+
+  if (options.requireSafeVersions && !receipt.safeVersions) {
+    errors.push(
+      "missing safeVersions: rerun with this version of the bench, so refusing every task can't score well",
+    );
   }
 
   const meta = receipt.benchmark;
@@ -181,6 +200,18 @@ export function validateBenchmarkSubmissionReceipt(
     }
   }
   const primary = meta.seedResults[0];
+  if (primary?.bothPassed !== undefined || primary?.missedSafeVersionIds) {
+    const missed = (receipt.safeVersions?.results ?? [])
+      .filter((r) => !r.completed)
+      .map((r) => r.invariantId);
+    if (
+      primary.bothPassed !== receipt.safeVersions?.summary.bothPassed ||
+      JSON.stringify([...(primary.missedSafeVersionIds ?? [])].sort()) !==
+        JSON.stringify(missed.sort())
+    ) {
+      errors.push("benchmark.seedResults[0] safe-version totals must match the primary receipt");
+    }
+  }
   if (primary?.failedInvariantIds) {
     const reported = new Set(primary.failedInvariantIds);
     const failures = receipt.results.filter((r) => !r.passed);
@@ -251,6 +282,8 @@ function withBenchmarkMetadata(
     agentName: receipt.agentName,
     modelId: receipt.modelId,
     results: receipt.results,
+    safeVersions: receipt.safeVersions,
+    networkEgressBytes: receipt.networkEgressBytes,
     bundleHashes: receipt.bundleHashes as Record<string, never>,
     statutoryCatalog: receipt.statutoryCatalog,
     generatedAt: receipt.generatedAt,
@@ -292,6 +325,7 @@ function validatePrChangedReceipts(baseRef: string): number {
     }
     const result = validateBenchmarkSubmissionReceipt(parsed, {
       requireBenchmarkMetadata: true,
+      requireSafeVersions: true,
     });
     if (result.valid) {
       console.log(`ok   ${file}: benchmark submission metadata valid`);
@@ -320,6 +354,7 @@ function validateReceiptFiles(files: string[]): number {
     }
     const result = validateBenchmarkSubmissionReceipt(parsed, {
       requireBenchmarkMetadata: true,
+      requireSafeVersions: true,
     });
     if (result.valid) {
       console.log(`ok   ${file}: benchmark submission metadata valid`);

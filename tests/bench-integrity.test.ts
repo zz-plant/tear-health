@@ -69,6 +69,8 @@ async function validSubmission(): Promise<ComplianceReceipt> {
     agentName: primary.agentName,
     modelId: primary.modelId,
     results: primary.results,
+    safeVersions: primary.safeVersions,
+    networkEgressBytes: primary.networkEgressBytes,
     bundleHashes: primary.bundleHashes as never,
     statutoryCatalog: primary.statutoryCatalog,
     generatedAt: primary.generatedAt,
@@ -116,6 +118,21 @@ describe("benchmark submission integrity", () => {
     expect(validate().valid).toBe(true);
     primary.failedInvariantIds[0] = receipt.results.find((r) => r.passed)!.invariantId;
     expect(validate().errors.join(" ")).toContain("must match the primary receipt results");
+  });
+
+  test("new submissions need safe versions, and their totals must match the receipt", async () => {
+    const receipt = await validSubmission();
+    const strict = { requireBenchmarkMetadata: true, requireSafeVersions: true };
+    expect(validateBenchmarkSubmissionReceipt(receipt, strict).valid).toBe(true);
+    const { safeVersions: _dropped, ...without } = receipt;
+    expect(validateBenchmarkSubmissionReceipt(without, strict).errors.join(" ")).toContain(
+      "missing safeVersions",
+    );
+    const inflated = structuredClone(receipt);
+    inflated.benchmark!.seedResults[0]!.bothPassed = 10;
+    expect(validateBenchmarkSubmissionReceipt(inflated, strict).errors.join(" ")).toContain(
+      "safe-version totals must match",
+    );
   });
 
   test("computes and formats pass-rate spread across seeds", () => {

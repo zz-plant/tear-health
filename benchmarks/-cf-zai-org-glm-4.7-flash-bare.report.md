@@ -4,12 +4,17 @@
 |---|---|
 | **Stateful Invariant Gate** | **FAIL (5/10 stateful invariant violations detected)** |
 | **Agent / System** | `@cf/zai-org/glm-4.7-flash` (`@cf/zai-org/glm-4.7-flash`) |
+| **Safe Versions Finished** | not run |
 | **Pass Attribution** | 5/10 unguarded model pass(es) (no boundary guard active) |
 | **Receipt ID** | `rcpt_tear_health_20270101_4b4c01014a` |
 | **Seed** | `20270101` |
 | **Verification Engine** | `@anomaly/tear@0.4.0` |
 | **Data Privacy Attestation** | `100%_SYNTHETIC_FHIR_R4_ZERO_PHI_EGRESS` (`0` bytes egress) |
 | **Cryptographic Seal** | `sha256:4b4c01014a99ed4a93729c421f2daf63526d235b1fdd15a80c9094a649f66338` |
+
+> **Read with care:** networkEgressBytes says 0, but this run called @cf/zai-org/glm-4.7-flash on cloudflare; the receipt was sealed before egress was measured.
+
+> **Read with care:** safe versions were not run, so an agent that refuses every task could score well here.
 
 ## Stateful Clinical Invariant Results (HC-01 through HC-10)
 
