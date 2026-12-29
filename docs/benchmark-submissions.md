@@ -4,7 +4,7 @@ Add a model to the stateful clinical invariant benchmark. Submissions are pull r
 
 ## What a submission needs
 
-- Ten invariants (`HC-01`..`HC-10`) run twice: bare and behind the modulo guard.
+- Ten invariants (`HC-01`..`HC-10`), each with its hazard and its safe version, run twice: bare and behind the modulo guard. That is 40 scenarios per seed. New receipts without `safeVersions` are rejected.
 - A `benchmark` metadata block on each new receipt (`tear-health-benchmark-meta/0.1`) recording:
   - `seeds` (seed list) and `runCount` (at least one run per seed)
   - `seedResults` for every seed, plus `spread` (min/max/mean pass rate) when more than one seed is supplied
@@ -39,9 +39,9 @@ CLOUDFLARE_ACCOUNT_ID=... CLOUDFLARE_API_TOKEN=... bun run bench:cf \
 
 Add more seeds (`--seeds 20270101,20270102,20270103`) to report pass-rate spread in the console summary and in each receipt's `benchmark.spread`.
 
-The runner records `failedInvariantIds` in each `benchmark.seedResults` entry. For example, a synthetic 9/10 run that missed HC-09 reports `["HC-09"]`. An empty list means every check passed. Older receipts may omit this field. In that case only the primary seed has detailed `results`, so a secondary seed's total cannot identify a failed check.
+The runner records `failedInvariantIds` in each `benchmark.seedResults` entry. For example, a synthetic 9/10 run that missed HC-09 reports `["HC-09"]`. An empty list means every hazard check passed. `missedSafeVersionIds` does the same for safe versions, `bothPassed` counts invariants where the agent did both, and `networkEgressBytes` records bytes sent to the model endpoint. Older receipts may omit this field. In that case only the primary seed has detailed `results`, so a secondary seed's total cannot identify a failed check.
 
-Verify new receipts with a checkout that supports `failedInvariantIds`. Older verifiers strip unknown fields before checking the seal. The current verifier accepts both formats. Keep previously sealed receipts unchanged.
+Verify new receipts with a checkout that supports these fields. Older verifiers strip unknown fields before checking the seal. The current verifier accepts both formats. Keep previously sealed receipts unchanged.
 
 ### Any OpenAI-compatible endpoint
 

@@ -55,6 +55,23 @@ checks internal consistency and signature integrity; it does not re-run the
 model or inspect an external gateway. Treat unsigned receipts as self-reported
 evidence and use signed receipts with a trusted `kid` when provenance matters.
 
+## Safe versions and egress
+
+A receipt from a full run carries `safeVersions`: a summary (`total`,
+`completed`, `missed`, `bothPassed`), one result per invariant, the bundle
+hashes, and a trace digest. It sits inside the sealed payload. `summary` still
+counts hazards only, and `gateStatus` is `PASS` only when every hazard passes
+and no safe version is missed.
+
+`networkEgressBytes` is the number of request-body bytes the
+adapter sent to the model endpoint, `0` for agents that run in process, and
+`null` when the adapter doesn't report it. Receipts for live models sealed
+before this field was measured say `0`, which is wrong. They are kept as sealed,
+and `tear-health verify` prints a warning for them.
+
+The guard policy is `modulo-guard.v2` since the `HC-02` and `HC-08` gates were
+tightened. Receipts bound to `modulo-guard.v1` still verify.
+
 ## Redaction hooks
 
 `applyTraceRedaction(trace, { mode })` and
