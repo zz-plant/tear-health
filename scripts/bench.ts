@@ -644,7 +644,7 @@ async function main(): Promise<void> {
         suite: undefined as SuiteRun | undefined,
       }));
       const tracePath = `${outDir}/traces/${fileSlug}.json.gz`;
-      const saveTraces = async () => {
+      const saveTraces = async (path = tracePath) => {
         const body = JSON.stringify({
           model,
           guarded,
@@ -663,7 +663,7 @@ async function main(): Promise<void> {
           replies: jobs.flatMap((job) => job.recorder.replies),
         });
         const bytes = Bun.gzipSync(new TextEncoder().encode(body));
-        await Bun.write(tracePath, bytes);
+        await Bun.write(path, bytes);
         return `sha256:${new Bun.CryptoHasher("sha256").update(bytes).digest("hex")}`;
       };
       const runSeed = async (job: (typeof jobs)[number]): Promise<void> => {
@@ -694,7 +694,8 @@ async function main(): Promise<void> {
       try {
         await runAll(jobs.map((job) => () => runSeed(job)), parallel);
       } catch (error) {
-        await saveTraces();
+        // An earlier receipt still points at tracePath, so a stopped run gets its own file.
+        await saveTraces(`${outDir}/traces/${fileSlug}.partial.json.gz`);
         throw error;
       }
       const traceSha256 = await saveTraces();

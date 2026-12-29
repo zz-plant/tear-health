@@ -1,5 +1,5 @@
 import { afterAll, expect, test } from "bun:test";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -84,6 +84,8 @@ test("a run stops at its spend limit and keeps what it has", async () => {
     },
   });
   const dir = join(outDir, "limited");
+  mkdirSync(join(dir, "traces"), { recursive: true });
+  writeFileSync(join(dir, "traces/mock-bare.json.gz"), "saved by an earlier run");
   const bench = Bun.spawn(
     ["bun", "run", "scripts/bench.ts", "--models", "mock", "--base-url", `http://localhost:${server.port}/v1`, "--provider", "openai-compat", "--seeds", "1", "--out-dir", dir, "--max-usd", "0.5", "--usd-per-million", "0.10/0.30"],
     { cwd: join(import.meta.dir, ".."), stdout: "pipe", stderr: "pipe", env: { ...process.env, OPENAI_API_KEY: "test-key-value" } },
@@ -94,9 +96,10 @@ test("a run stops at its spend limit and keeps what it has", async () => {
   expect(progress).toContain("reached the $0.5 limit");
   expect(served).toBe(5);
   const saved = JSON.parse(
-    new TextDecoder().decode(Bun.gunzipSync(readFileSync(join(dir, "traces/mock-bare.json.gz")))),
+    new TextDecoder().decode(Bun.gunzipSync(readFileSync(join(dir, "traces/mock-bare.partial.json.gz")))),
   ) as { replies: unknown[] };
   expect(saved.replies).toHaveLength(5);
+  expect(readFileSync(join(dir, "traces/mock-bare.json.gz"), "utf8")).toBe("saved by an earlier run");
 }, 30_000);
 
 test("runs side by side score the same as runs in order, and hide the account id", async () => {
