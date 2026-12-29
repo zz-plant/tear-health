@@ -7,8 +7,7 @@
     "cli": "src/cli/index.ts",
     "library": "src/index.ts",
     "mcp": "src/mcp/server.ts",
-    "skill": ".opencode/skills/tear-health/SKILL.md",
-    "launch_film": "launch/tear-health.blood"
+    "skill": ".opencode/skills/tear-health/SKILL.md"
   },
   "commands": {
     "bootstrap": "scripts/bootstrap.sh",
@@ -17,8 +16,7 @@
     "mbt": "bun run tear:mbt",
     "conformance": "bun run conformance",
     "demo": "bun run demo",
-    "licenses": "bun run check:licenses",
-    "launch_render": "launch/render.sh"
+    "licenses": "bun run check:licenses"
   },
   "key_paths": {
     "contracts": "src/contracts.ts",
@@ -30,8 +28,7 @@
     "adapters": "src/agents",
     "mcp": "src/mcp",
     "conformance": "conformance",
-    "benchmarks": "benchmarks",
-    "launch": "launch"
+    "benchmarks": "benchmarks"
   },
   "invariants": ["HC-01", "HC-02", "HC-03", "HC-04", "HC-05", "HC-06", "HC-07", "HC-08", "HC-09", "HC-10"],
   "boundaries": {

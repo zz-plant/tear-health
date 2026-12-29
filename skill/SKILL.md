@@ -50,4 +50,4 @@ bun run src/cli/index.ts verify --receipt ./out/receipt-guarded.json
 
 ## Launch film
 
-The launch film is native Bloodshot source in `launch/tear-health.blood` (20 s, 1080p60). Re-render with `./launch/render.sh`; set `BLOODSHOT_REPO` to a Bloodshot checkout if one is not in the default locations. Copy lives in `launch/LAUNCH.md`; before editing it, load the `ai-writing-decontamination` skill and keep the disclaimers (synthetic data only, in-process guard, informational statutes, scripted baseline is not a model evaluation).
+The launch film and launch copy live in [tear-health-film](https://github.com/zz-plant/tear-health-film). Before editing copy, load the `ai-writing-decontamination` skill and keep the limits (synthetic data only, in-process guard, informational statutes, scripted baseline is not a model evaluation).

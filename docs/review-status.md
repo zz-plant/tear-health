@@ -11,7 +11,7 @@ determination.
 | --- | --- |
 | Reviewer role | Engineering citation inventory (**not legal counsel**) |
 | Date | 2026-12-27 |
-| Scope | `src/statutes/catalog.ts`, `README.md`, `launch/copy.md`, `launch/blog-post.md`, `launch/LAUNCH.md`, `docs/index.html` |
+| Scope | `src/statutes/catalog.ts`, `README.md`, `docs/index.html`, and `copy.md`, `blog-post.md` and `LAUNCH.md` (now in [tear-health-film](https://github.com/zz-plant/tear-health-film)) |
 | External counsel sign-off | **PENDING** |
 
 Engineering checks completed:

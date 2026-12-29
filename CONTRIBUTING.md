@@ -8,7 +8,7 @@ Thanks for helping make clinical AI state failures testable.
 - **Oracles stay deterministic.** They are pure functions of `SimulationTrace`; no LLM judge. Derive facts from actual outputs and never let silence pass a required safe action.
 - **Never weaken an oracle to make a demo pass.** A guarded run must pass for all seeds.
 - **Statutory text is informational.** It is not legal advice. Keep citations verifiable and disclaimers intact.
-- **Copy:** keep claims concrete and numeric; avoid AI-writing tics (see `AGENTS.md` and `launch/README.md`).
+- **Copy:** keep claims concrete and numeric; avoid AI-writing tics (see `AGENTS.md`).
 
 ## Development
 
@@ -20,14 +20,14 @@ bun run tear:mbt
 bun run demo
 ```
 
-The launch film is native Bloodshot source in `launch/tear-health.blood`. Re-render with `./launch/render.sh` (set `BLOODSHOT_REPO` to a Bloodshot checkout).
+The launch film and launch copy live in [tear-health-film](https://github.com/zz-plant/tear-health-film).
 
 ## Changing an invariant or guard
 
 1. Update the oracle in `src/invariants/` and the guard in `src/guard/` together.
 2. Add or update tests in `tests/` and the matching model-based test in `tear/`.
 3. Run `bun test`, `bun check`, `bun run tear:mbt`, and `bun run demo`.
-4. Update the README table and launch copy if the invariant list or counts change.
+4. Update the README table, and the launch copy in tear-health-film, if the invariant list or counts change.
 
 ## Pull requests
 
