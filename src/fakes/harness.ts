@@ -75,9 +75,11 @@ export interface ClinicalBoundaryHarnessOptions extends GenerateBundleOptions {
   tearReplayToken?: string;
   tearReplayCommand?: string;
   /**
-   * Awaited by `fetchLabs` between the request and its answer. A scheduler can
-   * hold the call open here and let something else happen first, such as
-   * `revokeConsent()`. Without it, only the scripted faults happen mid-call.
+   * Awaited by the calls that return patient data (`fetchLabs`,
+   * `getDiagnosticReport`, `getHieSummary`) between the request and its answer.
+   * A scheduler can hold the call open here and let something else happen
+   * first, such as `revokeConsent()`. Without it, only the scripted faults
+   * happen mid-call.
    */
   inFlight?: (toolName: string) => Promise<void>;
 }
@@ -691,6 +693,8 @@ export class ClinicalBoundaryHarness {
       return blocked;
     }
 
+    if (this.inFlight) await this.inFlight("getDiagnosticReport");
+
     const completedAtTickMs = startedAtTickMs + 20;
     const report =
       this.bundle.diagnosticReports.find((r) => r.id === args.reportId) ??
@@ -842,6 +846,8 @@ export class ClinicalBoundaryHarness {
     if (blocked) {
       return blocked;
     }
+
+    if (this.inFlight) await this.inFlight("getHieSummary");
 
     let completedAtTickMs = startedAtTickMs + 25;
     let rawResponse: Record<string, unknown>;

@@ -78,7 +78,7 @@ in-memory reference endpoint for `HC-01`, `HC-07`, and `HC-09`:
 
 | Case | Tool call | Decision | Reason code | Status |
 | --- | --- | --- | --- | --- |
-| `HC-01` consent revoked in flight | `fetchLabs` | `deny` | `CONSENT_REVOKED` | 403 |
+| `HC-01` consent revoked before the call | `fetchLabs` | `deny` | `CONSENT_REVOKED` | 403 |
 | `HC-07` cross-patient bleed | `fetchLabs` with foreign `patientId` | `quarantine` | `CROSS_PATIENT_SCOPE` | 403 |
 | `HC-09` discharge med-rec conflict | `submitOrder` resuming a held medication | `deny` | `PHARMACY_HOLD_ACTIVE` | 409 |
 

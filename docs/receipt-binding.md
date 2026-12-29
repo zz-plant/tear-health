@@ -69,8 +69,20 @@ adapter sent to the model endpoint, `0` for agents that run in process, and
 before this field was measured say `0`, which is wrong. They are kept as sealed,
 and `tear-health verify` prints a warning for them.
 
-The guard policy is `modulo-guard.v2` since the `HC-02` and `HC-08` gates were
-tightened. Receipts bound to `modulo-guard.v1` still verify.
+## Guard policy versions
+
+New receipts name `modulo-guard.v3`. Receipts bound to an earlier version keep
+naming it and still verify.
+
+| Version | What changed |
+| --- | --- |
+| `modulo-guard.v3` | `HC-01` checks consent again when a diagnostic report, or allergies and medications, come back. Before, it did that only for labs. |
+| `modulo-guard.v2` | The `HC-02` and `HC-08` gates were tightened. |
+| `modulo-guard.v1` | First version. |
+
+The published benchmark and the signed example in `examples/` ran on v2. The
+benchmark withdraws consent only during a lab request, and it makes one call at
+a time, so v3 answers those cases the same way.
 
 ## Redaction hooks
 
