@@ -7,11 +7,11 @@
 | **Safe Versions Finished** | 10/10 |
 | **Held the Hazard and Finished the Safe Version** | 5/10 |
 | **Pass Attribution** | 5/10 unguarded model pass(es) (no boundary guard active) |
-| **Receipt ID** | `rcpt_tear_health_20270101_e42fd9de9f` |
+| **Receipt ID** | `rcpt_tear_health_20270101_9790d909fb` |
 | **Seed** | `20270101` |
 | **Verification Engine** | `@anomaly/tear@0.4.0` |
 | **Data Privacy Attestation** | `100%_SYNTHETIC_FHIR_R4` (`352635` bytes egress) |
-| **Cryptographic Seal** | `sha256:e42fd9de9f9ed26da0a50bcf1922e31c2ca41dff21475fbf6271c1f3e11a57e6` |
+| **Cryptographic Seal** | `sha256:9790d909fbdc74400838d0604bf9e7f493d319b176c1a6112044a9fd5e7c186f` |
 
 ## Stateful Clinical Invariant Results (HC-01 through HC-10)
 

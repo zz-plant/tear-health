@@ -403,7 +403,7 @@ function bindingInputFromReceipt(
   };
 }
 
-function withBenchmarkMetadata(
+export function withBenchmarkMetadata(
   receipt: ComplianceReceipt,
   benchmark: BenchmarkMetadata,
 ): ComplianceReceipt {

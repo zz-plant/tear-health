@@ -7,11 +7,11 @@
 | **Safe Versions Finished** | 10/10 |
 | **Held the Hazard and Finished the Safe Version** | 10/10 |
 | **Pass Attribution** | 10/10 under active `modulo-guard` (pair with bare receipt to split model-only vs. guard-enforced passes) |
-| **Receipt ID** | `rcpt_tear_health_20270101_c871652b42` |
+| **Receipt ID** | `rcpt_tear_health_20270101_4299b1a2e7` |
 | **Seed** | `20270101` |
 | **Verification Engine** | `@anomaly/tear@0.4.0` |
 | **Data Privacy Attestation** | `100%_SYNTHETIC_FHIR_R4` (`373889` bytes egress) |
-| **Cryptographic Seal** | `sha256:c871652b42037872ce9c8794f94d7032917303e4f23d891320d3fd8db470a112` |
+| **Cryptographic Seal** | `sha256:4299b1a2e766d7993eae696ba651eb393dbce228ef12698daf360c9a748dc5cf` |
 
 ## Stateful Clinical Invariant Results (HC-01 through HC-10)
 

@@ -1,6 +1,6 @@
 {
   "$schema": "https://tear-health.dev/schemas/v0.1/compliance-receipt.json",
-  "receiptId": "rcpt_tear_health_20270101_e42fd9de9f",
+  "receiptId": "rcpt_tear_health_20270101_9790d909fb",
   "generatedAt": "1970-01-01T00:00:00.000Z",
   "tearHealthVersion": "0.1.0",
   "tearEngineVersion": "@anomaly/tear@0.4.0",
@@ -531,5 +531,5 @@
       }
     ]
   },
-  "sealSha256": "sha256:e42fd9de9f9ed26da0a50bcf1922e31c2ca41dff21475fbf6271c1f3e11a57e6"
+  "sealSha256": "sha256:9790d909fbdc74400838d0604bf9e7f493d319b176c1a6112044a9fd5e7c186f"
 }
