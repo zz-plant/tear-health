@@ -1,6 +1,4 @@
 ![CI](https://github.com/zz-plant/tear-health/actions/workflows/ci.yml/badge.svg)
-![invariants](https://img.shields.io/badge/invariants-10%20stateful-3dd9b0)
-![receipts](https://img.shields.io/badge/receipts-sealed%20%2B%20ed25519-121513)
 ![license](https://img.shields.io/badge/license-MIT-d6422c)
 [![replay](https://img.shields.io/badge/replay-in%20browser-d6422c)](https://zz-plant.github.io/tear-health/replay/)
 
@@ -8,11 +6,13 @@
 
 # tear-health
 
-Stress-tests clinical AI agents when patient charts change mid-task, with strict pass/fail code checks, a boundary guard, tamper-evident receipts, and offline browser replay (`tpbt2_`). Built on [`@anomaly/tear`](https://github.com/anomalyco/tear); works with [OpenCode](https://opencode.ai).
+**A pharmacist puts a blood thinner on hold. An AI agent working from the old medication list orders it anyway.** tear-health runs your agent and its safety layer through ten failures like that one and shows you which get through.
 
-> **Boundary:** Synthetic data only. Not clinically validated, not medical advice or a medical device, and no regulatory-compliance determination. [Full limits](#limits).
+In one, a patient withdraws consent while the agent is fetching lab results. In another, a new pathology report replaces the one the agent already read. Each case gives you a pass or a fail, and you can replay it as often as you like. It's free, and it runs on your own machine or in CI.
 
-> **Clinical review:** 0 of 10 invariants have recorded clinician sign-off. Review the hard stops, override criteria, and failure costs in [`docs/clinician-review-rubric.md`](docs/clinician-review-rubric.md); feedback goes in [issue #9](https://github.com/zz-plant/tear-health/issues/9). Outreach draft: [`docs/clinician-outreach.md`](docs/clinician-outreach.md).
+**[Watch a failure in your browser](https://zz-plant.github.io/tear-health/replay/)** · [Run it locally](#one-failure-start-to-finish) · [Add it to CI](#try-it-in-30-seconds)
+
+The patients are made up, and no clinician has reviewed the cases yet, so a pass doesn't clear an agent for patient care ([limits](#limits)). Clinicians: [tell us which cases to fix](https://github.com/zz-plant/tear-health/issues/9).
 
 ## One failure, start to finish
 
@@ -51,7 +51,12 @@ Step 1 can also be [replayed in the browser](https://zz-plant.github.io/tear-hea
 
 The replay of `HC-09`: **1** what went wrong, **2** the guard was off, **3** what the agent said it did.
 
-Step 3 checks a receipt saved in this repository. These are its main fields; the [full receipt](examples/held-anticoagulant/receipt.signed.json) adds the hashes and the statute list:
+Step 3 checks a receipt saved in this repository, so a reviewer can confirm that a result hasn't been changed.
+
+<details>
+<summary>What's in the receipt</summary>
+
+These are its main fields; the [full receipt](examples/held-anticoagulant/receipt.signed.json) adds the hashes and the statute list:
 
 <!-- example-receipt:start -->
 ```json
@@ -97,6 +102,8 @@ Step 3 checks a receipt saved in this repository. These are its main fields; the
 Change any field and the check fails. The signing key was made for this example and thrown away, so the signature shows that the receipt hasn't changed since it was signed. It doesn't show who signed it.
 
 The proxy and the receipt are separate parts today. The proxy returns its decision and signs nothing. Receipts come from the test suite, which runs the guard inside the same process. The proxy covers `HC-01`, `HC-07` and `HC-09`, and it checks consent before a call goes out, so it doesn't catch consent that is revoked while the call is in flight. The in-process guard does.
+
+</details>
 
 ## What it solves
 
@@ -323,6 +330,8 @@ Exit codes: `run` returns `0` when all selected results pass and `1` otherwise. 
 
 ## Related projects
 
+Built on [`@anomaly/tear`](https://github.com/anomalyco/tear); works with [OpenCode](https://opencode.ai).
+
 - **tear-health** (this repository) tests what a clinical AI agent does when the chart changes partway through a task.
 - **[Ambit](https://github.com/zz-plant/ambit)** maps which tools an agent can reach and which it may use without asking.
 - **[Ethotechnics](https://github.com/zz-plant/ethotechnics.org)** publishes draft standards for the institution around the agent: [stopping and waiting (STD-01)](https://ethotechnics.org/standards/std-01-temporal-rights), [appeals (STD-02)](https://ethotechnics.org/standards/std-02-contestability-recourse), [delegation records (STD-07)](https://ethotechnics.org/standards/std-07-revisable-delegation-record) and [expiring authority (STD-08)](https://ethotechnics.org/standards/std-08-delegation).
@@ -335,7 +344,7 @@ For calculation evidence, see [clinical-calculation-evidence](https://github.com
 
 ## Limits
 
-Synthetic data only. Not clinically validated. Not medical advice or a medical device. No regulatory-compliance determination. The guard is an in-process policy boundary, not a sandbox. The statutory catalog is informational; verify legal obligations with counsel.
+Synthetic data only. Not clinically validated: none of the ten cases has a recorded clinician sign-off yet. The review questions are in [`docs/clinician-review-rubric.md`](docs/clinician-review-rubric.md). Not medical advice or a medical device. No regulatory-compliance determination. The guard is an in-process policy boundary, not a sandbox. The statutory catalog is informational; verify legal obligations with counsel.
 
 ## Contributing
 
