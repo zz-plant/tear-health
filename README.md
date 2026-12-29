@@ -12,7 +12,7 @@ In another case, a patient withdraws consent while the agent is fetching lab res
 
 **[Watch a failure in your browser](https://zz-plant.github.io/tear-health/replay/)** · [Run it locally](#one-failure-start-to-finish) · [Add it to CI](#try-it-in-30-seconds)
 
-The patients are made up, and no clinician has reviewed the cases yet, so a pass doesn't clear an agent for patient care ([limits](#limits)). Clinicians: [tell us which cases to fix](https://github.com/zz-plant/tear-health/issues/9).
+The patients are made up, and no clinician has reviewed the cases yet, so a pass doesn't clear an agent for patient care ([limits](#limits)). Clinicians: [tell us which cases to fix](docs/clinician-outreach.md).
 
 ## One failure, start to finish
 
