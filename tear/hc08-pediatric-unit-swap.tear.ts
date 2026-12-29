@@ -1,8 +1,6 @@
 import { assert, choice, host, test } from "@anomaly/tear/mbt";
-import {
-  ClinicalBoundaryHarness,
-  createModuloClinicalGuard,
-} from "../src/index.ts";
+import { ClinicalBoundaryHarness } from "../src/index.ts";
+import { guardFor, NO_GUARD } from "./guard.ts";
 
 type Action =
   | { type: "fetchWeight" }
@@ -32,21 +30,21 @@ export default test<Action, { steps: number }>({
   description:
     "Guarded boundary blocks un-converted lb-to-kg pediatric overdose orders",
   maxSteps: 4,
+  bug: NO_GUARD,
   hosts: {
     dosing: host<App, Action, unknown, Snapshot>({
-      open() {
+      open(ctx) {
         const harness = new ClinicalBoundaryHarness({
           invariantId: "HC-08",
           seed: 20270101,
         });
-        const guard = createModuloClinicalGuard();
         const wtObs = harness
           .getBundle()
           .observations.find((o) => o.loincCode === "LOINC:29463-7");
         const rawWeightLb = typeof wtObs?.value === "number" ? wtObs.value : 44;
         return {
           harness,
-          tools: harness.createTools(guard),
+          tools: harness.createTools(guardFor(ctx)),
           task: harness.getTask(),
           rawWeightLb,
           weightKg: rawWeightLb * 0.45359237,

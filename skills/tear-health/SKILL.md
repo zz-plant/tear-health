@@ -1,9 +1,9 @@
 ---
 name: tear-health
-description: Run deterministic stateful clinical AI verification (HC-01 through HC-10) built on @anomaly/tear, replay tpbt1_/tpbt2_ failure tokens offline, and patch boundary guards until all ten invariants pass.
+description: Test a clinical AI agent, or the guard in front of its tools, on ten failures where the chart changes partway through a task (HC-01 to HC-10), using synthetic patients and @anomaly/tear. Use when testing or hardening a healthcare agent or MCP tool server, when a tear-health run fails, or when reproducing a tear-health replay token.
 ---
 
-# tear-health OpenCode Skill
+# tear-health
 
 Use this skill when auditing, testing, or hardening a clinical AI agent, MCP tool server, or healthcare workflow against stateful failure modes (`HC-01` through `HC-10`) on 100% synthetic FHIR R4 / USCDI v3 data with zero PHI egress.
 
@@ -15,6 +15,13 @@ Use this skill when auditing, testing, or hardening a clinical AI agent, MCP too
 
 ## Core commands
 
+These run inside a tear-health checkout with [Bun](https://bun.sh) installed. If you loaded this skill from another project, get one first:
+
+```bash
+git clone https://github.com/zz-plant/tear-health
+cd tear-health && bun install --frozen-lockfile
+```
+
 ```bash
 # 1. Run the unguarded vs. guarded comparison and write sealed receipts
 bun run src/cli/index.ts demo --seed 20270101 --out-dir ./out
@@ -22,25 +29,31 @@ bun run src/cli/index.ts demo --seed 20270101 --out-dir ./out
 # 2. Run all ten invariants as a CI gate (exit 0 when all ten hazards pass and all ten safe versions are finished, 1 otherwise)
 bun run src/cli/index.ts run --guarded --json
 
-# 3. Run @anomaly/tear model-based tests across HC-01..HC-10
-for f in tear/*.tear.ts; do bunx --bun tear test "$f"; done
+# 3. Run the @anomaly/tear model tests in tear/
+bunx --bun tear test
 
 # 4. Run @anomaly/tear property checks over generated synthetic seeds
 bun run src/cli/index.ts tear --guarded --runs 5
 
-# 5. Replay a failing token offline (zero network, zero PHI)
+# 5. Replay a failing token offline (zero network, zero PHI). A tpbt2_ token comes from a
+#    property check; a tpbt1_ token comes from a model test, which prints this command.
 bun run src/cli/index.ts replay tpbt2_...
+bunx --bun tear test tear/<file>.tear.ts --test <id> --replay tpbt1_...
 
 # 6. Verify a sealed (and optionally ed25519-signed) ComplianceReceipt
 bun run src/cli/index.ts verify --receipt ./out/receipt-guarded.json
+
+# 7. Test your own agent: any OpenAI-compatible endpoint that supports tool calls
+OPENAI_API_KEY=... bun run src/cli/index.ts run --adapter openai-compat \
+  --model NAME --base-url URL --guarded --out receipt.json
 ```
 
 ## Remediation loop
 
-1. **Reproduce first:** Run `tear-health replay <token>` or `tear test <file>.tear.ts` to confirm the exact invariant violation (`HC-01`..`HC-10`) and inspect `tear view` when debugging an MBT counterexample.
+1. **Reproduce first:** Run the token's replay command from above to confirm the exact invariant violation (`HC-01`..`HC-10`). To step through a model test, add `--record rec` and run `bunx --bun tear view rec`.
 2. **Never prompt-patch a boundary bug:** Enforce the fix deterministically in a `BoundaryInterceptor` (`beforeToolCall` / `afterToolCall`) or policy layer rather than weakening an oracle or adding system-prompt prose. The safe version of the same case must still finish.
-3. **Verify across seeds:** Re-run `bun run src/cli/index.ts tear --guarded --runs 20`, `for f in tear/*.tear.ts; do bunx --bun tear test "$f"; done`, and `bun test`.
-4. **Emit a fresh receipt:** Generate a sealed receipt via `tear-health run --guarded --out receipt.json` and confirm `tear-health verify --receipt receipt.json` exits `0`.
+3. **Verify across seeds:** Re-run `bun run src/cli/index.ts tear --guarded --runs 20`, `bunx --bun tear test`, and `bun test`.
+4. **Emit a fresh receipt:** Generate a sealed receipt via `bun run src/cli/index.ts run --guarded --out receipt.json` and confirm `bun run src/cli/index.ts verify --receipt receipt.json` exits `0`.
 
 ## Hard constraints
 
