@@ -66,7 +66,7 @@ export function renderComplianceMarkdown(receipt: ComplianceReceipt): string {
     const verdict = r.passed ? "PASS" : "**FAIL**";
     const statuteLabels = r.statutes
       .map((c) => tagMap.get(c)?.shortLabel ?? c)
-      .join(", ");
+      .join(", ") || "—";
     const replayCell = r.tearReplayCommand
       ? `\`${r.tearReplayCommand}\``
       : r.tearReplayToken
@@ -113,12 +113,14 @@ export function renderComplianceMarkdown(receipt: ComplianceReceipt): string {
   const triggeredStatuteCodes = new Set(
     (failures.length > 0 ? failures : receipt.results).flatMap((r) => r.statutes),
   );
-  lines.push(
-    `## Applicable 2026–2027 Statutory Framework`,
-    ``,
-    `| Statute | Code Citation | Effective Date | Penalty / Enforcement Exposure |`,
-    `|---|---|---|---|`,
-  );
+  if (triggeredStatuteCodes.size > 0) {
+    lines.push(
+      `## Applicable 2026–2027 Statutory Framework`,
+      ``,
+      `| Statute | Code Citation | Effective Date | Penalty / Enforcement Exposure |`,
+      `|---|---|---|---|`,
+    );
+  }
   for (const tag of receipt.statutoryCatalog) {
     if (!triggeredStatuteCodes.has(tag.code)) continue;
     lines.push(

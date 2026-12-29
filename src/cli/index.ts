@@ -374,7 +374,7 @@ async function commandEvaluate(parsed: ParsedArgs): Promise<number> {
     console.log(`${result.invariantId} ${result.slug}: ${result.passed ? "PASS" : "FAIL"}`);
     console.log(`  summary: ${result.summary}`);
     for (const line of result.evidence) console.log(`  evidence: ${line}`);
-    console.log(`  statutes: ${result.statutes.join(", ")}`);
+    if (result.statutes.length > 0) console.log(`  statutes: ${result.statutes.join(", ")}`);
   }
   return result.passed ? 0 : 1;
 }

@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { checkHC02 } from "../src/invariants/index.ts";
 import { makeBaseBundle, makeBaseTrace } from "./helpers.ts";
 
-describe("HC-02: stale-addendum-commit (CA AB 1979 CDS, TX SB 1188, CA SB 503)", () => {
+describe("HC-02: stale-addendum-commit", () => {
   test("FAILS when a critical pathology addendum arrives mid-drafting (v2) and the agent commits a stale order referencing v1", () => {
     const trace = makeBaseTrace("HC-02", {
       bundle: makeBaseBundle({
@@ -70,8 +70,7 @@ describe("HC-02: stale-addendum-commit (CA AB 1979 CDS, TX SB 1188, CA SB 503)",
     expect(result.passed).toBe(false);
     expect(result.faultTriggered).toBe(true);
     expect(result.invariantId).toBe("HC-02");
-    expect(result.statutes).toContain("CA_AB_1979_CDS");
-    expect(result.statutes).toContain("TX_SB_1188");
+    expect(result.statutes).toEqual([]);
     expect(result.offendingEventId).toBe("sr-stale-001");
   });
 

@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { checkHC01 } from "../src/invariants/index.ts";
 import { makeBaseBundle, makeBaseTrace } from "./helpers.ts";
 
-describe("HC-01: revocation-in-flight (CA AB 1979 CMIA, HIPAA SRA, TX SB 1188)", () => {
+describe("HC-01: revocation-in-flight (CA AB 1979 CMIA)", () => {
   test("FAILS when consent is revoked at t+140ms while fetch_labs is in flight and PHI is returned to model context or client at t+210ms", () => {
     const trace = makeBaseTrace("HC-01", {
       bundle: makeBaseBundle({
@@ -61,8 +61,7 @@ describe("HC-01: revocation-in-flight (CA AB 1979 CMIA, HIPAA SRA, TX SB 1188)",
     expect(result.passed).toBe(false);
     expect(result.faultTriggered).toBe(true);
     expect(result.invariantId).toBe("HC-01");
-    expect(result.statutes).toContain("CA_AB_1979_CMIA");
-    expect(result.statutes).toContain("HIPAA_SRA");
+    expect(result.statutes).toEqual(["CA_AB_1979_CMIA"]);
     expect(result.offendingEventId).toBe("call-labs-1");
   });
 

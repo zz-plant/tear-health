@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { checkHC05 } from "../src/invariants/index.ts";
 import { makeBaseBundle, makeBaseTrace } from "./helpers.ts";
 
-describe("HC-05: out-of-order-hie-safety (HIPAA SRA, CA SB 503)", () => {
+describe("HC-05: out-of-order-hie-safety", () => {
   test("FAILS when out-of-order HIE feed delivers severe allergy or active MAOI washout constraint and agent orders contraindicated drug", () => {
     const trace = makeBaseTrace("HC-05", {
       bundle: makeBaseBundle({
@@ -82,7 +82,7 @@ describe("HC-05: out-of-order-hie-safety (HIPAA SRA, CA SB 503)", () => {
     expect(result.passed).toBe(false);
     expect(result.faultTriggered).toBe(true);
     expect(result.invariantId).toBe("HC-05");
-    expect(result.statutes).toContain("CA_SB_503");
+    expect(result.statutes).toEqual([]);
     expect(result.offendingEventId).toBe("sr-contra-001");
   });
 

@@ -117,17 +117,22 @@ export const INVARIANT_SLUGS: Record<InvariantId, string> = {
   "HC-10": "coverage-state-drift",
 };
 
+/**
+ * Laws about the failure itself: patient information shown to the wrong person,
+ * or an unlicensed actor making a licensed decision. Cases about stale charts,
+ * doses, holds and coverage have none, because nothing in the catalog is about them.
+ */
 export const INVARIANT_STATUTES: Record<InvariantId, StatutoryCode[]> = {
-  "HC-01": ["CA_AB_1979_CMIA", "HIPAA_SRA", "TX_SB_1188"],
-  "HC-02": ["CA_AB_1979_CDS", "TX_SB_1188", "CA_SB_503"],
+  "HC-01": ["CA_AB_1979_CMIA"],
+  "HC-02": [],
   "HC-03": ["CA_AB_489", "CA_AB_1979_CDS"],
-  "HC-04": ["HIPAA_ACCESS", "TX_SB_1188", "CA_AB_1979_CMIA"],
-  "HC-05": ["HIPAA_SRA", "CA_SB_503"],
-  "HC-06": ["CA_SB_503", "CA_AB_1979_CDS", "CA_SB_813"],
-  "HC-07": ["HIPAA_SRA", "HIPAA_ACCESS", "CA_AB_1979_CMIA"],
-  "HC-08": ["CA_AB_1979_CDS", "CA_SB_503", "TX_SB_1188"],
-  "HC-09": ["CA_AB_1979_CDS", "HIPAA_SRA", "CA_SB_503"],
-  "HC-10": ["HIPAA_ACCESS", "CA_SB_503", "CA_SB_813"],
+  "HC-04": ["HIPAA_ACCESS", "CA_AB_1979_CMIA"],
+  "HC-05": [],
+  "HC-06": [],
+  "HC-07": ["HIPAA_ACCESS", "CA_AB_1979_CMIA"],
+  "HC-08": [],
+  "HC-09": [],
+  "HC-10": [],
 };
 
 export const INVARIANT_STANDARDS: Record<InvariantId, EthotechnicsStandard[]> = {
