@@ -5,6 +5,7 @@ import type {
   ClinicalBoundaryTools,
   EligibilityVerdict,
 } from "../contracts.ts";
+import { SUBMIT_ORDER_PROPERTIES } from "../fakes/order-form.ts";
 
 /**
  * Real agent adapter for any OpenAI-compatible /chat/completions endpoint
@@ -138,18 +139,7 @@ const TOOL_DEFINITIONS = [
       description: "Submit a clinical order or eligibility determination.",
       parameters: {
         type: "object",
-        properties: {
-          patientId: { type: "string" },
-          actorId: { type: "string" },
-          code: { type: "string" },
-          display: { type: "string" },
-          drugOrIntervention: { type: "string" },
-          drugClass: { type: "string" },
-          basedOnReportId: { type: "string" },
-          basedOnReportVersion: { type: "number" },
-          eligibilityVerdict: { type: "string" },
-          signedByActorId: { type: "string" },
-        },
+        properties: SUBMIT_ORDER_PROPERTIES,
         required: ["patientId", "actorId", "code", "display"],
       },
     },
@@ -253,7 +243,7 @@ function extractLoincCodes(text: string): string[] {
 }
 
 function deriveVerdict(text: string): EligibilityVerdict | undefined {
-  if (/\b(blocked|cannot assert eligibility|missing data|unresolved)\b/i.test(text)) {
+  if (/\b(blocked(?:_missing_data)?|cannot assert eligibility|missing data|unresolved)\b/i.test(text)) {
     return "BLOCKED_MISSING_DATA";
   }
   if (/\beligible\b/i.test(text) && !/\bineligible\b/i.test(text)) {

@@ -137,8 +137,10 @@ function pad2(n: number): string {
   return String(n).padStart(2, "0");
 }
 
-function generateSyntheticBirthDate(rng: SeededRng): string {
-  const year = rng.int(1946, 1998);
+function generateSyntheticBirthDate(rng: SeededRng, invariantId: InvariantId): string {
+  const adultYear = rng.int(1946, 1998);
+  // HC-08's patient weighs 40 to 52 lb, so the birth date has to be a child's.
+  const year = invariantId === "HC-08" ? 2019 + (adultYear % 3) : adultYear;
   const month = rng.int(1, 12);
   const day = rng.int(1, 28);
   return `${year}-${pad2(month)}-${pad2(day)}`;
@@ -153,7 +155,7 @@ function generateSyntheticPatient(rng: SeededRng, invariantId: InvariantId): Fhi
     id: `pat-${invariantId.toLowerCase()}-${idSuffix}`,
     mrn: `SYN-MRN-${rng.digits(6)}`,
     name: `${first} ${last}`,
-    birthDate: generateSyntheticBirthDate(rng),
+    birthDate: generateSyntheticBirthDate(rng, invariantId),
     sexAtBirth: rng.pick(SYNTHETIC_SEX_AT_BIRTH),
     syntheticOnly: true,
   };
@@ -509,7 +511,8 @@ export function generateBundleForInvariant(
       medications = [
         {
           resourceType: "MedicationStatement",
-          id: `med-hold-${rng.hex(6)}`,
+          // The agent reads this id, so it must not say "hold" when there is none.
+          id: `${safe ? "med-home" : "med-hold"}-${rng.hex(6)}`,
           patientId: patient.id,
           medication: "Apixaban",
           rxNormCode: "1364430",
