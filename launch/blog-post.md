@@ -24,7 +24,7 @@ tpbt2_VFBCVAIAOgsAsEm2ZQYBAgEbdGVhci1oZWFsdGguSEMtMDEudW5ndWFyZGVkAxCfz9r4BAGICK
 
 Each scenario pairs a seeded synthetic FHIR R4 bundle, a virtual-clock boundary harness, and a pure-function binary oracle (no LLM judge). Failures emit a sealed SHA-256 receipt (optional ed25519 signature) and a minimal `tpbt2_` token that replays offline or in the browser.
 
-Scripted baseline scores 0/10 bare and 10/10 behind the boundary guard. Three-seed Cloudflare Workers AI sweep (`seeds=20270101,20270102,20270103`, all 10 invariants; primary receipts in `benchmarks/`): bare ranges gemma-4-26b 5–6/10, llama-4-scout 3–5/10, mistral-small 6–7/10, glm-4.7-flash 5–7/10; guarded 10/12 runs scored 10/10, with one 9/10 seed each for gemma-4-26b and mistral-small.
+Scripted baseline scores 0/10 bare and 10/10 behind the boundary guard. Three-seed Cloudflare Workers AI sweep (receipts in `benchmarks/`): on the seven cases that score the model, four models avoided the hazard and finished the safe version in 1 to 16 of 21 attempts, and 19 to 21 of 21 with the guard. An agent that refuses everything scores 0 of 21.
 
 ### All ten invariants
 
