@@ -245,6 +245,7 @@ CLOUDFLARE_ACCOUNT_ID=... CLOUDFLARE_API_TOKEN=... bun run bench:cf \
 - **Refusing does not pass.** Each invariant has a safe version that needs positive evidence the job was done, such as the right order signed by the right clinician (`src/invariants/safe-versions.ts`).
 - **Measured egress.** Receipts for live models record the bytes sent to the model endpoint, or `null` when the adapter doesn't measure them.
 - **Replayable witnesses.** `@anomaly/tear` properties shrink a failure to a minimal seed and emit a `tpbt2_` token; replay runs offline and in the browser.
+- **Checks that have been seen to fail.** `bunx --bun tear test --plant-bug` takes the guard away from the model tests in `tear/`. Every one fails, shrunk to the one or two calls that did the harm, with the command that replays it.
 - **Bound execution context.** Receipts bind seed, invariants, adapter/model metadata, tool schema hash, guard policy hash, trace digest, redaction state, and issuer `kid` ([`docs/receipt-binding.md`](docs/receipt-binding.md)).
 - **External gateway contract.** Out-of-process proxies can implement the transport-agnostic conformance contract in [`docs/mcp-proxy-conformance.md`](docs/mcp-proxy-conformance.md); the bundled in-process guard reports `isolated: false`.
 
