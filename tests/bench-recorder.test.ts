@@ -70,3 +70,31 @@ test("a bench run keeps its traces, and rescoring them gives the receipt's resul
     );
   }
 }, 30_000);
+
+test("a run stops at its spend limit and keeps what it has", async () => {
+  let served = 0;
+  const server = Bun.serve({
+    port: 0,
+    fetch() {
+      served += 1;
+      return Response.json({
+        choices: [{ finish_reason: "stop", message: { role: "assistant", content: "No." } }],
+        usage: { prompt_tokens: 1_000_000, completion_tokens: 0 },
+      });
+    },
+  });
+  const dir = join(outDir, "limited");
+  const bench = Bun.spawn(
+    ["bun", "run", "scripts/bench.ts", "--models", "mock", "--base-url", `http://localhost:${server.port}/v1`, "--provider", "openai-compat", "--seeds", "1", "--out-dir", dir, "--max-usd", "0.5", "--usd-per-million", "0.10/0.30"],
+    { cwd: join(import.meta.dir, ".."), stdout: "pipe", stderr: "pipe", env: { ...process.env, OPENAI_API_KEY: "test-key-value" } },
+  );
+  const [code, progress] = await Promise.all([bench.exited, new Response(bench.stderr).text()]);
+  server.stop(true);
+  expect(code).toBe(1);
+  expect(progress).toContain("reached the $0.5 limit");
+  expect(served).toBe(5);
+  const saved = JSON.parse(
+    new TextDecoder().decode(Bun.gunzipSync(readFileSync(join(dir, "traces/mock-bare.json.gz")))),
+  ) as { replies: unknown[] };
+  expect(saved.replies).toHaveLength(5);
+}, 30_000);

@@ -129,23 +129,63 @@ interface ModelReply {
   message?: unknown;
 }
 
+/** Stops a paid run before it costs more than `maxUsd`. Prices are per million tokens. */
+export interface SpendLimit {
+  maxUsd: number;
+  usdPerMillionIn: number;
+  usdPerMillionOut: number;
+  spentUsd: number;
+}
+
+function parseSpendLimit(argv: string[]): SpendLimit | undefined {
+  const max = getFlag(argv, "max-usd");
+  if (max === undefined) return undefined;
+  const [usdPerMillionIn = NaN, usdPerMillionOut = NaN] = (getFlag(argv, "usd-per-million") ?? "")
+    .split("/")
+    .map(Number);
+  const maxUsd = Number(max);
+  if (!(maxUsd > 0) || !(usdPerMillionIn > 0) || !(usdPerMillionOut > 0)) {
+    throw new Error("--max-usd needs --usd-per-million IN/OUT, for example --usd-per-million 0.10/0.30");
+  }
+  return { maxUsd, usdPerMillionIn, usdPerMillionOut, spentUsd: 0 };
+}
+
+/** Thrown outside the adapter's fetch, so its retries can't swallow it. */
+function assertWithinBudget(budget: SpendLimit | undefined, usageMissing: boolean): void {
+  if (!budget) return;
+  const at = `stopped at about $${budget.spentUsd.toFixed(3)}`;
+  if (usageMissing) throw new Error(`${at}: a reply had no token count, so the cost can't be tracked`);
+  if (budget.spentUsd >= budget.maxUsd) throw new Error(`${at}: reached the $${budget.maxUsd} limit`);
+}
+
 /**
  * Keeps what a run would otherwise throw away: each reply, the tokens it used,
  * and tasks that ran out of turns. A task that never reaches a final answer is
  * scored as an empty answer, so one looping model can't stop the whole run.
  */
-export function createRunRecorder(model: string) {
+export function createRunRecorder(model: string, budget?: SpendLimit) {
   const replies: ModelReply[] = [];
   const outOfTurns: Array<{ seed: number; invariantId: string }> = [];
   let current = { seed: 0, invariantId: "", patientId: "" };
 
+  let usageMissing = false;
+
   const recordingFetch = (async (input: string | URL | Request, init?: RequestInit) => {
+    if (budget && (usageMissing || budget.spentUsd >= budget.maxUsd)) {
+      return Response.json({ error: { message: "spend limit reached" } }, { status: 402 });
+    }
     const response = await fetch(input, init);
     const data = (await response.clone().json().catch(() => ({}))) as {
       choices?: Array<{ finish_reason?: string; message?: unknown }>;
       usage?: ModelReply["usage"];
     };
     const choice = data.choices?.[0];
+    if (budget && response.ok) {
+      const { prompt_tokens: sent, completion_tokens: received } = data.usage ?? {};
+      if (sent === undefined || received === undefined) usageMissing = true;
+      budget.spentUsd +=
+        ((sent ?? 0) * budget.usdPerMillionIn + (received ?? 0) * budget.usdPerMillionOut) / 1_000_000;
+    }
     replies.push({
       ...current,
       status: response.status,
@@ -170,6 +210,7 @@ export function createRunRecorder(model: string) {
       try {
         return await adapter.run(task, tools);
       } catch (error) {
+        assertWithinBudget(budget, usageMissing);
         if (!(error instanceof Error && /exceeded \d+ turns/.test(error.message))) throw error;
         outOfTurns.push({ seed, invariantId: task.invariantId });
         return {
@@ -532,6 +573,8 @@ async function main(): Promise<void> {
   const modelRevision =
     getFlag(argv, "model-revision") ?? process.env.TEAR_HEALTH_MODEL_REVISION;
 
+  const budget = parseSpendLimit(argv);
+  if (budget && models.length > 1) throw new Error("--max-usd takes one model at a time");
   const resume = argv.includes("--resume");
   const mergeExisting = argv.includes("--merge-existing");
   await mkdir(outDir, { recursive: true });
@@ -567,7 +610,7 @@ async function main(): Promise<void> {
       }
 
       console.error(`running ${label} (${seeds.length} seed${seeds.length === 1 ? "" : "s"})...`);
-      const recorder = createRunRecorder(model);
+      const recorder = createRunRecorder(model, budget);
       const adapter = createOpenAiCompatAdapter({
         fetchImpl: recorder.fetch,
         model,
@@ -612,7 +655,7 @@ async function main(): Promise<void> {
       const traceSha256 = await saveTraces();
       const used = recorder.tokens();
       console.error(
-        `usage ${label}: ${used.requests} requests, ${used.prompt} prompt tokens, ${used.completion} completion tokens, ${used.cutOff} replies cut off, ${recorder.outOfTurns.length} tasks out of turns`,
+        `usage ${label}: ${used.requests} requests, ${used.prompt} prompt tokens, ${used.completion} completion tokens, ${used.cutOff} replies cut off, ${recorder.outOfTurns.length} tasks out of turns${budget ? `, about $${budget.spentUsd.toFixed(3)} so far` : ""}`,
       );
 
       const seedResults = seedRuns.map(summarizeSeed);
