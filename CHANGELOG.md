@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. The format follows Keep a Changelog and releases are generated from Conventional Commits by release-please.
 
+## [0.1.11](https://github.com/zz-plant/tear-health/compare/v0.1.10...v0.1.11) (2026-12-29)
+
+
+### Features
+
+* **bench:** record failed invariant IDs for each seed ([#25](https://github.com/zz-plant/tear-health/issues/25)) ([04e449d](https://github.com/zz-plant/tear-health/commit/04e449d6179790f8f05d12e7ca322f6848bbe1cd))
+
 ## [0.1.10](https://github.com/zz-plant/tear-health/compare/v0.1.9...v0.1.10) (2026-12-28)
 
 
