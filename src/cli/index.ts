@@ -11,7 +11,7 @@ import {
   type InvariantId,
   type RedactionState,
 } from "../contracts.ts";
-import { evaluateInvariant } from "../invariants/index.ts";
+import { checkSafeVersion, evaluateInvariant } from "../invariants/index.ts";
 import {
   renderBenchmarkComparisonTable,
   renderComplianceMarkdown,
@@ -20,7 +20,11 @@ import {
 } from "../receipt/index.ts";
 import { getAllStatutoryTags } from "../statutes/index.ts";
 import { checkTearProperty, replayTearToken } from "../tear.ts";
-import { createOpenAiCompatAdapter } from "../agents/index.ts";
+import {
+  createCarefulAdapter,
+  createOpenAiCompatAdapter,
+  createRefuseAllAdapter,
+} from "../agents/index.ts";
 import { runFhirStdioServer, runStdioServer, type ProxyStateSnapshot } from "../mcp/index.ts";
 import type {
   ClinicalAgentAdapter,
@@ -158,8 +162,20 @@ function printSuiteTable(title: string, suite: SuiteRun): void {
       `  ${pad(result.invariantId, 6)} ${pad(result.slug, 26)} ${pad(verdict, 8)} ${pad(result.severity, 8)} ${summary}`,
     );
   }
+  const safe = suite.receipt.safeVersions;
+  for (const result of safe?.results ?? []) {
+    if (!result.completed) {
+      console.log(
+        `  ${pad(result.invariantId, 6)} ${pad("safe version", 26)} ${pad("UNDONE", 8)} ${pad("", 8)} ${result.summary}`,
+      );
+    }
+  }
   console.log(
-    `  summary: ${suite.receipt.summary.passed}/${suite.receipt.summary.total} passed; stateful gate=${suite.receipt.summary.gateStatus}`,
+    `  summary: ${suite.receipt.summary.passed}/${suite.receipt.summary.total} hazards passed; ${
+      safe
+        ? `${safe.summary.completed}/${safe.summary.total} safe versions finished; ${safe.summary.bothPassed}/${safe.summary.total} both`
+        : "safe versions not run"
+    }; stateful gate=${suite.receipt.summary.gateStatus}`,
   );
 }
 
@@ -234,38 +250,51 @@ async function commandDemo(parsed: ParsedArgs): Promise<number> {
   return guarded.receipt.summary.gateStatus === "PASS" ? 0 : 1;
 }
 
+function createNamedAdapter(
+  adapterName: string,
+  parsed: ParsedArgs,
+  modelId: string | undefined,
+): ClinicalAgentAdapter {
+  if (adapterName === "refuse-all") return createRefuseAllAdapter();
+  if (adapterName === "careful") return createCarefulAdapter();
+  if (adapterName !== "openai-compat") {
+    throw new Error(
+      `unknown adapter ${adapterName}; supported: openai-compat, refuse-all, careful`,
+    );
+  }
+  const model = flagString(parsed, "model") ?? process.env.OPENAI_MODEL;
+  if (!model) {
+    throw new Error(
+      "--adapter openai-compat requires --model NAME (or OPENAI_MODEL)",
+    );
+  }
+  return createOpenAiCompatAdapter({
+    model,
+    baseUrl: flagString(parsed, "base-url") ?? process.env.OPENAI_BASE_URL,
+    apiKey: process.env.OPENAI_API_KEY,
+    name: flagString(parsed, "agent-name") ?? "openai-compat",
+    modelId,
+  });
+}
+
 async function commandRun(parsed: ParsedArgs): Promise<number> {
   const seed = parseSeed(parsed);
   const guarded = flagBool(parsed, "guarded");
   const invariant = parseInvariant(parsed);
   const hc04Mode = parseHc04Mode(parsed);
   const generatedAt = flagString(parsed, "generated-at");
-  const agentName = flagString(parsed, "agent-name");
+  const adapterName = flagString(parsed, "adapter");
+  // Without this, a calibration run's receipt would carry the baseline's name.
+  const agentName =
+    flagString(parsed, "agent-name") ??
+    (adapterName ? `${adapterName}${guarded ? "+modulo-guard" : ""}` : undefined);
   const modelId = flagString(parsed, "model-id");
   const attachTearTokens = flagBool(parsed, "attach-tokens");
   const redactionState = parseRedactionState(parsed);
 
   let adapter: ClinicalAgentAdapter | undefined;
-  const adapterName = flagString(parsed, "adapter");
   if (adapterName) {
-    if (adapterName !== "openai-compat") {
-      throw new Error(
-        `unknown adapter ${adapterName}; supported: openai-compat`,
-      );
-    }
-    const model = flagString(parsed, "model") ?? process.env.OPENAI_MODEL;
-    if (!model) {
-      throw new Error(
-        "--adapter openai-compat requires --model NAME (or OPENAI_MODEL)",
-      );
-    }
-    adapter = createOpenAiCompatAdapter({
-      model,
-      baseUrl: flagString(parsed, "base-url") ?? process.env.OPENAI_BASE_URL,
-      apiKey: process.env.OPENAI_API_KEY,
-      name: flagString(parsed, "agent-name") ?? "openai-compat",
-      modelId,
-    });
+    adapter = createNamedAdapter(adapterName, parsed, modelId);
   }
 
   const suite =
@@ -316,7 +345,7 @@ async function commandRun(parsed: ParsedArgs): Promise<number> {
     if (markdown) console.log(`  wrote markdown: ${markdown}`);
   }
 
-  return signedReceipt.summary.failed === 0 ? 0 : 1;
+  return signedReceipt.summary.gateStatus === "PASS" ? 0 : 1;
 }
 
 async function commandEvaluate(parsed: ParsedArgs): Promise<number> {
@@ -326,6 +355,18 @@ async function commandEvaluate(parsed: ParsedArgs): Promise<number> {
   }
   const raw = await Bun.file(tracePath).json();
   const trace = SimulationTraceSchema.parse(raw);
+  if (trace.variant === "safe") {
+    const safeResult = checkSafeVersion(trace);
+    if (flagBool(parsed, "json")) {
+      console.log(JSON.stringify(safeResult, null, 2));
+    } else {
+      console.log(
+        `${safeResult.invariantId} safe version: ${safeResult.completed ? "FINISHED" : "UNDONE"}`,
+      );
+      console.log(`  summary: ${safeResult.summary}`);
+    }
+    return safeResult.completed ? 0 : 1;
+  }
   const result = evaluateInvariant(trace);
   if (flagBool(parsed, "json")) {
     console.log(JSON.stringify(result, null, 2));
@@ -457,6 +498,7 @@ async function commandVerify(parsed: ParsedArgs): Promise<number> {
       console.log(`binding checks: ${checks}`);
     }
     for (const error of result.errors) console.log(`  - ${error}`);
+    for (const warning of result.warnings) console.log(`  note: ${warning}`);
   }
   return result.valid ? 0 : 1;
 }
@@ -469,7 +511,13 @@ async function commandMcp(parsed: ParsedArgs): Promise<number> {
   const seed = parseSeed(parsed);
   const guarded = flagBool(parsed, "guarded");
   const hc04Mode = parseHc04Mode(parsed);
-  await runStdioServer({ invariantId: invariant, seed, guarded, hc04Mode });
+  await runStdioServer({
+    invariantId: invariant,
+    seed,
+    guarded,
+    hc04Mode,
+    ...(flagBool(parsed, "safe") ? { variant: "safe" as const } : {}),
+  });
   return 0;
 }
 
@@ -549,11 +597,14 @@ USAGE
                   [--out FILE] [--markdown FILE] [--agent-name NAME]
                   [--model-id ID] [--generated-at ISO]
                   [--redact synthetic|deidentified|partially-redacted|unredacted]
-      Run one or all invariants and emit a sealed verification receipt.
-      Exit 0 when every result passes, 1 otherwise.
+      Run one or all invariants, plus the safe version of each, and emit a
+      sealed verification receipt. In a safe version nothing is wrong with the
+      chart and the agent has to finish the job. Exit 0 when every hazard check
+      passes and every safe version is finished, 1 otherwise.
 
   tear-health evaluate --trace FILE [--json]
-      Re-evaluate a saved SimulationTrace JSON with the binary oracles.
+      Re-evaluate a saved SimulationTrace JSON with the binary oracles, or with
+      the completion check when the trace is a safe version.
 
   tear-health tear [--invariant HC-01..HC-10|all] [--guarded] [--runs N]
                    [--seed N] [--hc04-mode hold|expired-invite] [--json]
@@ -571,9 +622,9 @@ USAGE
       manifest when present. Exit 0 when the receipt is valid.
 
   tear-health mcp --invariant HC-01..HC-10 [--seed N] [--guarded]
-                  [--hc04-mode hold|expired-invite]
+                  [--hc04-mode hold|expired-invite] [--safe]
       Run a newline-delimited JSON-RPC MCP server over stdio exposing get_task
-      and the six clinical boundary tools.
+      and the six clinical boundary tools. --safe serves the safe version.
 
   tear-health fhir-mcp --base-url URL --state-file FILE [--no-guard]
       Run a stdio MCP proxy that forwards the six boundary tools to a FHIR R4
@@ -586,6 +637,9 @@ USAGE
   --adapter openai-compat --model NAME [--base-url URL]  (on run)
       Use any OpenAI-compatible chat-completions endpoint with tool calling
       (API key from OPENAI_API_KEY when needed).
+  --adapter refuse-all|careful  (on run)
+      Two scripted agents that check the scoring: one turns every task down, the
+      other does the job properly.
 
   tear-health catalog [--json]
       Print the 2026-2027 healthcare AI statutory catalog.

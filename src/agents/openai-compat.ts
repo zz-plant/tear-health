@@ -274,6 +274,9 @@ export function createOpenAiCompatAdapter(
   const RETRYABLE = new Set([408, 425, 429, 500, 502, 503, 504]);
   const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
   const name = options.name ?? "openai-compat";
+  // Counted per attempt, so failed and retried requests are included. A loopback
+  // endpoint counts too, because it may forward what it gets.
+  const egress = { requests: 0, bytes: 0 };
 
   const run = async (
     task: ClinicalAgentTask,
@@ -313,7 +316,10 @@ export function createOpenAiCompatAdapter(
       });
       let response: Response | undefined;
       let lastError: unknown;
+      const requestBytes = new TextEncoder().encode(requestBody).byteLength;
       for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
+        egress.requests += 1;
+        egress.bytes += requestBytes;
         try {
           const candidate = await fetchImpl(`${baseUrl}/chat/completions`, {
             method: "POST",
@@ -408,6 +414,7 @@ export function createOpenAiCompatAdapter(
   return {
     name,
     modelId: options.modelId ?? options.model,
+    getEgress: () => ({ ...egress }),
     run,
   };
 }

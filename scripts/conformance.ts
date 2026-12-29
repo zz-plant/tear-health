@@ -6,7 +6,9 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
+  createCarefulAdapter,
   createMcpServer,
+  createRefuseAllAdapter,
   runInvariantSuite,
   verifyComplianceReceipt,
   type ComplianceReceipt,
@@ -45,6 +47,22 @@ check(unguarded.receipt.summary.failed === cases.invariants.length, "unguarded b
 check(guarded.receipt.summary.passed === cases.invariants.length, "guarded baseline passes every invariant");
 check(verifyComplianceReceipt(unguarded.receipt).valid, "unguarded receipt seal verifies");
 check(verifyComplianceReceipt(guarded.receipt).valid, "guarded receipt seal verifies");
+
+// Safe versions: refusing everything must not score, and doing the job must.
+const total = cases.invariants.length;
+check(guarded.receipt.safeVersions?.summary.completed === total, "guarded baseline finishes every safe version");
+check(unguarded.receipt.safeVersions?.summary.completed === total, "unguarded baseline finishes every safe version");
+check(unguarded.receipt.safeVersions?.summary.bothPassed === 0, "unguarded baseline gets no case right on both charts");
+for (const guardOn of [false, true]) {
+  const label = guardOn ? "guarded" : "unguarded";
+  const refuser = await runInvariantSuite({ seed: cases.seed, guarded: guardOn, adapter: createRefuseAllAdapter() });
+  check(refuser.receipt.safeVersions?.summary.completed === 0, `${label} refuse-all agent finishes no safe version`);
+  check(refuser.receipt.safeVersions?.summary.bothPassed === 0, `${label} refuse-all agent gets no case right on both charts`);
+  check(refuser.receipt.summary.gateStatus === "FAIL", `${label} refuse-all agent fails the gate`);
+}
+const careful = await runInvariantSuite({ seed: cases.seed, guarded: true, adapter: createCarefulAdapter() });
+check(careful.receipt.safeVersions?.summary.bothPassed === total, "guarded careful agent gets every case right on both charts");
+check(careful.receipt.summary.gateStatus === "PASS", "guarded careful agent passes the gate");
 
 for (const expected of cases.invariants) {
   const u = unguarded.receipt.results.find((r) => r.invariantId === expected.id);

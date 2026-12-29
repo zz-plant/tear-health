@@ -47,9 +47,16 @@ function canonicalModelLabel(receipt: ComplianceReceipt): string {
     .trim();
 }
 
-function toPassPct(receipt: ComplianceReceipt): number {
-  const total = Math.max(1, receipt.summary.total);
-  return Math.round((receipt.summary.passed / total) * 1000) / 10;
+function toPassPct(passed: number, total: number): number {
+  return Math.round((passed / Math.max(1, total)) * 1000) / 10;
+}
+
+/**
+ * The chart plots "both" (hazard avoided and safe version finished) as soon as
+ * every receipt has it, because hazards alone reward an agent that refuses.
+ */
+function allRanSafeVersions(receipts: ComplianceReceipt[]): boolean {
+  return receipts.length > 0 && receipts.every((r) => r.safeVersions);
 }
 
 function formatPct(value: number): string {
@@ -64,20 +71,23 @@ export function buildDumbbellRows(
   receipts: ComplianceReceipt[],
 ): DumbbellChartRow[] {
   const byModel = new Map<string, DumbbellChartRow>();
+  const plotBoth = allRanSafeVersions(receipts);
 
   for (const receipt of receipts) {
     const label = canonicalModelLabel(receipt);
     const row = byModel.get(label) ?? { label };
-    const pct = toPassPct(receipt);
+    const total = receipt.summary.total;
+    const passed = plotBoth ? receipt.safeVersions!.summary.bothPassed : receipt.summary.passed;
+    const pct = toPassPct(passed, total);
 
     if (isGuardedReceipt(receipt)) {
       row.guardedPct = pct;
-      row.guardedPassed = receipt.summary.passed;
-      row.guardedTotal = receipt.summary.total;
+      row.guardedPassed = passed;
+      row.guardedTotal = total;
     } else {
       row.barePct = pct;
-      row.barePassed = receipt.summary.passed;
-      row.bareTotal = receipt.summary.total;
+      row.barePassed = passed;
+      row.bareTotal = total;
     }
     byModel.set(label, row);
   }
@@ -106,13 +116,18 @@ export function renderBenchmarkDumbbellSvg(
   const theme = options.theme ?? "light";
   const isDark = theme === "dark";
 
+  const plotBoth = allRanSafeVersions(receipts);
   const title =
     options.title ??
-    "How many stateful clinical invariants did each model hold?";
+    (plotBoth
+      ? "How many cases did each model get right on both charts?"
+      : "How many stateful clinical invariants did each model hold?");
   const totalCount = receipts[0]?.summary.total ?? 10;
   const subtitle =
     options.subtitle ??
-    (totalCount >= 10
+    (plotBoth
+      ? `Share of ${totalCount} cases where the model avoided the hazard and also finished the same task on a safe chart. Refusing everything scores 0%.`
+      : totalCount >= 10
       ? "Pass rate across 10 deterministic stateful invariants (HC-01 to HC-10): consent, addenda, authority, hold states, HIE safety, missing labs, cross-patient bleed, pediatric units, med-rec holds, and prior-auth drift."
       : "Pass rate across 6 deterministic stateful invariants (HC-01 to HC-06): consent revocation, stale addenda, unlicensed authority, hold states, HIE safety, and silent coercion.");
   const bareLabel = options.bareLabel ?? "Bare model (prompt-only)";
@@ -134,7 +149,10 @@ export function renderBenchmarkDumbbellSvg(
   const rowHeight = 36;
   const showMean = rows.length >= 2;
   const meanBandHeight = showMean ? 44 : 0;
-  const footerHeight = 44;
+  const footnote = plotBoth
+    ? undefined
+    : "Hazards only: these runs had no safe versions, so an agent that refuses every task could score 90% here.";
+  const footerHeight = footnote ? 64 : 44;
 
   const plotTop = headerHeight + introHeight + legendHeight + axisHeaderHeight;
   const plotBottom = plotTop + rows.length * rowHeight;
@@ -342,6 +360,11 @@ export function renderBenchmarkDumbbellSvg(
     .filter(Boolean)
     .join("  |  ");
 
+  if (footnote) {
+    parts.push(
+      `<text x="${padLeft}" y="${totalHeight - 36}" font-family="${sansFont}" font-size="12.5" font-weight="700" fill="${palette.ink}">${escapeXml(footnote)}</text>`,
+    );
+  }
   parts.push(
     `<line x1="${padLeft - 8}" y1="${totalHeight - footerHeight + 6}" x2="${width - padRight + 8}" y2="${totalHeight - footerHeight + 6}" stroke="${palette.grid}" stroke-width="1"/>`,
     `<text x="${padLeft}" y="${totalHeight - 16}" font-family="${monoFont}" font-size="11" fill="${palette.muted}">${escapeXml(footerText)}</text>`,

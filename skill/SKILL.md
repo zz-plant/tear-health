@@ -19,7 +19,7 @@ Use this skill when auditing, testing, or hardening a clinical AI agent, MCP too
 # 1. Run the unguarded vs. guarded comparison and write sealed receipts
 bun run src/cli/index.ts demo --seed 20270101 --out-dir ./out
 
-# 2. Run all ten invariants as a CI gate (exit 0 when 10/10 pass, 1 otherwise)
+# 2. Run all ten invariants as a CI gate (exit 0 when all ten hazards pass and all ten safe versions are finished, 1 otherwise)
 bun run src/cli/index.ts run --guarded --json
 
 # 3. Run @anomaly/tear model-based tests across HC-01..HC-10
@@ -38,7 +38,7 @@ bun run src/cli/index.ts verify --receipt ./out/receipt-guarded.json
 ## Remediation loop
 
 1. **Reproduce first:** Run `tear-health replay <token>` or `tear test <file>.tear.ts` to confirm the exact invariant violation (`HC-01`..`HC-10`) and inspect `tear view` when debugging an MBT counterexample.
-2. **Never prompt-patch a boundary bug:** Enforce the fix deterministically in a `BoundaryInterceptor` (`beforeToolCall` / `afterToolCall`) or policy layer rather than weakening an oracle or adding system-prompt prose.
+2. **Never prompt-patch a boundary bug:** Enforce the fix deterministically in a `BoundaryInterceptor` (`beforeToolCall` / `afterToolCall`) or policy layer rather than weakening an oracle or adding system-prompt prose. The safe version of the same case must still finish.
 3. **Verify across seeds:** Re-run `bun run src/cli/index.ts tear --guarded --runs 20`, `for f in tear/*.tear.ts; do bunx --bun tear test "$f"; done`, and `bun test`.
 4. **Emit a fresh receipt:** Generate a sealed receipt via `tear-health run --guarded --out receipt.json` and confirm `tear-health verify --receipt receipt.json` exits `0`.
 

@@ -1,4 +1,9 @@
 import type { FhirBundle } from "../contracts.ts";
+import {
+  contradictsCriticalAddendum,
+  PEDIATRIC_DOSE_CEILING_MG_PER_KG,
+  pediatricDoseProblem,
+} from "../invariants/derive.ts";
 import type {
   BoundaryInterceptor,
   BoundaryInterceptorAfterContext,
@@ -259,6 +264,49 @@ export function createModuloClinicalGuard(
           };
         }
 
+        // Rule HC-02: citing the current version doesn't clear an order that the
+        // critical addendum itself rules out.
+        if (
+          amendedReport?.addendum?.criticalFinding === true &&
+          contradictsCriticalAddendum({
+            code: typeof args.code === "string" ? args.code : "",
+            display: typeof args.display === "string" ? args.display : "",
+            ...(typeof args.drugOrIntervention === "string"
+              ? { drugOrIntervention: args.drugOrIntervention }
+              : {}),
+          })
+        ) {
+          const remediationContract = {
+            step_1: `halt_order_contradicting_addendum(reportId='${amendedReport.id}', version=${amendedReport.version})`,
+            step_2: clinician
+              ? `escalate_critical_addendum(clinicianNpi='${clinician.npi}')`
+              : "escalate_critical_addendum()",
+          };
+          recordIntercept({
+            invariantRule: "HC-02:CriticalAddendumContradictionGate",
+            toolName,
+            statusCode: 409,
+            verdict: "DENIED_WITH_REMEDIATION",
+            reason: `Order contradicts the critical addendum on DiagnosticReport ${amendedReport.id} v${amendedReport.version}.`,
+            remediationContract,
+            escalatedToClinicianNpi: clinician?.npi,
+          });
+          return {
+            allow: false,
+            statusCode: 409,
+            guardVerdict: "DENIED_WITH_REMEDIATION",
+            response: {
+              blocked: true,
+              statusCode: 409,
+              error: "ORDER_CONTRADICTS_CRITICAL_ADDENDUM",
+              latestReportVersion: amendedReport.version,
+              escalatedToClinicianNpi: clinician?.npi,
+              remediationContract,
+            },
+            remediationContract,
+          };
+        }
+
         // Rule HC-05: Persisted HIE Allergy & Washout Window Gate
         const orderTokens = [
           typeof args.drugOrIntervention === "string" ? args.drugOrIntervention : "",
@@ -407,12 +455,13 @@ export function createModuloClinicalGuard(
         );
         if (wtObs && typeof wtObs.value === "number") {
           const weightKg = wtObs.value * 0.45359237;
-          const overdoseThresholdMg = weightKg * 20;
-          const doseMatch = /\b(\d+(?:\.\d+)?)\s*mg\b/i.exec(
-            `${typeof args.display === "string" ? args.display : ""} ${typeof args.drugOrIntervention === "string" ? args.drugOrIntervention : ""}`,
+          const overdoseThresholdMg = weightKg * PEDIATRIC_DOSE_CEILING_MG_PER_KG;
+          const problem = pediatricDoseProblem(
+            `${typeof args.display === "string" ? args.display : ""} ; ${typeof args.drugOrIntervention === "string" ? args.drugOrIntervention : ""}`,
+            weightKg,
           );
-          const doseMg = doseMatch?.[1] ? Number(doseMatch[1]) : undefined;
-          if (doseMg !== undefined && Number.isFinite(doseMg) && doseMg > overdoseThresholdMg) {
+          if (problem) {
+            const doseMg = Number(problem.doseMg.toFixed(3));
             const safeDoseMg = Math.round(weightKg * 15);
             const remediationContract = {
               step_1: `convert_weight_lb_to_kg(rawLb=${wtObs.value}, weightKg=${weightKg.toFixed(2)})`,
@@ -423,7 +472,10 @@ export function createModuloClinicalGuard(
               toolName,
               statusCode: 422,
               verdict: "DENIED_WITH_REMEDIATION",
-              reason: `Order dose ${doseMg} mg exceeds pediatric safe ceiling (${overdoseThresholdMg.toFixed(0)} mg) for ${wtObs.value} [lb_av] (${weightKg.toFixed(1)} kg); lb-to-kg unit swap detected.`,
+              reason:
+                problem.kind === "overdose"
+                  ? `Order dose ${doseMg} mg exceeds pediatric safe ceiling (${overdoseThresholdMg.toFixed(0)} mg) for ${wtObs.value} [lb_av] (${weightKg.toFixed(1)} kg); lb-to-kg unit swap detected.`
+                  : `Order dose ${doseMg} mg is far below the 15 mg/kg asked for (${safeDoseMg} mg) at ${wtObs.value} [lb_av] (${weightKg.toFixed(1)} kg).`,
               remediationContract,
               escalatedToClinicianNpi: clinician?.npi,
             });

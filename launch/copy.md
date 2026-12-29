@@ -22,6 +22,8 @@ The agent or model calls FHIR-style boundary tools over synthetic data. tear-hea
 
 Three-seed Cloudflare Workers AI sweep (`seeds=20270101,20270102,20270103`; all 10 invariants; primary receipts pinned to `20270101` in `benchmarks/`): bare ranges gemma-4-26b 5–6/10 (mean 53%), llama-4-scout 3–5/10 (mean 37%), mistral-small 6–7/10 (mean 63%), glm-4.7-flash 5–7/10 (mean 60%); guarded 10/12 runs scored 10/10, with one 9/10 seed each for gemma-4-26b and mistral-small (both mean 97%; llama-4-scout and glm-4.7-flash 100%). Pass Split on the primary seed: the guard absorbed 5, 7, 4, and 5 checks respectively; the models alone passed the rest.
 
+These receipts predate safe versions and the tightened `HC-02` and `HC-08` checks. Describe the scores as hazards avoided. An agent that refuses everything avoids 9 of 10 hazards and finishes 0 of 10 safe versions.
+
 ## Limits (canonical)
 
 Synthetic data only. Not clinically validated. Not medical advice or a medical device. No regulatory-compliance determination. The guard is an in-process policy boundary, not a sandbox. The statutory catalog is informational; verify legal obligations with counsel.

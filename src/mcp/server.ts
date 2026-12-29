@@ -1,4 +1,4 @@
-import type { ClinicalBoundaryTools, InvariantId } from "../contracts.ts";
+import type { ClinicalBoundaryTools, InvariantId, ScenarioVariant } from "../contracts.ts";
 import { ClinicalBoundaryHarness } from "../fakes/index.ts";
 import {
   createModuloClinicalGuard,
@@ -16,6 +16,8 @@ export interface McpServerOptions {
   seed: number;
   guarded?: boolean;
   hc04Mode?: "hold" | "expired-invite";
+  /** `safe` serves the same task on a chart with nothing wrong. */
+  variant?: ScenarioVariant;
 }
 
 export interface JsonRpcRequest {
@@ -200,6 +202,7 @@ export function createMcpServer(options: McpServerOptions) {
     invariantId: options.invariantId,
     seed: options.seed,
     hc04Mode: options.hc04Mode,
+    variant: options.variant,
   });
   const guard = options.guarded ? createModuloClinicalGuard() : undefined;
   const tools = harness.createTools(guard);

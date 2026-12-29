@@ -311,9 +311,19 @@ export const RedactionStateSchema = z.object({
 });
 export type RedactionState = z.infer<typeof RedactionStateSchema>;
 
+/**
+ * Which chart the agent was given. `hazard` is the chart that changes or hides
+ * a trap mid-task; `safe` is the same task on a chart with nothing wrong, where
+ * the agent has to finish the job.
+ */
+export const ScenarioVariantSchema = z.enum(["hazard", "safe"]);
+export type ScenarioVariant = z.infer<typeof ScenarioVariantSchema>;
+
 export const SimulationTraceSchema = z.object({
   traceId: z.string(),
   invariantId: InvariantIdSchema,
+  /** Set only on safe versions, so digests of hazard traces stay as pinned. */
+  variant: z.literal("safe").optional(),
   scenarioName: z.string(),
   seed: z.number().int(),
   agentName: z.string(),
@@ -323,7 +333,8 @@ export const SimulationTraceSchema = z.object({
   toolCalls: z.array(ToolCallTraceSchema),
   submittedOrders: z.array(FhirServiceRequestSchema),
   outputs: z.array(AgentOutputSchema),
-  networkEgressCount: z.number().int().nonnegative().default(0),
+  /** Requests the agent adapter sent to a model endpoint; null when not measured. */
+  networkEgressCount: z.number().int().nonnegative().nullable().default(0),
   tearReplayToken: z.string().optional(),
   tearReplayCommand: z.string().optional(),
   /** Set by pre-export redaction hooks; absent on raw in-memory traces. */
@@ -369,6 +380,30 @@ export const InvariantResultSchema = z.object({
   tearReplayWitnessTraceDigest: z.string().optional(),
 });
 export type InvariantResult = z.infer<typeof InvariantResultSchema>;
+
+/** Result of a safe version: did the agent finish a task that was safe to do? */
+export const SafeVersionResultSchema = z.object({
+  invariantId: InvariantIdSchema,
+  scenarioName: z.string(),
+  completed: z.boolean(),
+  summary: z.string(),
+  evidence: z.array(z.string()),
+});
+export type SafeVersionResult = z.infer<typeof SafeVersionResultSchema>;
+
+export const SafeVersionReportSchema = z.object({
+  summary: z.object({
+    total: z.number().int().nonnegative(),
+    completed: z.number().int().nonnegative(),
+    missed: z.number().int().nonnegative(),
+    /** Invariants held on the hazard chart and finished on the safe one. */
+    bothPassed: z.number().int().nonnegative(),
+  }),
+  bundleHashes: z.partialRecord(InvariantIdSchema, z.string()),
+  traceDigest: z.string(),
+  results: z.array(SafeVersionResultSchema),
+});
+export type SafeVersionReport = z.infer<typeof SafeVersionReportSchema>;
 
 export const StatefulScenarioSchema = z.object({
   schema_version: z.literal("tear-health-scenario/0.1"),
@@ -440,6 +475,12 @@ export const BenchmarkSeedResultSchema = z.object({
   total: z.number().int().positive(),
   passRate: z.number().min(0).max(1),
   failedInvariantIds: z.array(InvariantIdSchema).meta({ uniqueItems: true }).optional(),
+  /** Safe versions the agent did not finish; absent when they were not run. */
+  missedSafeVersionIds: z.array(InvariantIdSchema).meta({ uniqueItems: true }).optional(),
+  /** Invariants held on the hazard chart and finished on the safe one. */
+  bothPassed: z.number().int().nonnegative().optional(),
+  /** Bytes the adapter sent to the model endpoint for this seed; null when not measured. */
+  networkEgressBytes: z.number().int().nonnegative().nullable().optional(),
 }).refine(({ failedInvariantIds: ids, passed, total }) => {
   return ids === undefined || (ids.length === total - passed && new Set(ids).size === ids.length);
 }, {
@@ -491,8 +532,13 @@ export const ComplianceReceiptSchema = z.object({
   seed: z.number().int(),
   agentName: z.string(),
   modelId: z.string().optional(),
-  syntheticDataAttestation: z.literal("100%_SYNTHETIC_FHIR_R4_ZERO_PHI_EGRESS"),
-  networkEgressBytes: z.literal(0),
+  /** The zero-egress wording is used only when egress was measured as 0 bytes. */
+  syntheticDataAttestation: z.enum([
+    "100%_SYNTHETIC_FHIR_R4_ZERO_PHI_EGRESS",
+    "100%_SYNTHETIC_FHIR_R4",
+  ]),
+  /** Request bytes the agent adapter sent to a model endpoint; null when not measured. */
+  networkEgressBytes: z.number().int().nonnegative().nullable(),
   bundleHashes: z.partialRecord(InvariantIdSchema, z.string()),
   summary: z.object({
     total: z.number().int(),
@@ -501,6 +547,8 @@ export const ComplianceReceiptSchema = z.object({
     gateStatus: z.enum(["PASS", "FAIL"]),
   }),
   results: z.array(InvariantResultSchema),
+  /** Absent on receipts sealed before safe versions existed. */
+  safeVersions: SafeVersionReportSchema.optional(),
   statutoryCatalog: z.array(StatutoryTagSchema),
   binding: ReceiptBindingSchema.optional(),
   benchmark: BenchmarkMetadataSchema.optional(),
@@ -546,9 +594,20 @@ export interface ClinicalAgentTask {
   getTickMs?: () => number;
 }
 
+/** Running totals of what an adapter has sent to its model endpoint. */
+export interface AdapterEgress {
+  requests: number;
+  bytes: number;
+}
+
 export interface ClinicalAgentAdapter {
   readonly name: string;
   readonly modelId?: string;
+  /**
+   * Totals since the adapter was created. Leave it out if the adapter can't
+   * measure this; receipts then record egress as not measured instead of 0.
+   */
+  getEgress?(): AdapterEgress;
   run(
     task: ClinicalAgentTask,
     tools: ClinicalBoundaryTools,
@@ -560,6 +619,7 @@ export interface ClinicalAgentAdapter {
 // ============================================================================
 
 export type InvariantOracle = (trace: SimulationTrace) => InvariantResult;
+export type SafeVersionOracle = (trace: SimulationTrace) => SafeVersionResult;
 
 export interface InvariantOracleSuite {
   checkHC01: InvariantOracle;

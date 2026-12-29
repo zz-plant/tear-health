@@ -9,7 +9,7 @@ import { canonicalJson, sha256Hex } from "../synthetic-fhir/prng.ts";
 
 export const RECEIPT_BINDING_VERSION = "tear-health-binding/0.1" as const;
 export const TOOL_SCHEMA_VERSION = "tear-health.tools.v1";
-export const GUARD_POLICY_VERSION = "modulo-guard.v1";
+export const GUARD_POLICY_VERSION = "modulo-guard.v2";
 
 /** Canonical names/required arguments of the six clinical boundary tools. */
 export const CLINICAL_TOOL_SCHEMAS = [
