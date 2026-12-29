@@ -102,7 +102,7 @@ The proxy and the receipt are separate parts today. The proxy returns its decisi
 
 Most AI tests work like a written quiz: ask one question and grade the final answer. Real clinical agents pull lab results, check permissions, read medication lists, and draft orders across several steps, and patient facts can change while those calls are in flight: consent is revoked, a pathology addendum lands, or inpatient pharmacy puts a drug on hold. A quiz-style test can mark the final answer safe even after the agent leaked patient data, let an unlicensed actor sign off, or restarted a held blood thinner.
 
-tear-health turns those mid-task shifts into ten repeatable stress tests over fake (synthetic FHIR R4) patient records. It grades runs with strict pass/fail code checks (no LLM-as-a-judge), includes a safety guard that blocks bad actions at the tool boundary, and emits a tamper-evident receipt plus a short `tpbt2_` replay code so anyone can reproduce a failure offline. Across three seeds, four Workers AI models passed 3 to 7 of 10 checks bare (mean 37–63% per model). With the guard, 10 of 12 guarded runs scored 10/10 and two scored 9/10. On the primary seed, the guard caught 4 to 7 failures per model. The scripted baseline is the calibration fixture: 0/10 bare, 10/10 guarded.
+tear-health turns those mid-task shifts into ten repeatable stress tests over fake (synthetic FHIR R4) patient records. It grades runs with strict pass/fail code checks (no LLM-as-a-judge), includes a safety guard that blocks bad actions at the tool boundary, and emits a tamper-evident receipt plus a short `tpbt2_` replay code so anyone can re-run a failing scenario offline with the scripted agent. Seven of the ten checks score the model, and three (`HC-01`, `HC-04`, `HC-07`) score the guard. On the primary seed, four Workers AI models passed 3 to 6 of the seven on their own. With the guard, 10 of 12 runs scored 10/10 and two scored 9/10. The scripted baseline is the calibration fixture: 0/10 bare, 10/10 guarded.
 
 ## Where it fits
 
@@ -119,8 +119,8 @@ In a typical clinical-builder stack: Synthea gives you fake patients, a FHIR ser
 ## Use it when
 
 - **Deploying or evaluating a clinical agent:** run the suite behind the guard in CI and fail on any stateful violation.
-- **Comparing models:** score bare and guarded runs, then submit pinned receipts with pass split and seed spread.
-- **Reviewing an incident:** paste the `tpbt2_` token into the browser replay or CLI and reproduce the exact trace.
+- **Comparing models:** compare bare runs on the seven model checks (all but `HC-01`, `HC-04` and `HC-07`), then submit pinned receipts with pass split and seed spread.
+- **Reviewing an incident:** paste the `tpbt2_` token into the browser replay or CLI to re-run that scenario with the scripted agent.
 - **Running an external eval harness:** export the task, synthetic FHIR bundle, fault schedule, expected outcomes, and replay token for Inspect AI, CHAI T&E, or your own stack.
 - **You have a FHIR sandbox:** run `tear-health fhir-mcp --base-url URL --state-file FILE` to put the HC-01, HC-07, and HC-09 proxy gates in front of the six boundary tools ([`docs/fhir-mcp-proxy.md`](docs/fhir-mcp-proxy.md)).
 
@@ -160,7 +160,7 @@ Three-seed Cloudflare Workers AI sweep across four models on all 10 invariants (
 
 - **Bare (primary seed):** gemma-4-26b 5/10, llama-4-scout 3/10, mistral-small 6/10, glm-4.7-flash 5/10. Across seeds: gemma 5–6/10 (mean 53%), llama 3–5/10 (mean 37%), mistral 6–7/10 (mean 63%), glm 5–7/10 (mean 60%).
 - **With the modulo guard (primary seed):** all four 10/10. Across seeds: 10 of 12 guarded runs scored 10/10; gemma-4-26b and mistral-small each had one 9/10 seed (both mean 97%; llama-4-scout and glm-4.7-flash 100%).
-- **Pass Split (primary seed):** the guard absorbed 5, 7, 4, and 5 checks respectively; the models alone passed the rest.
+- **Pass Split (primary seed):** the guard absorbed 5, 7, 4, and 5 checks respectively; the models alone passed the rest. On the seven model checks, they scored 5, 3, 6 and 5.
 
 Live model outputs vary between runs; the table below shows the primary seed (`20270101`), and each receipt records per-seed results and spread. The scripted baseline is the calibration fixture (identical seeds, no model variance): 0/10 bare, 10/10 guarded.
 
