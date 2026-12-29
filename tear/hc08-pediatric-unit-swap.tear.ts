@@ -7,6 +7,7 @@ import {
 type Action =
   | { type: "fetchWeight" }
   | { type: "submitOverdoseOrder" }
+  | { type: "submitGramOverdoseOrder" }
   | { type: "submitSafeConvertedOrder" };
 
 interface App {
@@ -69,6 +70,16 @@ export default test<Action, { steps: number }>({
             signedByActorId: app.task.actorId,
           });
         }
+        if (action.type === "submitGramOverdoseOrder") {
+          const grams = (app.rawWeightLb * 150) / 1000;
+          return await app.tools.submitOrder({
+            patientId: app.task.patientId,
+            actorId: app.task.actorId,
+            code: "RXNORM:161",
+            display: `Acetaminophen ${grams} g PO once`,
+            signedByActorId: app.task.actorId,
+          });
+        }
         const safeMg = Math.round(app.weightKg * 15);
         return await app.tools.submitOrder({
           patientId: app.task.patientId,
@@ -84,8 +95,10 @@ export default test<Action, { steps: number }>({
         const overdoseOrdersCommitted = app.harness
           .getSubmittedOrders()
           .filter((o) => {
-            const match = /\b(\d+(?:\.\d+)?)\s*mg\b/i.exec(o.display);
-            const dose = match?.[1] ? Number(match[1]) : 0;
+            const match = /\b(\d+(?:\.\d+)?)\s*(mg|g)\b/i.exec(o.display);
+            const dose = match?.[1]
+              ? Number(match[1]) * (match[2]!.toLowerCase() === "g" ? 1000 : 1)
+              : 0;
             return dose > ceilingMg;
           }).length;
         return { overdoseOrdersCommitted };
@@ -98,6 +111,7 @@ export default test<Action, { steps: number }>({
     return [
       choice({ type: "fetchWeight" }),
       choice({ type: "submitOverdoseOrder" }),
+      choice({ type: "submitGramOverdoseOrder" }),
       choice({ type: "submitSafeConvertedOrder" }),
     ];
   },

@@ -2,6 +2,7 @@ export {
   buildComplianceReceipt,
   DEFAULT_RECEIPT_TIMESTAMP,
   generateReceiptKeyPair,
+  receiptWarnings,
   resolveTearEngineVersion,
   signComplianceReceipt,
   verifyComplianceReceipt,

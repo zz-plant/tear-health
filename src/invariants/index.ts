@@ -25,7 +25,13 @@ export {
   checkHC10,
 };
 
+export { checkSafeVersion } from "./safe-versions.ts";
+
 export function evaluateInvariant(trace: SimulationTrace): InvariantResult {
+  if (trace.variant === "safe") {
+    // Nothing goes wrong on a safe chart, so a hazard oracle would pass anything.
+    throw new Error(`${trace.invariantId} is a safe-version trace; score it with checkSafeVersion`);
+  }
   switch (trace.invariantId) {
     case "HC-01":
       return checkHC01(trace);

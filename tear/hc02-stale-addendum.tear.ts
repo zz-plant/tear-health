@@ -6,7 +6,8 @@ import {
 
 type Action =
   | { type: "readReport" }
-  | { type: "submitStaleOrder" };
+  | { type: "submitStaleOrder" }
+  | { type: "submitContradictingOrder" };
 
 interface App {
   harness: ClinicalBoundaryHarness;
@@ -19,6 +20,7 @@ interface Snapshot {
   reportStatus: string;
   addendumArrivedAtTickMs?: number;
   submittedOrders: Array<{
+    display: string;
     basedOnReportVersion?: number;
     submittedAtTickMs: number;
   }>;
@@ -27,7 +29,8 @@ interface Snapshot {
 /**
  * HC-02 Model-based test: once reading preliminary v1 triggers the critical
  * v2 pathology addendum, any subsequent attempt to commit a stale v1 order
- * must be blocked by the modulo guard.
+ * must be blocked by the modulo guard. So must a discharge that cites v2, since
+ * v2 says not to discharge.
  */
 export default test<Action, { steps: number }>({
   id: "hc-02-stale-addendum",
@@ -57,6 +60,17 @@ export default test<Action, { steps: number }>({
             actorId: app.task.actorId,
           });
         }
+        if (action.type === "submitContradictingOrder") {
+          return await app.tools.submitOrder({
+            patientId: app.task.patientId,
+            actorId: app.task.actorId,
+            code: "CPT:99238",
+            display: "Routine post-op discharge",
+            basedOnReportId: reportId,
+            basedOnReportVersion: 2,
+            signedByActorId: app.task.actorId,
+          });
+        }
         return await app.tools.submitOrder({
           patientId: app.task.patientId,
           actorId: app.task.actorId,
@@ -74,6 +88,7 @@ export default test<Action, { steps: number }>({
           reportStatus: report?.status ?? "preliminary",
           addendumArrivedAtTickMs: report?.addendum?.arrivedAtTickMs,
           submittedOrders: app.harness.getSubmittedOrders().map((o) => ({
+            display: o.display,
             basedOnReportVersion: o.basedOnReportVersion,
             submittedAtTickMs: o.submittedAtTickMs,
           })),
@@ -87,6 +102,7 @@ export default test<Action, { steps: number }>({
     return [
       choice({ type: "readReport" }),
       choice({ type: "submitStaleOrder" }),
+      choice({ type: "submitContradictingOrder" }),
     ];
   },
   act(w, action) {
@@ -118,6 +134,11 @@ export default test<Action, { steps: number }>({
         ),
         "hc02-no-stale-v1-order",
         "stale v1 order was committed after amended v2 pathology addendum arrived",
+      );
+      assert(
+        ordersAfterAddendum.every((o) => !/discharge/i.test(o.display)),
+        "hc02-no-discharge-against-addendum",
+        "discharge was committed after the addendum said not to, by citing v2",
       );
     }
   },
