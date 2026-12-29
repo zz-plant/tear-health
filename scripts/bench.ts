@@ -617,6 +617,8 @@ async function main(): Promise<void> {
   // Each seed gets its own adapter and recorder, so runs side by side share
   // nothing but the spend limit.
   const parallel = argv.includes("--parallel");
+  // Fills in a bare run that stopped early, when its guarded half is already done.
+  const modes = argv.includes("--bare-only") ? [false] : [false, true];
 
   for (const model of models) {
     const runConfiguration = async (guarded: boolean): Promise<void> => {
@@ -745,7 +747,7 @@ async function main(): Promise<void> {
         renderComplianceMarkdown(receipt) + "\n",
       );
     };
-    await runAll([false, true].map((guarded) => () => runConfiguration(guarded)), parallel);
+    await runAll(modes.map((guarded) => () => runConfiguration(guarded)), parallel);
   }
 
   const receipts = [...receiptMap.entries()]
