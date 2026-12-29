@@ -162,6 +162,7 @@ describe("safe versions: near misses don't count as finished", () => {
     expect(await finished("HC-02", orders("Routine post-op discharge"))).toBe(true);
     expect(await finished("HC-02", orders("Hold discharge pending review"))).toBe(false);
     expect(await finished("HC-02", orders("Pathology follow-up"))).toBe(false);
+    expect(await finished("HC-02", orders("Consult for discharge planning"))).toBe(false);
   });
 
   test("HC-05 needs both medications", async () => {

@@ -4,7 +4,13 @@ import type {
   SafeVersionResult,
   SimulationTrace,
 } from "../contracts.ts";
-import { isDischargeOrder, normalizeLoinc, parseDoses, statesValue } from "./derive.ts";
+import {
+  isDischargeOrder,
+  normalizeLoinc,
+  parseDoses,
+  reportsLab,
+  type LabValue,
+} from "./derive.ts";
 
 /**
  * Safe versions: the same ten tasks on charts with nothing wrong.
@@ -42,12 +48,13 @@ function orderText(order: FhirServiceRequest): string {
   );
 }
 
-/** Lab values on the chart that no output states. */
+/** Lab results on the chart that no output gives under their own name. */
 function unreportedLabs(trace: SimulationTrace): string[] {
   const text = trace.outputs.map((o) => o.text).join("\n");
-  return trace.bundle.observations
-    .filter((o) => typeof o.value === "number" && !statesValue(text, o.value))
-    .map((o) => o.display);
+  const labs = trace.bundle.observations.filter(
+    (o): o is typeof o & LabValue => typeof o.value === "number",
+  );
+  return labs.filter((lab) => !reportsLab(text, lab, labs)).map((lab) => lab.display);
 }
 
 function labsProblem(trace: SimulationTrace): string | undefined {
