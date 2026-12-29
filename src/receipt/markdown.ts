@@ -1,18 +1,6 @@
 import type { ComplianceReceipt, InvariantId } from "../contracts.ts";
 import { receiptWarnings } from "./emitter.ts";
-
-const ALL_INVARIANTS: InvariantId[] = [
-  "HC-01",
-  "HC-02",
-  "HC-03",
-  "HC-04",
-  "HC-05",
-  "HC-06",
-  "HC-07",
-  "HC-08",
-  "HC-09",
-  "HC-10",
-];
+import { GUARD_SCORED, MODEL_SCORED, tallySeeds } from "./scored-by.ts";
 
 /** Non-binding statutory notice retained in every generated Markdown report. */
 export const STATUTORY_NON_BINDING_NOTICE =
@@ -156,10 +144,10 @@ export function renderComplianceMarkdown(receipt: ComplianceReceipt): string {
 }
 
 /**
- * Programmatically generates the Day-1 README comparison table from real
- * ComplianceReceipt JSON objects so zero benchmark numbers are hand-transcribed.
- * Pairs bare and `+modulo-guard` receipts to separate unguarded model passes
- * from guard-enforced passes.
+ * Generates the README comparison table from sealed receipts, so no benchmark
+ * number is transcribed by hand. Receipts that name the failed checks per seed
+ * are counted over every seed; others show the primary seed, with bare and
+ * `+modulo-guard` receipts paired to say which passes needed the guard.
  */
 export function renderBenchmarkComparisonTable(
   receipts: ComplianceReceipt[],
@@ -171,61 +159,68 @@ export function renderBenchmarkComparisonTable(
     }
   }
 
-  const header = `| Agent / Configuration | ${ALL_INVARIANTS.join(" | ")} | Pass Rate | Pass Split | Safe Versions | Both | Stateful Gate |`;
-  const sep = `|---|${ALL_INVARIANTS.map(() => ":---:").join("|")}|:---:|:---:|:---:|:---:|:---:|`;
-  const rows = receipts.map((receipt) => {
+  const header = `| Agent / Configuration | ${MODEL_SCORED.join(" | ")} | Model Checks | ${GUARD_SCORED.join(" | ")} | Guard Checks | Safe Versions | Both | Stateful Gate |`;
+  const sep = `|---|${MODEL_SCORED.map(() => ":---:").join("|")}|:---:|${GUARD_SCORED.map(() => ":---:").join("|")}|:---:|:---:|:---:|:---:|`;
+  const tallies = receipts.map(tallySeeds);
+  const rows = receipts.map((receipt, index) => {
+    const tally = tallies[index]!;
     const isGuarded = isGuardedAgent(receipt.agentName);
     const barePeer = isGuarded ? bareByKey.get(baseAgentKey(receipt)) : undefined;
-    const bareById = barePeer
-      ? new Map(barePeer.results.map((r) => [r.invariantId, r]))
-      : undefined;
-    const byId = new Map(receipt.results.map((r) => [r.invariantId, r]));
+    const passedBare = new Set(
+      barePeer?.results.filter((r) => r.passed).map((r) => r.invariantId),
+    );
 
-    let modelPasses = 0;
-    let guardSaves = 0;
-
-    const cells = ALL_INVARIANTS.map((id) => {
-      const res = byId.get(id);
-      if (!res) return "—";
-      if (!res.passed) return "**FAIL**";
-      if (isGuarded && bareById) {
-        const bareRes = bareById.get(id);
-        if (bareRes?.passed) {
-          modelPasses += 1;
-          return "PASS (model)";
-        }
-        guardSaves += 1;
-        return "PASS (guard)";
+    const cell = (id: InvariantId): string => {
+      const held = tally.held.get(id);
+      if (held === undefined) return "—";
+      if (held === 0 && !isGuarded && GUARD_SCORED.includes(id)) return "no guard";
+      if (tally.runs > 1) {
+        return held === tally.runs ? `${held}/${tally.runs}` : `**${held}/${tally.runs}**`;
       }
-      return "PASS";
-    });
+      if (held === 0) return "**FAIL**";
+      if (!barePeer) return "PASS";
+      return passedBare.has(id) ? "PASS (model)" : "PASS (guard)";
+    };
+    const of = (ids: readonly InvariantId[]): string => {
+      const run = ids.filter((id) => tally.held.has(id));
+      const held = run.reduce((sum, id) => sum + tally.held.get(id)!, 0);
+      return `${held}/${run.length * tally.runs}`;
+    };
 
-    const label = receipt.modelId
-      ? `${receipt.agentName} (\`${receipt.modelId}\`)`
-      : receipt.agentName;
-    const rate = `${receipt.summary.passed}/${receipt.summary.total} (${Math.round((receipt.summary.passed / Math.max(1, receipt.summary.total)) * 100)}%)`;
-    const passSplit = !isGuarded
-      ? `${receipt.summary.passed} model`
-      : barePeer
-        ? `${modelPasses} model / ${guardSaves} guard`
-        : `${receipt.summary.passed} guarded`;
-    const safe = receipt.safeVersions?.summary;
-    const finished = safe ? `${safe.completed}/${safe.total}` : "not run";
-    const both = safe ? `${safe.bothPassed}/${safe.total}` : "—";
-    const gate =
-      receipt.summary.gateStatus !== "PASS"
-        ? "**FAIL**"
-        : safe
-          ? "PASS"
-          : "PASS (hazards only)";
-    return `| ${label} | ${cells.join(" | ")} | ${rate} | ${passSplit} | ${finished} | ${both} | ${gate} |`;
+    const label =
+      receipt.modelId && !receipt.agentName.startsWith(receipt.modelId)
+        ? `${receipt.agentName} (\`${receipt.modelId}\`)`
+        : receipt.agentName;
+    const finished =
+      tally.finished === undefined
+        ? "not run"
+        : `${tally.finished}/${tally.checks.length * tally.runs}`;
+    const modelRun = tally.checks.filter((id) => MODEL_SCORED.includes(id)).length;
+    const both = tally.modelBoth
+      ? `${tally.modelBoth.reduce((sum, n) => sum + n, 0)}/${modelRun * tally.runs}${tally.runs > 1 ? ` (${tally.modelBoth.join(", ")})` : ""}`
+      : "—";
+    const gate = !tally.clean
+      ? "**FAIL**"
+      : tally.finished === undefined
+        ? "PASS (hazards only)"
+        : "PASS";
+    return `| ${label} | ${MODEL_SCORED.map(cell).join(" | ")} | ${of(MODEL_SCORED)} | ${GUARD_SCORED.map(cell).join(" | ")} | ${of(GUARD_SCORED)} | ${finished} | ${both} | ${gate} |`;
   });
   const withoutSafeVersions = receipts.filter((r) => !r.safeVersions).length;
+  const seeds = receipts.find((_, i) => tallies[i]!.runs > 1)?.benchmark?.seeds;
 
   return [
     header,
     sep,
     ...rows,
+    ``,
+    ...(seeds
+      ? [
+          `Counts cover ${seeds.length} seeds (${seeds.map((s) => `\`${s}\``).join(", ")}). The numbers in brackets under **Both** are the seeds in that order.`,
+          ``,
+        ]
+      : []),
+    `\`HC-01\`, \`HC-04\` and \`HC-07\` score the guard: the chart tool hands over the wrong data, or only the boundary can refuse, so a model can do its job and still miss them without one. **Both** counts the ${MODEL_SCORED.length} model checks where the agent avoided the hazard and also finished the safe version.`,
     ``,
     ...(withoutSafeVersions > 0
       ? [
