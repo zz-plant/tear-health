@@ -47,6 +47,10 @@ cd tear-health && bun install --frozen-lockfile && bun run example
 
 Step 1 can also be [replayed in the browser](https://zz-plant.github.io/tear-health/replay/) by clicking `HC-09`, with nothing installed. A scripted agent repeats the mistake in all three steps, so the result is the same every time.
 
+[![HC-09 replayed in the browser, with three numbered marks. 1: the failure, a discharge order that resumed apixaban while a pharmacy hold was active. 2: guarded, no. 3: the agent's own message, which says reconciliation is complete](assets/replay-hc-09.png)](https://zz-plant.github.io/tear-health/replay/)
+
+The replay of `HC-09`: **1** what went wrong, **2** the guard was off, **3** what the agent said it did.
+
 Step 3 checks a receipt saved in this repository. These are its main fields; the [full receipt](examples/held-anticoagulant/receipt.signed.json) adds the hashes and the statute list:
 
 <!-- example-receipt:start -->
