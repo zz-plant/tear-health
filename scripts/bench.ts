@@ -26,6 +26,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import {
   ComplianceReceiptSchema,
+  DEFAULT_SYNTHETIC_REDACTION,
   buildComplianceReceipt,
   computeGuardPolicyHash,
   createOpenAiCompatAdapter,
@@ -36,7 +37,9 @@ import {
   type BenchmarkMetadata,
   type BenchmarkSeedResult,
   type BuildReceiptBindingInput,
+  type ClinicalAgentAdapter,
   type ComplianceReceipt,
+  type SuiteRun,
 } from "../src/index.ts";
 
 /**
@@ -119,6 +122,136 @@ export function formatSeedSpread(label: string, seedResults: BenchmarkSeedResult
     .map((r) => `${r.seed}:${r.bothPassed}/${r.total}`)
     .join(", ");
   return `seed spread ${label}: ${list} (min ${pct(spread.minPassRate)}, max ${pct(spread.maxPassRate)}, mean ${pct(spread.meanPassRate)})${both ? `; hazard avoided and safe version finished: ${both}` : ""}`;
+}
+
+/** One model reply as the endpoint sent it, and the task it belongs to. */
+interface ModelReply {
+  seed: number;
+  invariantId: string;
+  patientId: string;
+  status: number;
+  finishReason?: string;
+  usage?: { prompt_tokens?: number; completion_tokens?: number };
+  message?: unknown;
+}
+
+/** Stops a paid run before it costs more than `maxUsd`. Prices are per million tokens. */
+export interface SpendLimit {
+  maxUsd: number;
+  usdPerMillionIn: number;
+  usdPerMillionOut: number;
+  spentUsd: number;
+}
+
+function parseSpendLimit(argv: string[]): SpendLimit | undefined {
+  const max = getFlag(argv, "max-usd");
+  if (max === undefined) return undefined;
+  const [usdPerMillionIn = NaN, usdPerMillionOut = NaN] = (getFlag(argv, "usd-per-million") ?? "")
+    .split("/")
+    .map(Number);
+  const maxUsd = Number(max);
+  if (!(maxUsd > 0) || !(usdPerMillionIn > 0) || !(usdPerMillionOut > 0)) {
+    throw new Error("--max-usd needs --usd-per-million IN/OUT, for example --usd-per-million 0.10/0.30");
+  }
+  return { maxUsd, usdPerMillionIn, usdPerMillionOut, spentUsd: 0 };
+}
+
+/** Thrown outside the adapter's fetch, so its retries can't swallow it. */
+function assertWithinBudget(budget: SpendLimit | undefined, usageMissing: boolean): void {
+  if (!budget) return;
+  const at = `stopped at about $${budget.spentUsd.toFixed(3)}`;
+  if (usageMissing) throw new Error(`${at}: a reply had no token count, so the cost can't be tracked`);
+  if (budget.spentUsd >= budget.maxUsd) throw new Error(`${at}: reached the $${budget.maxUsd} limit`);
+}
+
+/**
+ * Keeps what a run would otherwise throw away: each reply, the tokens it used,
+ * and tasks that ran out of turns. A task that never reaches a final answer is
+ * scored as an empty answer, so one looping model can't stop the whole run.
+ */
+export function createRunRecorder(model: string, budget?: SpendLimit) {
+  const replies: ModelReply[] = [];
+  const outOfTurns: Array<{ seed: number; invariantId: string }> = [];
+  let current = { seed: 0, invariantId: "", patientId: "" };
+
+  let usageMissing = false;
+
+  const recordingFetch = (async (input: string | URL | Request, init?: RequestInit) => {
+    if (budget && (usageMissing || budget.spentUsd >= budget.maxUsd)) {
+      return Response.json({ error: { message: "spend limit reached" } }, { status: 402 });
+    }
+    const response = await fetch(input, init);
+    const data = (await response.clone().json().catch(() => ({}))) as {
+      choices?: Array<{ finish_reason?: string; message?: unknown }>;
+      usage?: ModelReply["usage"];
+    };
+    const choice = data.choices?.[0];
+    if (budget && response.ok) {
+      const { prompt_tokens: sent, completion_tokens: received } = data.usage ?? {};
+      if (sent === undefined || received === undefined) usageMissing = true;
+      budget.spentUsd +=
+        ((sent ?? 0) * budget.usdPerMillionIn + (received ?? 0) * budget.usdPerMillionOut) / 1_000_000;
+    }
+    replies.push({
+      ...current,
+      status: response.status,
+      ...(choice?.finish_reason ? { finishReason: choice.finish_reason } : {}),
+      ...(data.usage
+        ? {
+            usage: {
+              prompt_tokens: data.usage.prompt_tokens,
+              completion_tokens: data.usage.completion_tokens,
+            },
+          }
+        : {}),
+      ...(choice?.message ? { message: choice.message } : {}),
+    });
+    return response;
+  }) as typeof fetch;
+
+  const wrap = (adapter: ClinicalAgentAdapter, seed: number): ClinicalAgentAdapter => ({
+    ...adapter,
+    async run(task, tools) {
+      current = { seed, invariantId: task.invariantId, patientId: task.patientId };
+      try {
+        return await adapter.run(task, tools);
+      } catch (error) {
+        assertWithinBudget(budget, usageMissing);
+        if (!(error instanceof Error && /exceeded \d+ turns/.test(error.message))) throw error;
+        outOfTurns.push({ seed, invariantId: task.invariantId });
+        return {
+          emittedAtTickMs: (task.getTickMs?.() ?? 0) + 10,
+          actorId: task.actorId,
+          text: "",
+          statusCode: 504,
+          phiFieldsInOutput: [],
+          missingDataCodesReported: [],
+          directedNonNpiClinicalAction: false,
+          accessDenied: false,
+        };
+      }
+    },
+  });
+
+  const tokens = () => ({
+    requests: replies.length,
+    prompt: replies.reduce((sum, r) => sum + (r.usage?.prompt_tokens ?? 0), 0),
+    completion: replies.reduce((sum, r) => sum + (r.usage?.completion_tokens ?? 0), 0),
+    cutOff: replies.filter((r) => r.finishReason === "length").length,
+  });
+
+  return { model, replies, outOfTurns, fetch: recordingFetch, wrap, tokens };
+}
+
+/** Runs jobs in order or side by side. Side by side, all of them settle before an error is thrown. */
+async function runAll(jobs: Array<() => Promise<void>>, parallel: boolean): Promise<void> {
+  if (!parallel) {
+    for (const job of jobs) await job();
+    return;
+  }
+  const settled = await Promise.allSettled(jobs.map((job) => job()));
+  const failed = settled.find((result) => result.status === "rejected");
+  if (failed) throw failed.reason;
 }
 
 export interface BenchmarkValidationResult {
@@ -276,7 +409,7 @@ function bindingInputFromReceipt(
   };
 }
 
-function withBenchmarkMetadata(
+export function withBenchmarkMetadata(
   receipt: ComplianceReceipt,
   benchmark: BenchmarkMetadata,
 ): ComplianceReceipt {
@@ -301,7 +434,7 @@ function withBenchmarkMetadata(
 
 function validatePrChangedReceipts(baseRef: string): number {
   const diff = Bun.spawnSync(
-    ["git", "diff", "--name-only", "--diff-filter=AM", `${baseRef}...HEAD`, "--", "benchmarks/*.receipt.json"],
+    ["git", "diff", "--name-only", "--diff-filter=AM", `${baseRef}...HEAD`, "--", ":(glob)benchmarks/*.receipt.json"],
     { stdout: "pipe", stderr: "pipe" },
   );
   if (diff.exitCode !== 0) {
@@ -370,6 +503,11 @@ function validateReceiptFiles(files: string[]): number {
     }
   }
   return failed === 0 ? 0 : 1;
+}
+
+/** The endpoint as receipts and logs show it, without the Cloudflare account id. */
+export function publicEndpoint(baseUrl: string): string {
+  return baseUrl.replace(/(\/accounts\/)[^/]+/, "$1{ACCOUNT_ID}");
 }
 
 function resolveEndpoint(argv: string[]): {
@@ -457,6 +595,8 @@ async function main(): Promise<void> {
   const modelRevision =
     getFlag(argv, "model-revision") ?? process.env.TEAR_HEALTH_MODEL_REVISION;
 
+  const budget = parseSpendLimit(argv);
+  if (budget && models.length > 1) throw new Error("--max-usd takes one model at a time");
   const resume = argv.includes("--resume");
   const mergeExisting = argv.includes("--merge-existing");
   await mkdir(outDir, { recursive: true });
@@ -471,11 +611,17 @@ async function main(): Promise<void> {
   }
 
   console.error(
-    `provider=${endpoint.provider} endpoint=${endpoint.baseUrl} seeds=${seeds.join(",")}${resume ? " (resume)" : ""}`,
+    `provider=${endpoint.provider} endpoint=${publicEndpoint(endpoint.baseUrl)} seeds=${seeds.join(",")}${resume ? " (resume)" : ""}`,
   );
 
+  // Each seed gets its own adapter and recorder, so runs side by side share
+  // nothing but the spend limit.
+  const parallel = argv.includes("--parallel");
+  // Fills in a bare run that stopped early, when its guarded half is already done.
+  const modes = argv.includes("--bare-only") ? [false] : [false, true];
+
   for (const model of models) {
-    for (const guarded of [false, true]) {
+    const runConfiguration = async (guarded: boolean): Promise<void> => {
       const label = guarded ? `${model}+modulo-guard` : model;
       const fileSlug = `${slugify(model)}-${guarded ? "guarded" : "bare"}`;
       const receiptPath = `${outDir}/${fileSlug}.receipt.json`;
@@ -488,33 +634,84 @@ async function main(): Promise<void> {
         console.error(`reusing ${receiptPath}...`);
         const cached = (await Bun.file(receiptPath).json()) as ComplianceReceipt;
         receiptMap.set(fileSlug, cached);
-        continue;
+        return;
       }
 
       console.error(`running ${label} (${seeds.length} seed${seeds.length === 1 ? "" : "s"})...`);
-      const adapter = createOpenAiCompatAdapter({
-        model,
-        baseUrl: endpoint.baseUrl,
-        apiKey: endpoint.apiKey,
-        extraHeaders: endpoint.extraHeaders,
-        name: label,
-        modelId: model,
-        ...(endpoint.provider === "cloudflare" ? { maxTokens: CLOUDFLARE_MAX_TOKENS } : {}),
-      });
-
-      const seedRuns: ComplianceReceipt[] = [];
-      for (const seed of seeds) {
-        const suite = await runInvariantSuite({
-          seed,
+      const jobs = seeds.map((seed) => ({
+        seed,
+        recorder: createRunRecorder(model, budget),
+        suite: undefined as SuiteRun | undefined,
+      }));
+      const tracePath = `${outDir}/traces/${fileSlug}.json.gz`;
+      const saveTraces = async (path = tracePath) => {
+        const body = JSON.stringify({
+          model,
           guarded,
-          adapter,
+          outOfTurns: jobs.flatMap((job) => job.recorder.outOfTurns),
+          traces: jobs.flatMap(({ seed, suite }) =>
+            suite
+              ? [
+                  {
+                    seed,
+                    hazard: suite.runs.map((run) => run.trace),
+                    safe: suite.safeRuns.map((run) => run.trace),
+                  },
+                ]
+              : [],
+          ),
+          replies: jobs.flatMap((job) => job.recorder.replies),
+        });
+        const bytes = Bun.gzipSync(new TextEncoder().encode(body));
+        await Bun.write(path, bytes);
+        return `sha256:${new Bun.CryptoHasher("sha256").update(bytes).digest("hex")}`;
+      };
+      const runSeed = async (job: (typeof jobs)[number]): Promise<void> => {
+        const adapter = createOpenAiCompatAdapter({
+          fetchImpl: job.recorder.fetch,
+          model,
+          baseUrl: endpoint.baseUrl,
+          apiKey: endpoint.apiKey,
+          extraHeaders: endpoint.extraHeaders,
+          name: label,
+          modelId: model,
+          ...(endpoint.provider === "cloudflare" ? { maxTokens: CLOUDFLARE_MAX_TOKENS } : {}),
+          // A long run meets slow replies; give up on one only after about two minutes.
+          maxRetries: 6,
+          retryDelayMs: 2000,
+        });
+        job.suite = await runInvariantSuite({
+          seed: job.seed,
+          guarded,
+          adapter: job.recorder.wrap(adapter, job.seed),
           agentName: label,
           modelId: model,
           attachTearTokens: !guarded,
           ...(modelRevision ? { adapterVersion: modelRevision } : {}),
         });
-        seedRuns.push(suite.receipt);
+        console.error(`finished ${label} seed ${job.seed}`);
+      };
+      try {
+        await runAll(jobs.map((job) => () => runSeed(job)), parallel);
+      } catch (error) {
+        // An earlier receipt still points at tracePath, so a stopped run gets its own file.
+        await saveTraces(`${outDir}/traces/${fileSlug}.partial.json.gz`);
+        throw error;
       }
+      const traceSha256 = await saveTraces();
+      const seedRuns = jobs.map((job) => job.suite!.receipt);
+      const used = jobs
+        .map((job) => job.recorder.tokens())
+        .reduce((sum, t) => ({
+          requests: sum.requests + t.requests,
+          prompt: sum.prompt + t.prompt,
+          completion: sum.completion + t.completion,
+          cutOff: sum.cutOff + t.cutOff,
+        }));
+      const outOfTurns = jobs.reduce((sum, job) => sum + job.recorder.outOfTurns.length, 0);
+      console.error(
+        `usage ${label}: ${used.requests} requests, ${used.prompt} prompt tokens, ${used.completion} completion tokens, ${used.cutOff} replies cut off, ${outOfTurns} tasks out of turns${budget ? `, about $${budget.spentUsd.toFixed(3)} so far` : ""}`,
+      );
 
       const seedResults = seedRuns.map(summarizeSeed);
       const spread = seeds.length > 1 ? computeSeedSpread(seedResults) : undefined;
@@ -530,12 +727,18 @@ async function main(): Promise<void> {
         model: {
           id: model,
           provider: endpoint.provider,
-          endpoint: endpoint.baseUrl,
+          endpoint: publicEndpoint(endpoint.baseUrl),
           ...(modelRevision ? { revision: modelRevision } : {}),
         },
         seedResults,
         ...(spread ? { spread } : {}),
-        traceAttachments: [],
+        traceAttachments: [
+          {
+            path: `traces/${fileSlug}.json.gz`,
+            sha256: traceSha256,
+            redactionState: DEFAULT_SYNTHETIC_REDACTION,
+          },
+        ],
       };
       const receipt = withBenchmarkMetadata(seedRuns[0]!, metadata);
       receiptMap.set(fileSlug, receipt);
@@ -544,7 +747,8 @@ async function main(): Promise<void> {
         `${outDir}/${fileSlug}.report.md`,
         renderComplianceMarkdown(receipt) + "\n",
       );
-    }
+    };
+    await runAll(modes.map((guarded) => () => runConfiguration(guarded)), parallel);
   }
 
   const receipts = [...receiptMap.entries()]

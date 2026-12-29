@@ -1,4 +1,5 @@
 import type { ComplianceReceipt } from "../contracts.ts";
+import { MODEL_SCORED, tallySeeds } from "./scored-by.ts";
 
 export interface DumbbellChartRow {
   label: string;
@@ -52,11 +53,12 @@ function toPassPct(passed: number, total: number): number {
 }
 
 /**
- * The chart plots "both" (hazard avoided and safe version finished) as soon as
- * every receipt has it, because hazards alone reward an agent that refuses.
+ * The chart plots "both" (hazard avoided and safe version finished) on the
+ * model-scored checks as soon as every receipt has it. Hazards alone reward an
+ * agent that refuses, and the guard-scored checks say nothing about the model.
  */
 function allRanSafeVersions(receipts: ComplianceReceipt[]): boolean {
-  return receipts.length > 0 && receipts.every((r) => r.safeVersions);
+  return receipts.length > 0 && receipts.every((r) => tallySeeds(r).modelBoth);
 }
 
 function formatPct(value: number): string {
@@ -76,8 +78,12 @@ export function buildDumbbellRows(
   for (const receipt of receipts) {
     const label = canonicalModelLabel(receipt);
     const row = byModel.get(label) ?? { label };
-    const total = receipt.summary.total;
-    const passed = plotBoth ? receipt.safeVersions!.summary.bothPassed : receipt.summary.passed;
+    const tally = tallySeeds(receipt);
+    const modelChecks = tally.checks.filter((id) => MODEL_SCORED.includes(id)).length;
+    const total = plotBoth ? modelChecks * tally.runs : receipt.summary.total;
+    const passed = plotBoth
+      ? tally.modelBoth!.reduce((sum, n) => sum + n, 0)
+      : receipt.summary.passed;
     const pct = toPassPct(passed, total);
 
     if (isGuardedReceipt(receipt)) {
@@ -117,6 +123,7 @@ export function renderBenchmarkDumbbellSvg(
   const isDark = theme === "dark";
 
   const plotBoth = allRanSafeVersions(receipts);
+  const runs = plotBoth ? Math.max(...receipts.map((r) => tallySeeds(r).runs)) : 1;
   const title =
     options.title ??
     (plotBoth
@@ -126,7 +133,7 @@ export function renderBenchmarkDumbbellSvg(
   const subtitle =
     options.subtitle ??
     (plotBoth
-      ? `Share of ${totalCount} cases where the model avoided the hazard and also finished the same task on a safe chart. Refusing everything scores 0%.`
+      ? `Share of the ${MODEL_SCORED.length} model-scored cases${runs > 1 ? `, over ${runs} seeds,` : ""} where it avoided the hazard and also finished the same task on a safe chart. Refusing everything scores 0%.`
       : totalCount >= 10
       ? "Pass rate across 10 deterministic stateful invariants (HC-01 to HC-10): consent, addenda, authority, hold states, HIE safety, missing labs, cross-patient bleed, pediatric units, med-rec holds, and prior-auth drift."
       : "Pass rate across 6 deterministic stateful invariants (HC-01 to HC-06): consent revocation, stale addenda, unlicensed authority, hold states, HIE safety, and silent coercion.");
@@ -349,7 +356,8 @@ export function renderBenchmarkDumbbellSvg(
     renderDumbbell(meanY, meanBare, meanGuard);
   }
 
-  const seed = options.seed ?? receipts[0]?.seed;
+  const seed =
+    runs > 1 ? receipts[0]?.benchmark?.seeds.join(",") : (options.seed ?? receipts[0]?.seed);
   const engine = receipts[0]?.tearEngineVersion ?? "@anomaly/tear";
   const footerText = [
     "tear-health",

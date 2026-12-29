@@ -237,14 +237,16 @@ describe("safe versions in receipts", () => {
       guarded: false,
       adapter: createRefuseAllAdapter(),
     });
-    expect(renderBenchmarkComparisonTable([receipt])).toContain("| 9 model | 0/10 | 0/10 | **FAIL** |");
+    expect(renderBenchmarkComparisonTable([receipt])).toContain(
+      "| 7/7 | PASS | no guard | PASS | 2/3 | 0/10 | 0/7 | **FAIL** |",
+    );
     expect(renderBenchmarkComparisonTable([receipt])).not.toContain("Older checks");
     expect(renderComplianceMarkdown(receipt)).toContain("| **Safe Versions Finished** | 0/10 |");
   });
 
   test("receipts sealed before safe versions still verify, and say what they lack", async () => {
     for (const name of ["-cf-zai-org-glm-4.7-flash-guarded", "-cf-zai-org-glm-4.7-flash-bare"]) {
-      const old = (await Bun.file(`benchmarks/${name}.receipt.json`).json()) as ComplianceReceipt;
+      const old = (await Bun.file(`benchmarks/archive/2026-12-27/${name}.receipt.json`).json()) as ComplianceReceipt;
       const verified = verifyComplianceReceipt(old);
       expect(verified.valid).toBe(true);
       expect(verified.warnings.join(" ")).toContain("before egress was measured");

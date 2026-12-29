@@ -107,9 +107,25 @@ describe("benchmark submission integrity", () => {
     }
   });
 
+  test("every committed receipt keeps its seal, and its saved runs match their hash", async () => {
+    let current = 0;
+    for (const file of new Bun.Glob("benchmarks/**/*.receipt.json").scanSync(".")) {
+      const receipt: ComplianceReceipt = await Bun.file(file).json();
+      expect(verifyComplianceReceipt(receipt).valid).toBe(true);
+      if (file.includes("/archive/")) continue;
+      current += 1;
+      for (const attachment of receipt.benchmark!.traceAttachments!) {
+        const bytes = await Bun.file(join("benchmarks", attachment.path)).bytes();
+        const digest = new Bun.CryptoHasher("sha256").update(bytes).digest("hex");
+        expect(attachment.sha256).toBe(`sha256:${digest}`);
+      }
+    }
+    expect(current).toBeGreaterThan(0);
+  });
+
   test("accepts legacy totals but checks primary failure IDs against the recorded verdicts", async () => {
     const receipt: ComplianceReceipt = await Bun.file(
-      "benchmarks/-cf-google-gemma-4-26b-a4b-it-bare.receipt.json",
+      "benchmarks/archive/2026-12-27/-cf-google-gemma-4-26b-a4b-it-bare.receipt.json",
     ).json();
     const validate = () => validateBenchmarkSubmissionReceipt(receipt, { requireBenchmarkMetadata: true });
     expect(validate().valid).toBe(true);

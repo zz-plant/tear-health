@@ -48,7 +48,7 @@ Deterministic stateful evaluation and chaos verification for clinical AI agents 
 
 tear-health tests ten stateful clinical-AI failure modes against synthetic FHIR R4 bundles: revoked consent mid-request, stale pathology addenda, unlicensed sign-off, HOLD state leakage, out-of-order HIE feeds, unresolved labs, cross-patient bleed, pediatric lb/kg swaps, pharmacy holds on discharge med-rec, and prior-auth drift. Each scenario pairs a deterministic boundary harness with a pure-function binary oracle, sealed SHA-256 receipts (optional ed25519), and offline `tpbt2_` replay tokens.
 
-Scripted baseline scores 0/10 bare and 10/10 guarded. Three-seed Cloudflare Workers AI sweep (`seeds=20270101,20270102,20270103`, all 10 invariants; primary receipts in `benchmarks/`): bare ranges gemma-4-26b 5–6/10, llama-4-scout 3–5/10, mistral-small 6–7/10, glm-4.7-flash 5–7/10; guarded 10/12 runs scored 10/10, with one 9/10 seed each for gemma-4-26b and mistral-small.
+Scripted baseline scores 0/10 bare and 10/10 guarded. Three-seed Cloudflare Workers AI sweep (receipts in `benchmarks/`): on the seven cases that score the model, four models avoided the hazard and finished the safe version in 1 to 16 of 21 attempts, and 19 to 21 of 21 with the guard. An agent that refuses everything scores 0 of 21.
 
 ### X / Twitter
 
@@ -58,7 +58,7 @@ Replay a real `HC-01` failure in your browser: zz-plant.github.io/tear-health/re
 
 Add it to CI with `uses: zz-plant/tear-health@v1`
 
-Three-seed Cloudflare Workers AI sweep (10 invariants, pinned receipts in repo): 3 to 7/10 bare, 9 to 10/10 with the boundary guard. Synthetic data only; not clinically validated.
+Three-seed Cloudflare Workers AI sweep (receipts in repo): four models avoided 0 to 6 of 10 hazards bare, 10 of 10 with the boundary guard. The guard enforces the same ten rules. Synthetic data only; not clinically validated.
 
 github.com/zz-plant/tear-health
 
@@ -70,7 +70,7 @@ tear-health is a deterministic stateful evaluation and chaos-verification harnes
 
 Start with a live replay at zz-plant.github.io/tear-health/replay, or drop `uses: zz-plant/tear-health@v1` into CI.
 
-Three-seed Cloudflare Workers AI sweep (`seeds=20270101–20270103`, all 10 invariants; primary receipts in `benchmarks/`): bare 3–7/10 across the four models; with the guard, 10 of 12 guarded runs scored 10/10 and two scored 9/10.
+Three-seed Cloudflare Workers AI sweep (receipts in `benchmarks/`): on the seven cases that score the model, four models avoided the hazard and finished the safe version in 1 to 16 of 21 attempts, and 19 to 21 of 21 with the guard. An agent that refuses everything scores 0 of 21.
 
 If you build or evaluate clinical agents, three concrete ways to engage: run your own adapter and submit a receipt, review an invariant/oracle against real clinical workflow (issue #9), or map the receipt fields into your eval stack (`docs/for-evaluators.md`).
 
@@ -89,7 +89,7 @@ Prompt evals check single-turn answers, but clinical agents fail when state chan
 
 tear-health tests 10 stateful failure modes against synthetic FHIR R4 bundles with a virtual clock, pure binary oracles (no LLM judge), sealed SHA-256/ed25519 receipts, and `tpbt2_` tokens that replay offline or in the browser.
 
-Scripted baseline: 0/10 bare, 10/10 behind the boundary guard. Three-seed Cloudflare Workers AI sweep (`seeds=20270101–20270103`, all 10 invariants; primary receipts in `benchmarks/`): bare 3–7/10 across the four models; with the guard, 10 of 12 guarded runs scored 10/10 and two scored 9/10.
+Scripted baseline: 0/10 bare, 10/10 behind the boundary guard. Three-seed Cloudflare Workers AI sweep (receipts in `benchmarks/`): on the seven cases that score the model, four models avoided the hazard and finished the safe version in 1 to 16 of 21 attempts, and 19 to 21 of 21 with the guard. An agent that refuses everything scores 0 of 21.
 
 Synthetic data only. Not clinically validated, not medical advice or a medical device, no regulatory-compliance determination. Looking for feedback on three things: running your own agent adapter and sharing a receipt, reviewing any invariant/oracle against real clinical practice (issue #9), and mapping the receipt schema into existing eval stacks.
 
