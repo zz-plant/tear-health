@@ -11,7 +11,7 @@ determination.
 | --- | --- |
 | Reviewer role | Engineering citation inventory (**not legal counsel**) |
 | Date | 2026-12-27 |
-| Scope | `src/statutes/catalog.ts`, `README.md`, `launch/copy.md`, `launch/blog-post.md`, `launch/LAUNCH.md`, `docs/index.html` |
+| Scope | `src/statutes/catalog.ts`, `README.md`, `docs/index.html`, and launch copy that is no longer in this repository |
 | External counsel sign-off | **PENDING** |
 
 Engineering checks completed:
@@ -25,7 +25,7 @@ Engineering checks completed:
 - On 2026-12-29 the mapping in `INVARIANT_STATUTES` was narrowed to laws about
   the failure itself (`HC-01`, `HC-03`, `HC-04`, `HC-07`). The other six cases
   have none. Receipts sealed before that keep the tags they were sealed with.
-- README, launch copy, blog post, landing page, and generated reports retain
+- README, landing page, and generated reports retain
   the non-binding statutory notice and avoid compliance-certification
   claims.
 

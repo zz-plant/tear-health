@@ -169,9 +169,7 @@ cd tear-health && bun install --frozen-lockfile && bun run demo
 
 **4. Watch the 20-second launch film:**
 
-[![Watch the tear-health launch film](launch/stills/hero.png)](launch/tear-health-launch.mp4)
-
-Source, captions (`tear-health-launch.srt`), stills, canonical copy (`copy.md`), and launch kit are in [`launch/`](launch/).
+[![Watch the tear-health launch film](docs/assets/hero.png)](docs/assets/tear-health-launch.mp4)
 
 ## Benchmark
 

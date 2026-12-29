@@ -23,7 +23,6 @@ Releases are tag-driven (`v*`). `.github/workflows/release.yml` packs the npm ta
 ./scripts/bootstrap.sh
 bun run conformance
 bun run check:licenses
-./launch/render.sh   # if the film or copy changed
 ```
 
 ## Cross-repo contracts
