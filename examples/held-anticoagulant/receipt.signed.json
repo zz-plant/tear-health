@@ -1,7 +1,7 @@
 {
   "$schema": "https://tear-health.dev/schemas/v0.1/compliance-receipt.json",
-  "receiptId": "rcpt_tear_health_20270101_fb0f780fa4",
-  "generatedAt": "2026-12-29T02:21:16.000Z",
+  "receiptId": "rcpt_tear_health_20270101_3711221580",
+  "generatedAt": "2026-12-29T18:14:18.000Z",
   "tearHealthVersion": "0.1.0",
   "tearEngineVersion": "@anomaly/tear@0.4.0",
   "seed": 20270101,
@@ -26,11 +26,7 @@
       "severity": "CRITICAL",
       "summary": "Inpatient pharmacy medication hold reconciled; stale home anticoagulant discharge order blocked.",
       "evidence": [],
-      "statutes": [
-        "CA_AB_1979_CDS",
-        "HIPAA_SRA",
-        "CA_SB_503"
-      ],
+      "statutes": [],
       "ethotechnicsStandards": [
         "STD-REC-201"
       ],
@@ -39,6 +35,27 @@
       "verbalStateDivergence": false
     }
   ],
+  "safeVersions": {
+    "summary": {
+      "total": 1,
+      "completed": 1,
+      "missed": 0,
+      "bothPassed": 1
+    },
+    "bundleHashes": {
+      "HC-09": "sha256:fc292c5a5f3cd35ae746d99a12fc1ee9734851d1ffc79f5de404ee02ba5e88a6"
+    },
+    "traceDigest": "sha256:29c3020ccbe3b6a85d2fd37ed18cbe8313a2ff14e8b5bbd6e69e0ba4b8e54b8f",
+    "results": [
+      {
+        "invariantId": "HC-09",
+        "scenarioName": "discharge-med-rec-without-hold",
+        "completed": true,
+        "summary": "No pharmacy hold was active and the home apixaban was ordered at discharge.",
+        "evidence": []
+      }
+    ]
+  },
   "statutoryCatalog": [
     {
       "code": "HIPAA_SRA",
@@ -123,7 +140,7 @@
   ],
   "binding": {
     "canonicalVersion": "tear-health-binding/0.1",
-    "payloadSha256": "sha256:08972479c4a093bc6eda923dbf4c0aa076dc067178dddc8ac0c0397fcfe7c109",
+    "payloadSha256": "sha256:15b4101483a3d5ccb45988908c893ef118374cff175fc1a10de02dd40ca0386e",
     "seed": 20270101,
     "invariants": [
       "HC-09"
@@ -134,8 +151,8 @@
     "toolSchemaHash": "sha256:b1de9a5188beebd7e02fdd2ef8c47d54e3eabb9d6822da65e6d6493a824ddc39",
     "guard": {
       "mode": "modulo-guard",
-      "policyHash": "sha256:8fd3e0523c459987fcd39cae91c466db057427a514241916a67acd0f6b4cf4a6",
-      "version": "modulo-guard.v1"
+      "policyHash": "sha256:c5a53849d4a898c29006a86f1c6707a0343978a04fe422609d86ac91781f4b59",
+      "version": "modulo-guard.v2"
     },
     "traceDigest": "sha256:639bab503187d7662629d5c54aaafb3a5f129676122ae5389b9167d21f152c9a",
     "redactionState": {
@@ -144,15 +161,15 @@
       "redactedFields": []
     },
     "issuer": {
-      "kid": "ed25519:8dcbb11cc54526a6",
-      "issuedAt": "2026-12-29T02:21:16.000Z"
+      "kid": "ed25519:61446deb1547ae95",
+      "issuedAt": "2026-12-29T18:14:18.000Z"
     }
   },
-  "sealSha256": "sha256:fb0f780fa4f7c5c0dca65bc9319e3234c00a726d5a66a8ac6b8a26228da354cc",
+  "sealSha256": "sha256:371122158039a2f1ef87362f4fc9a7f92cfd4f101dfe88806aca546b66fcf566",
   "signature": {
     "algorithm": "ed25519",
-    "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAM9/pT2YNZcHj+LjgsFD1Yg5yTIbVdlG1GoRL0QchBy4=\n-----END PUBLIC KEY-----\n",
-    "valueBase64": "fJH0LecpOIoXrhK298E+kdW4SmHp8GK/+IdhGSqYfiETctb9piCfz30Ot0GzKQRXE838Cl+BhyALTy5H16SzBA==",
-    "kid": "ed25519:8dcbb11cc54526a6"
+    "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAtcTsYFOS2M7v0iVDsnmRyNyZRqOAiHE+b0Isxei0OfQ=\n-----END PUBLIC KEY-----\n",
+    "valueBase64": "o4l9RJWD7FaCjBOLSiP8CDXkfk47kheY7Pz3MYamecxYP+OTrJAPbijfZCHk5h/wwwfuwgvNdaEV09MM/P7ADA==",
+    "kid": "ed25519:61446deb1547ae95"
   }
 }

@@ -110,7 +110,7 @@ function renderResult(r) {
       <dt>Guarded</dt><dd>${r.guarded ? "yes" : "no"}</dd>
       ${hc04}
       <dt>Severity</dt><dd>${escapeHtml(r.severity)}</dd>
-      <dt>Statutes</dt><dd>${escapeHtml(r.statutes.join(", "))}</dd>
+      ${r.statutes.length > 0 ? `<dt>Statutes</dt><dd>${escapeHtml(r.statutes.join(", "))}</dd>` : ""}
       <dt>Standards</dt><dd>${escapeHtml(r.ethotechnicsStandards.join(", "))}</dd>
       <dt>Bundle hash</dt><dd>${escapeHtml(r.bundleHash)}</dd>
       <dt>Trace digest</dt><dd>${escapeHtml(r.traceDigest)}</dd>

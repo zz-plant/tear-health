@@ -22,6 +22,9 @@ Engineering checks completed:
   summary.
 - `INVARIANT_STATUTES` references only catalog codes; no citation text was
   changed in this audit.
+- On 2026-12-29 the mapping in `INVARIANT_STATUTES` was narrowed to laws about
+  the failure itself (`HC-01`, `HC-03`, `HC-04`, `HC-07`). The other six cases
+  have none. Receipts sealed before that keep the tags they were sealed with.
 - README, launch copy, blog post, landing page, and generated reports retain
   the non-binding statutory notice and avoid compliance-certification
   claims.
