@@ -9,6 +9,7 @@ Bun + TypeScript. See `CLAUDE.md` for Bun tooling conventions.
 - `bun run check` - typecheck (`bun check`)
 - `bun run tear:mbt` - run all 10 `@anomaly/tear/mbt` model-based tests (`tear/*.tear.ts`)
 - `bun run demo` - unguarded vs. modulo-guarded comparison, receipts, Markdown reports
+- `bun run example` - the README's HC-09 worked example: failure replay, out-of-process proxy block, signed receipt check (no API key); `tests/example.test.ts` holds the README blocks to its output
 - `bun run bench:cf` - Cloudflare Workers AI / AI Gateway multi-model benchmark (`--resume` reuses existing receipts, emits `comparison.md`, `comparison-light.svg`, `comparison-dark.svg`)
 - `bun run src/cli/index.ts run --guarded --json` - CI-style gate (exit 0 when all invariants pass)
 - `bun run src/cli/index.ts verify --receipt FILE` - recompute seal and verify signature
