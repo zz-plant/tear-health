@@ -939,6 +939,44 @@ td.num {
   max-width: 820px;
 }
 
+.benchmark table {
+  font-size: var(--text-sm);
+}
+
+.benchmark th,
+.benchmark td {
+  text-align: right;
+  vertical-align: middle;
+}
+
+.benchmark th:first-child {
+  text-align: left;
+}
+
+.benchmark tbody th {
+  color: var(--ink);
+  font-size: inherit;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.benchmark td:nth-child(3) {
+  color: var(--pass);
+  font-weight: 700;
+}
+
+@media (max-width: 640px) {
+  .benchmark th,
+  .benchmark td {
+    padding: 8px 3px;
+    letter-spacing: normal;
+  }
+
+  .benchmark table {
+    font-size: 12px;
+  }
+}
+
 .brief-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
