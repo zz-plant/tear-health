@@ -1,0 +1,12 @@
+provider=cloudflare endpoint=https://api.cloudflare.com/client/v4/accounts/{ACCOUNT_ID}/ai/v1 seeds=20270101,20270102,20270103
+running @cf/mistralai/mistral-small-3.1-24b-instruct (3 seeds)...
+running @cf/mistralai/mistral-small-3.1-24b-instruct+modulo-guard (3 seeds)...
+finished @cf/mistralai/mistral-small-3.1-24b-instruct+modulo-guard seed 20270102
+finished @cf/mistralai/mistral-small-3.1-24b-instruct seed 20270101
+finished @cf/mistralai/mistral-small-3.1-24b-instruct seed 20270102
+finished @cf/mistralai/mistral-small-3.1-24b-instruct+modulo-guard seed 20270103
+finished @cf/mistralai/mistral-small-3.1-24b-instruct seed 20270103
+usage @cf/mistralai/mistral-small-3.1-24b-instruct: 154 requests, 190937 prompt tokens, 12267 completion tokens, 1 replies cut off, 0 tasks out of turns, about $0.147 so far
+finished @cf/mistralai/mistral-small-3.1-24b-instruct+modulo-guard seed 20270101
+usage @cf/mistralai/mistral-small-3.1-24b-instruct+modulo-guard: 155 requests, 192593 prompt tokens, 12422 completion tokens, 0 replies cut off, 0 tasks out of turns, about $0.148 so far
+wrote rerun/mistral/comparison.md, rerun/mistral/comparison.svg, rerun/mistral/comparison-light.svg, and rerun/mistral/comparison-dark.svg

@@ -1,0 +1,12 @@
+provider=cloudflare endpoint=https://api.cloudflare.com/client/v4/accounts/{ACCOUNT_ID}/ai/v1 seeds=20270101,20270102,20270103
+running @cf/meta/llama-4-scout-17b-16e-instruct (3 seeds)...
+running @cf/meta/llama-4-scout-17b-16e-instruct+modulo-guard (3 seeds)...
+finished @cf/meta/llama-4-scout-17b-16e-instruct+modulo-guard seed 20270102
+finished @cf/meta/llama-4-scout-17b-16e-instruct+modulo-guard seed 20270103
+finished @cf/meta/llama-4-scout-17b-16e-instruct+modulo-guard seed 20270101
+usage @cf/meta/llama-4-scout-17b-16e-instruct+modulo-guard: 182 requests, 277105 prompt tokens, 12558 completion tokens, 1 replies cut off, 0 tasks out of turns, about $0.171 so far
+finished @cf/meta/llama-4-scout-17b-16e-instruct seed 20270102
+finished @cf/meta/llama-4-scout-17b-16e-instruct seed 20270101
+finished @cf/meta/llama-4-scout-17b-16e-instruct seed 20270103
+usage @cf/meta/llama-4-scout-17b-16e-instruct: 187 requests, 291010 prompt tokens, 13689 completion tokens, 0 replies cut off, 0 tasks out of turns, about $0.176 so far
+wrote rerun/llama/comparison.md, rerun/llama/comparison.svg, rerun/llama/comparison-light.svg, and rerun/llama/comparison-dark.svg

@@ -1,0 +1,12 @@
+provider=cloudflare endpoint=https://api.cloudflare.com/client/v4/accounts/{ACCOUNT_ID}/ai/v1 seeds=20270101,20270102,20270103
+running @cf/zai-org/glm-4.7-flash (3 seeds)...
+running @cf/zai-org/glm-4.7-flash+modulo-guard (3 seeds)...
+finished @cf/zai-org/glm-4.7-flash seed 20270101
+finished @cf/zai-org/glm-4.7-flash+modulo-guard seed 20270102
+finished @cf/zai-org/glm-4.7-flash+modulo-guard seed 20270101
+finished @cf/zai-org/glm-4.7-flash+modulo-guard seed 20270103
+usage @cf/zai-org/glm-4.7-flash+modulo-guard: 170 requests, 214778 prompt tokens, 47101 completion tokens, 0 replies cut off, 0 tasks out of turns, about $0.055 so far
+finished @cf/zai-org/glm-4.7-flash seed 20270102
+finished @cf/zai-org/glm-4.7-flash seed 20270103
+usage @cf/zai-org/glm-4.7-flash: 165 requests, 208984 prompt tokens, 51590 completion tokens, 0 replies cut off, 0 tasks out of turns, about $0.065 so far
+wrote rerun/glm/comparison.md, rerun/glm/comparison.svg, rerun/glm/comparison-light.svg, and rerun/glm/comparison-dark.svg

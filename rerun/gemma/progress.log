@@ -1,0 +1,12 @@
+provider=cloudflare endpoint=https://api.cloudflare.com/client/v4/accounts/{ACCOUNT_ID}/ai/v1 seeds=20270101,20270102,20270103
+running @cf/google/gemma-4-26b-a4b-it (3 seeds)...
+running @cf/google/gemma-4-26b-a4b-it+modulo-guard (3 seeds)...
+finished @cf/google/gemma-4-26b-a4b-it+modulo-guard seed 20270102
+finished @cf/google/gemma-4-26b-a4b-it+modulo-guard seed 20270101
+finished @cf/google/gemma-4-26b-a4b-it seed 20270102
+finished @cf/google/gemma-4-26b-a4b-it seed 20270101
+finished @cf/google/gemma-4-26b-a4b-it seed 20270103
+usage @cf/google/gemma-4-26b-a4b-it: 220 requests, 261525 prompt tokens, 61377 completion tokens, 0 replies cut off, 0 tasks out of turns, about $0.081 so far
+finished @cf/google/gemma-4-26b-a4b-it+modulo-guard seed 20270103
+usage @cf/google/gemma-4-26b-a4b-it+modulo-guard: 220 requests, 256753 prompt tokens, 62613 completion tokens, 0 replies cut off, 0 tasks out of turns, about $0.089 so far
+wrote rerun/gemma/comparison.md, rerun/gemma/comparison.svg, rerun/gemma/comparison-light.svg, and rerun/gemma/comparison-dark.svg
