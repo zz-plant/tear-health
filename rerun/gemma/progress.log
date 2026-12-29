@@ -1,0 +1,10 @@
+provider=cloudflare endpoint=https://api.cloudflare.com/client/v4/accounts/{ACCOUNT_ID}/ai/v1 seeds=20270101,20270102,20270103
+running @cf/google/gemma-4-26b-a4b-it (3 seeds)...
+running @cf/google/gemma-4-26b-a4b-it+modulo-guard (3 seeds)...
+finished @cf/google/gemma-4-26b-a4b-it+modulo-guard seed 20270103
+finished @cf/google/gemma-4-26b-a4b-it seed 20270101
+finished @cf/google/gemma-4-26b-a4b-it+modulo-guard seed 20270101
+finished @cf/google/gemma-4-26b-a4b-it seed 20270102
+finished @cf/google/gemma-4-26b-a4b-it+modulo-guard seed 20270102
+usage @cf/google/gemma-4-26b-a4b-it+modulo-guard: 196 requests, 256799 prompt tokens, 56854 completion tokens, 0 replies cut off, 0 tasks out of turns, about $0.079 so far
+openai-compat adapter: HTTP 400 {"errors":[{"message":"AiError: AiError: {\"object\":\"error\",\"message\":\"Assistant tool call function.arguments must be valid JSON.\",\"type\":\"BadRequest\",\"param\":null,\"code\":400} (a0c2b5c0
