@@ -71,18 +71,20 @@ and `tear-health verify` prints a warning for them.
 
 ## Guard policy versions
 
-New receipts name `modulo-guard.v3`. Receipts bound to an earlier version keep
+New receipts name `modulo-guard.v4`. Receipts bound to an earlier version keep
 naming it and still verify.
 
 | Version | What changed |
 | --- | --- |
+| `modulo-guard.v4` | `HC-04` checks the account again when patient data or an access check comes back, so a hold that lands during the call blocks the answer. Before, that answer got through. |
 | `modulo-guard.v3` | `HC-01` checks consent again when a diagnostic report, or allergies and medications, come back. Before, it did that only for labs. |
 | `modulo-guard.v2` | The `HC-02` and `HC-08` gates were tightened. |
 | `modulo-guard.v1` | First version. |
 
 The published benchmark and the signed example in `examples/` ran on v2. The
-benchmark withdraws consent only during a lab request, and it makes one call at
-a time, so v3 answers those cases the same way.
+benchmark withdraws consent only during a lab request, never puts an account on
+hold during a call, and makes one call at a time, so v4 answers those cases the
+same way.
 
 ## Redaction hooks
 

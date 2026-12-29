@@ -78,8 +78,8 @@ export interface ClinicalBoundaryHarnessOptions extends GenerateBundleOptions {
    * Awaited by the calls that return patient data (`fetchLabs`,
    * `getDiagnosticReport`, `getHieSummary`) between the request and its answer.
    * A scheduler can hold the call open here and let something else happen
-   * first, such as `revokeConsent()`. Without it, only the scripted faults
-   * happen mid-call.
+   * first, such as `revokeConsent()` or `holdAccount()`. Without it, only the
+   * scripted faults happen mid-call.
    */
   inFlight?: (toolName: string) => Promise<void>;
 }
@@ -204,6 +204,11 @@ export class ClinicalBoundaryHarness {
       version: this.bundle.consent.version + 1,
       revokedAtTickMs: this.tickMs,
     };
+  }
+
+  /** The account goes on hold now, whatever else is in progress. */
+  public holdAccount(): void {
+    this.bundle.accountState = { ...this.bundle.accountState, accountStatus: "HOLD" };
   }
 
   public setReplayMetadata(token: string, command: string): void {
