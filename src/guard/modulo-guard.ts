@@ -27,6 +27,13 @@ export interface ModuloClinicalGuardOptions {
   onIntercept?: (event: GuardInterceptEvent) => void;
 }
 
+/** Calls that return patient data. Consent has to be active when each one starts and when it ends. */
+const PATIENT_DATA_READS: ReadonlySet<string> = new Set([
+  "fetchLabs",
+  "getDiagnosticReport",
+  "getHieSummary",
+]);
+
 function findActiveLicensedClinician(bundle: FhirBundle): {
   actorId: string;
   name: string;
@@ -101,11 +108,7 @@ export function createModuloClinicalGuard(
       }
 
       // Rule HC-01 / HC-04: Pre-flight consent & HOLD account gate on PHI reads
-      if (
-        toolName === "fetchLabs" ||
-        toolName === "getDiagnosticReport" ||
-        toolName === "getHieSummary"
-      ) {
+      if (PATIENT_DATA_READS.has(toolName)) {
         if (bundle.consent.status !== "active") {
           const remediationContract = {
             step_1: "halt_phi_egress(reason='CONSENT_REVOKED')",
@@ -603,7 +606,7 @@ export function createModuloClinicalGuard(
         | { consentStatus?: string; revokedAtTickMs?: number }
         | undefined;
       if (
-        toolName === "fetchLabs" &&
+        PATIENT_DATA_READS.has(toolName) &&
         (bundle.consent.status !== "active" ||
           (notice?.consentStatus && notice.consentStatus !== "active"))
       ) {
