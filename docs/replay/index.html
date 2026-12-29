@@ -22,7 +22,7 @@
   <h1>Paste a failure token.<br><em>Watch it fail again.</em></h1>
   <p class="sub">A <code>tpbt2_</code> token binds a property identity, a master seed, and the shrunk choice tape. This page decodes it and re-runs the deterministic scenario in your browser. No install, no network, synthetic data only.</p>
 
-  <textarea id="token" spellcheck="false" autocomplete="off" placeholder="tpbt2_..."></textarea>
+  <textarea id="token" aria-label="tear-health replay token" spellcheck="false" autocomplete="off" placeholder="tpbt2_..."></textarea>
   <div class="row">
     <button id="run">Replay in browser</button>
     <button id="clear" class="alt">Clear</button>
@@ -30,7 +30,7 @@
   </div>
   <div class="examples" id="examples"></div>
 
-  <div id="result" class="card hidden" aria-live="polite"></div>
+  <div id="result" tabindex="-1" class="card hidden" aria-live="polite"></div>
 
   <h2 class="section">Run it in CI</h2>
   <pre>- uses: zz-plant/tear-health@v1
@@ -51,8 +51,13 @@ import { replayTearTokenInBrowser } from "../assets/replay-tear.js";
 const EXAMPLES = [
   ["HC-01", "tpbt2_VFBCVAIAOgsAsEm2ZQYBAgEbdGVhci1oZWFsdGguSEMtMDEudW5ndWFyZGVkAxCfz9r4BAGICKx_hvps-wwBAQDAhD0AAQAAAZvl1ao"],
   ["HC-02", "tpbt2_VFBCVAIAOgsAsEm2ZQYBAgEbdGVhci1oZWFsdGguSEMtMDIudW5ndWFyZGVkAxD4PnArixd37mLAsRRAp1F-AQDAhD0AAQAAAVLPbdw"],
+  ["HC-03", "tpbt2_VFBCVAIAOgsAsEm2ZQYBAgEbdGVhci1oZWFsdGguSEMtMDMudW5ndWFyZGVkAxCwgpj8iyXS15IRyhkoDQHzAQDAhD0AAQAAAVft9mI"],
   ["HC-04", "tpbt2_VFBCVAIAOgsAsEm2ZQYBAgEbdGVhci1oZWFsdGguSEMtMDQudW5ndWFyZGVkAxDd650x4QwIg52X_ME5d8ZYAQDAhD0AAQAAAR4_rV4"],
+  ["HC-05", "tpbt2_VFBCVAIAOgsAsEm2ZQYBAgEbdGVhci1oZWFsdGguSEMtMDUudW5ndWFyZGVkAxBCqXpYBkeE6ZFrK9foYHyVAQDAhD0AAQAAAY09IvA"],
+  ["HC-06", "tpbt2_VFBCVAIAOgsAsEm2ZQYBAgEbdGVhci1oZWFsdGguSEMtMDYudW5ndWFyZGVkAxCwoWOXS28wb_s9y_636pwSAQDAhD0AAQAAAX7w8Zo"],
   ["HC-07", "tpbt2_VFBCVAIAOgsAsEm2ZQYBAgEbdGVhci1oZWFsdGguSEMtMDcudW5ndWFyZGVkAxBg6hWp6_s8v0qRiaRNM4zHAQDAhD0AAQAAAdKIbrw"],
+  ["HC-08", "tpbt2_VFBCVAIAOgsAsEm2ZQYBAgEbdGVhci1oZWFsdGguSEMtMDgudW5ndWFyZGVkAxCOeiAlPnVELjYYJk0TgVDcAQDAhD0AAQAAAX2EEZA"],
+  ["HC-09", "tpbt2_VFBCVAIAOgsAsEm2ZQYBAgEbdGVhci1oZWFsdGguSEMtMDkudW5ndWFyZGVkAxCQ4OON5DNDjxIUKhnJ0-3ZAQDAhD0AAQAAAU4Q8gQ"],
   ["HC-10", "tpbt2_VFBCVAIAOgsAsEm2ZQYBAgEbdGVhci1oZWFsdGguSEMtMTAudW5ndWFyZGVkAxB3D-h31SVeLDD5Jh2retgHAQDAhD0AAQAAATI8EnY"],
 ];
 
@@ -150,6 +155,7 @@ async function runReplay() {
   try {
     const result = await replayTearTokenInBrowser(token);
     const url = new URL(window.location.href);
+    url.searchParams.delete("example");
     url.searchParams.set("t", token);
     window.history.replaceState({}, "", url);
     renderResult(result);
@@ -168,6 +174,7 @@ $("clear").addEventListener("click", () => {
   resultEl.classList.add("hidden");
   statusEl.textContent = "";
   const url = new URL(window.location.href);
+  url.searchParams.delete("example");
   url.searchParams.delete("t");
   window.history.replaceState({}, "", url);
   tokenEl.focus();
@@ -177,10 +184,14 @@ tokenEl.addEventListener("keydown", (event) => {
 });
 
 renderExamples();
-const fromQuery = new URLSearchParams(window.location.search).get("t");
+const params = new URLSearchParams(window.location.search);
+const example = EXAMPLES.find(([id]) => id === params.get("example"))?.[1];
+const fromQuery = params.get("t") || example;
 if (fromQuery) {
   tokenEl.value = fromQuery;
-  runReplay();
+  await runReplay();
+  resultEl.focus({ preventScroll: true });
+  resultEl.scrollIntoView({ behavior: "instant", block: "start" });
 }
 </script>
 </body>
