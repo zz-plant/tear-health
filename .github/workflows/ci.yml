@@ -51,10 +51,7 @@ jobs:
           git diff --exit-code -- schema/
 
       - name: "@anomaly/tear model-based tests (HC-01..HC-10)"
-        run: |
-          for f in tear/*.tear.ts; do
-            bunx --bun tear test "$f"
-          done
+        run: bun run tear:mbt
 
       - name: Guarded property gate
         run: bun run src/cli/index.ts tear --guarded --runs 5

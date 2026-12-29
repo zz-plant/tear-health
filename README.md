@@ -347,7 +347,7 @@ bun run src/cli/index.ts tear --guarded --runs 5
 bun run src/cli/index.ts tear --invariant HC-01 --runs 1
 bun run src/cli/index.ts replay tpbt2_...
 
-# @anomaly/tear model-based tests (HC-01..HC-10) + tear view
+# @anomaly/tear model-based tests (HC-01..HC-10)
 bun run tear:mbt
 ```
 

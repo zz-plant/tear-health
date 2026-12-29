@@ -16,6 +16,7 @@ import {
 } from "../src/receipt/index.ts";
 import { createRefuseAllAdapter, runInvariantSuite, runSingleInvariant } from "../src/index.ts";
 import type { ComplianceReceipt } from "../src/contracts.ts";
+import tearPackage from "@anomaly/tear/package.json" with { type: "json" };
 
 describe("deterministic, verifiable, signable receipts", () => {
   test("default generatedAt is deterministic and receipts are reproducible", async () => {
@@ -28,7 +29,7 @@ describe("deterministic, verifiable, signable receipts", () => {
   });
 
   test("engine version is read from the installed package", () => {
-    expect(resolveTearEngineVersion()).toBe("@anomaly/tear@0.4.0");
+    expect(resolveTearEngineVersion()).toBe(`@anomaly/tear@${tearPackage.version}`);
   });
 
   test("verifyComplianceReceipt validates seal and receiptId; tampering fails", async () => {
@@ -221,7 +222,7 @@ describe("deterministic, verifiable, signable receipts", () => {
       },
     });
     expect(rebuilt.sealSha256).toBe(receipt.sealSha256);
-    expect(rebuilt.tearEngineVersion).toBe("@anomaly/tear@0.4.0");
+    expect(rebuilt.tearEngineVersion).toBe(`@anomaly/tear@${tearPackage.version}`);
   });
 
   test("renderBenchmarkDumbbellSvg pairs bare/guarded runs, sorts by bare rate, and emits mean row", async () => {
