@@ -48,6 +48,6 @@ bun run src/cli/index.ts verify --receipt ./out/receipt-guarded.json
 - Never replace pure-function oracles (`src/invariants/oracles.ts`) with an LLM-as-a-judge.
 - Keep all verification runs air-gapped (`networkEgressBytes: 0`) unless explicitly running a live model benchmark via `--adapter openai-compat`.
 
-## Launch film
+## Public copy
 
-The launch film and launch copy live in [tear-health-film](https://github.com/zz-plant/tear-health-film). Before editing copy, load the `ai-writing-decontamination` skill and keep the limits (synthetic data only, in-process guard, informational statutes, scripted baseline is not a model evaluation).
+Before editing the README or the site, load the `ai-writing-decontamination` skill and keep the limits (synthetic data only, in-process guard, informational statutes, scripted baseline is not a model evaluation).

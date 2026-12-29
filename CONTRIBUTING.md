@@ -20,14 +20,12 @@ bun run tear:mbt
 bun run demo
 ```
 
-The launch film and launch copy live in [tear-health-film](https://github.com/zz-plant/tear-health-film).
-
 ## Changing an invariant or guard
 
 1. Update the oracle in `src/invariants/` and the guard in `src/guard/` together.
 2. Add or update tests in `tests/` and the matching model-based test in `tear/`.
 3. Run `bun test`, `bun check`, `bun run tear:mbt`, and `bun run demo`.
-4. Update the README table, and the launch copy in tear-health-film, if the invariant list or counts change.
+4. Update the README table if the invariant list or counts change.
 
 ## Pull requests
 

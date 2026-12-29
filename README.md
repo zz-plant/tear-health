@@ -169,9 +169,7 @@ cd tear-health && bun install --frozen-lockfile && bun run demo
 
 **4. Watch the 20-second launch film:**
 
-[![Watch the tear-health launch film](docs/assets/hero.png)](https://github.com/zz-plant/tear-health-film/blob/main/tear-health-launch.mp4)
-
-The film, its captions and its source are in [tear-health-film](https://github.com/zz-plant/tear-health-film). Ansh Chauhan made the vertical cut.
+[![Watch the tear-health launch film](docs/assets/hero.png)](docs/assets/tear-health-launch.mp4)
 
 ## Benchmark
 

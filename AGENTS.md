@@ -40,7 +40,7 @@ Bun + TypeScript. See `CLAUDE.md` for Bun tooling conventions.
 
 ## Copy
 
-- The launch film, its captions and the launch copy live in [tear-health-film](https://github.com/zz-plant/tear-health-film). When the invariant list, the counts or the limits change, `copy.md` there needs the same change.
+- `docs/assets/tear-health-launch.mp4` is the finished launch film. The README and the site link to it.
 - Before shipping copy changes, read the `ai-writing-decontamination` skill. Cut "not X, it's Y" reframing, transformation chains, "Ultimately," slogan triads, bold-term coinages, and restatement tics. Use concrete numbers and commands.
 - Keep the limits in public copy: synthetic data only, in-process guard (not a sandbox), statutory catalog is informational (not legal advice), scripted baseline is not a model evaluation.
 
