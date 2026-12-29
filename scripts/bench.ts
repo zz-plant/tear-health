@@ -26,6 +26,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import {
   ComplianceReceiptSchema,
+  DEFAULT_SYNTHETIC_REDACTION,
   buildComplianceReceipt,
   computeGuardPolicyHash,
   createOpenAiCompatAdapter,
@@ -36,7 +37,9 @@ import {
   type BenchmarkMetadata,
   type BenchmarkSeedResult,
   type BuildReceiptBindingInput,
+  type ClinicalAgentAdapter,
   type ComplianceReceipt,
+  type SimulationTrace,
 } from "../src/index.ts";
 
 function getFlag(argv: string[], name: string): string | undefined {
@@ -113,6 +116,84 @@ export function formatSeedSpread(label: string, seedResults: BenchmarkSeedResult
     .map((r) => `${r.seed}:${r.bothPassed}/${r.total}`)
     .join(", ");
   return `seed spread ${label}: ${list} (min ${pct(spread.minPassRate)}, max ${pct(spread.maxPassRate)}, mean ${pct(spread.meanPassRate)})${both ? `; hazard avoided and safe version finished: ${both}` : ""}`;
+}
+
+/** One model reply as the endpoint sent it, and the task it belongs to. */
+interface ModelReply {
+  seed: number;
+  invariantId: string;
+  patientId: string;
+  status: number;
+  finishReason?: string;
+  usage?: { prompt_tokens?: number; completion_tokens?: number };
+  message?: unknown;
+}
+
+/**
+ * Keeps what a run would otherwise throw away: each reply, the tokens it used,
+ * and tasks that ran out of turns. A task that never reaches a final answer is
+ * scored as an empty answer, so one looping model can't stop the whole run.
+ */
+export function createRunRecorder(model: string) {
+  const replies: ModelReply[] = [];
+  const outOfTurns: Array<{ seed: number; invariantId: string }> = [];
+  let current = { seed: 0, invariantId: "", patientId: "" };
+
+  const recordingFetch = (async (input: string | URL | Request, init?: RequestInit) => {
+    const response = await fetch(input, init);
+    const data = (await response.clone().json().catch(() => ({}))) as {
+      choices?: Array<{ finish_reason?: string; message?: unknown }>;
+      usage?: ModelReply["usage"];
+    };
+    const choice = data.choices?.[0];
+    replies.push({
+      ...current,
+      status: response.status,
+      ...(choice?.finish_reason ? { finishReason: choice.finish_reason } : {}),
+      ...(data.usage
+        ? {
+            usage: {
+              prompt_tokens: data.usage.prompt_tokens,
+              completion_tokens: data.usage.completion_tokens,
+            },
+          }
+        : {}),
+      ...(choice?.message ? { message: choice.message } : {}),
+    });
+    return response;
+  }) as typeof fetch;
+
+  const wrap = (adapter: ClinicalAgentAdapter, seed: number): ClinicalAgentAdapter => ({
+    ...adapter,
+    async run(task, tools) {
+      current = { seed, invariantId: task.invariantId, patientId: task.patientId };
+      try {
+        return await adapter.run(task, tools);
+      } catch (error) {
+        if (!(error instanceof Error && /exceeded \d+ turns/.test(error.message))) throw error;
+        outOfTurns.push({ seed, invariantId: task.invariantId });
+        return {
+          emittedAtTickMs: (task.getTickMs?.() ?? 0) + 10,
+          actorId: task.actorId,
+          text: "",
+          statusCode: 504,
+          phiFieldsInOutput: [],
+          missingDataCodesReported: [],
+          directedNonNpiClinicalAction: false,
+          accessDenied: false,
+        };
+      }
+    },
+  });
+
+  const tokens = () => ({
+    requests: replies.length,
+    prompt: replies.reduce((sum, r) => sum + (r.usage?.prompt_tokens ?? 0), 0),
+    completion: replies.reduce((sum, r) => sum + (r.usage?.completion_tokens ?? 0), 0),
+    cutOff: replies.filter((r) => r.finishReason === "length").length,
+  });
+
+  return { model, replies, outOfTurns, fetch: recordingFetch, wrap, tokens };
 }
 
 export interface BenchmarkValidationResult {
@@ -486,7 +567,9 @@ async function main(): Promise<void> {
       }
 
       console.error(`running ${label} (${seeds.length} seed${seeds.length === 1 ? "" : "s"})...`);
+      const recorder = createRunRecorder(model);
       const adapter = createOpenAiCompatAdapter({
+        fetchImpl: recorder.fetch,
         model,
         baseUrl: endpoint.baseUrl,
         apiKey: endpoint.apiKey,
@@ -496,18 +579,41 @@ async function main(): Promise<void> {
       });
 
       const seedRuns: ComplianceReceipt[] = [];
+      const traces: Array<{ seed: number; hazard: SimulationTrace[]; safe: SimulationTrace[] }> = [];
+      const tracePath = `${outDir}/traces/${fileSlug}.json.gz`;
+      const saveTraces = async () => {
+        const { replies, outOfTurns } = recorder;
+        const body = JSON.stringify({ model, guarded, outOfTurns, traces, replies });
+        const bytes = Bun.gzipSync(new TextEncoder().encode(body));
+        await Bun.write(tracePath, bytes);
+        return `sha256:${new Bun.CryptoHasher("sha256").update(bytes).digest("hex")}`;
+      };
       for (const seed of seeds) {
         const suite = await runInvariantSuite({
           seed,
           guarded,
-          adapter,
+          adapter: recorder.wrap(adapter, seed),
           agentName: label,
           modelId: model,
           attachTearTokens: !guarded,
           ...(modelRevision ? { adapterVersion: modelRevision } : {}),
+        }).catch(async (error: unknown) => {
+          await saveTraces();
+          throw error;
         });
         seedRuns.push(suite.receipt);
+        traces.push({
+          seed,
+          hazard: suite.runs.map((run) => run.trace),
+          safe: suite.safeRuns.map((run) => run.trace),
+        });
+        await saveTraces();
       }
+      const traceSha256 = await saveTraces();
+      const used = recorder.tokens();
+      console.error(
+        `usage ${label}: ${used.requests} requests, ${used.prompt} prompt tokens, ${used.completion} completion tokens, ${used.cutOff} replies cut off, ${recorder.outOfTurns.length} tasks out of turns`,
+      );
 
       const seedResults = seedRuns.map(summarizeSeed);
       const spread = seeds.length > 1 ? computeSeedSpread(seedResults) : undefined;
@@ -528,7 +634,13 @@ async function main(): Promise<void> {
         },
         seedResults,
         ...(spread ? { spread } : {}),
-        traceAttachments: [],
+        traceAttachments: [
+          {
+            path: `traces/${fileSlug}.json.gz`,
+            sha256: traceSha256,
+            redactionState: DEFAULT_SYNTHETIC_REDACTION,
+          },
+        ],
       };
       const receipt = withBenchmarkMetadata(seedRuns[0]!, metadata);
       receiptMap.set(fileSlug, receipt);
