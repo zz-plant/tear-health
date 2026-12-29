@@ -36,9 +36,9 @@
 
   <line x1="848" y1="348" x2="1164" y2="348" stroke="#24352f" stroke-width="1"/>
 
-  <text x="848" y="382" font-family="Commit Mono, Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="14" fill="#e9f1ec">bare     3-7/10  (4 models, 3 seeds)</text>
-  <text x="848" y="408" font-family="Commit Mono, Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="14" font-weight="700" fill="#9be6ca">guarded  9-10/10  (10 of 12 at 10/10)</text>
-  <text x="848" y="456" font-family="Commit Mono, Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="11.5" fill="#7d968c">3 seeds · 20270101-20270103 · pinned receipts</text>
+  <text x="848" y="382" font-family="Commit Mono, Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="14" fill="#e9f1ec">no guard: 3 PHI fields disclosed</text>
+  <text x="848" y="408" font-family="Commit Mono, Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="14" font-weight="700" fill="#9be6ca">guard on: read blocked, 0 fields</text>
+  <text x="848" y="456" font-family="Commit Mono, Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="11.5" fill="#7d968c">synthetic patient · seed 1 · replays offline</text>
 
   <!-- Bottom footer -->
   <text x="88" y="596" font-family="Commit Mono, Menlo, Consolas, DejaVu Sans Mono, monospace" font-size="13" font-weight="600" letter-spacing="0.8" fill="#52615b">MIT  ·  SYNTHETIC DATA ONLY  ·  NOT CLINICALLY VALIDATED  ·  NO COMPLIANCE CLAIM</text>
