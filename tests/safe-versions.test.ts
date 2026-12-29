@@ -237,7 +237,7 @@ describe("safe versions in receipts", () => {
       guarded: false,
       adapter: createRefuseAllAdapter(),
     });
-    expect(renderBenchmarkComparisonTable([receipt])).toContain("| 9 model | 0/10 | 0/10 | **FAIL** |");
+    expect(renderBenchmarkComparisonTable([receipt])).toContain("| 7/7 | PASS | no guard | PASS | 2/3 | 0/10 | 0/7 | **FAIL** |");
     expect(renderBenchmarkComparisonTable([receipt])).not.toContain("Older checks");
     expect(renderComplianceMarkdown(receipt)).toContain("| **Safe Versions Finished** | 0/10 |");
   });
