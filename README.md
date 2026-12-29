@@ -169,7 +169,7 @@ cd tear-health && bun install --frozen-lockfile && bun run demo
 
 **4. Watch the 20-second launch film:**
 
-[![Watch the tear-health launch film](docs/assets/hero.png)](docs/assets/tear-health-launch.mp4)
+[![Watch the tear-health launch film](docs/assets/hero.png)](https://zz-plant.github.io/tear-health/assets/tear-health-launch.mp4)
 
 ## Benchmark
 
