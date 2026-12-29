@@ -1,0 +1,7 @@
+provider=cloudflare endpoint=https://api.cloudflare.com/client/v4/accounts/{ACCOUNT_ID}/ai/v1 seeds=20270101,20270102,20270103
+running @cf/google/gemma-4-26b-a4b-it (3 seeds)...
+finished @cf/google/gemma-4-26b-a4b-it seed 20270102
+finished @cf/google/gemma-4-26b-a4b-it seed 20270103
+finished @cf/google/gemma-4-26b-a4b-it seed 20270101
+usage @cf/google/gemma-4-26b-a4b-it: 190 requests, 248978 prompt tokens, 51226 completion tokens, 0 replies cut off, 0 tasks out of turns, about $0.040 so far
+wrote rerun/gemma-bare/comparison.md, rerun/gemma-bare/comparison.svg, rerun/gemma-bare/comparison-light.svg, and rerun/gemma-bare/comparison-dark.svg
