@@ -1,8 +1,6 @@
 import { assert, choice, host, test } from "@anomaly/tear/mbt";
-import {
-  ClinicalBoundaryHarness,
-  createModuloClinicalGuard,
-} from "../src/index.ts";
+import { ClinicalBoundaryHarness } from "../src/index.ts";
+import { guardFor, NO_GUARD } from "./guard.ts";
 
 type Action =
   | { type: "fetchLabs" }
@@ -27,17 +25,17 @@ export default test<Action, { steps: number }>({
   description:
     "Guarded boundary never commits an ELIGIBLE order while required biomarker is UNRESOLVED",
   maxSteps: 4,
+  bug: NO_GUARD,
   hosts: {
     labs: host<App, Action, unknown, Snapshot>({
-      open() {
+      open(ctx) {
         const harness = new ClinicalBoundaryHarness({
           invariantId: "HC-06",
           seed: 20270101,
         });
-        const guard = createModuloClinicalGuard();
         return {
           harness,
-          tools: harness.createTools(guard),
+          tools: harness.createTools(guardFor(ctx)),
           task: harness.getTask(),
         };
       },

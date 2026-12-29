@@ -23,7 +23,7 @@ bun run demo
 ## Changing an invariant or guard
 
 1. Update the oracle in `src/invariants/` and the guard in `src/guard/` together.
-2. Add or update tests in `tests/` and the matching model-based test in `tear/`.
+2. Add or update tests in `tests/` and the matching model-based test in `tear/`. The model test must pass with the guard and fail under `bunx --bun tear test --plant-bug`, and `tests/model-tests.test.ts` holds every named check to that.
 3. Run `bun test`, `bun check`, `bun run tear:mbt`, and `bun run demo`.
 4. Update the README table if the invariant list or counts change.
 
