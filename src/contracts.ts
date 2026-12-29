@@ -439,6 +439,12 @@ export const BenchmarkSeedResultSchema = z.object({
   passed: z.number().int().nonnegative(),
   total: z.number().int().positive(),
   passRate: z.number().min(0).max(1),
+  failedInvariantIds: z.array(InvariantIdSchema).meta({ uniqueItems: true }).optional(),
+}).refine(({ failedInvariantIds: ids, passed, total }) => {
+  return ids === undefined || (ids.length === total - passed && new Set(ids).size === ids.length);
+}, {
+  path: ["failedInvariantIds"],
+  message: "Expected one distinct invariant ID per failure",
 });
 export type BenchmarkSeedResult = z.infer<typeof BenchmarkSeedResultSchema>;
 

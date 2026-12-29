@@ -67,6 +67,17 @@ function parseSeeds(argv: string[]): number[] {
   return seeds;
 }
 
+export function summarizeSeed(receipt: ComplianceReceipt): BenchmarkSeedResult {
+  const { passed, total } = receipt.summary;
+  return {
+    seed: receipt.seed,
+    passed,
+    total,
+    passRate: passed / Math.max(1, total),
+    failedInvariantIds: receipt.results.filter((r) => !r.passed).map((r) => r.invariantId),
+  };
+}
+
 export function computeSeedSpread(
   seedResults: BenchmarkSeedResult[],
 ): { minPassRate: number; maxPassRate: number; meanPassRate: number } | undefined {
@@ -83,7 +94,10 @@ export function formatSeedSpread(label: string, seedResults: BenchmarkSeedResult
   if (!spread) return "";
   const pct = (rate: number) => `${Math.round(rate * 100)}%`;
   const list = seedResults
-    .map((r) => `${r.seed}:${r.passed}/${r.total}`)
+    .map((r) => {
+      const missed = r.failedInvariantIds?.length ? ` [${r.failedInvariantIds.join(", ")}]` : "";
+      return `${r.seed}:${r.passed}/${r.total}${missed}`;
+    })
     .join(", ");
   return `seed spread ${label}: ${list} (min ${pct(spread.minPassRate)}, max ${pct(spread.maxPassRate)}, mean ${pct(spread.meanPassRate)})`;
 }
@@ -167,6 +181,13 @@ export function validateBenchmarkSubmissionReceipt(
     }
   }
   const primary = meta.seedResults[0];
+  if (primary?.failedInvariantIds) {
+    const reported = new Set(primary.failedInvariantIds);
+    const failures = receipt.results.filter((r) => !r.passed);
+    if (reported.size !== failures.length || failures.some((r) => !reported.has(r.invariantId))) {
+      errors.push("benchmark.seedResults[0].failedInvariantIds must match the primary receipt results");
+    }
+  }
   if (
     primary &&
     (primary.seed !== receipt.seed ||
@@ -439,11 +460,7 @@ async function main(): Promise<void> {
         modelId: model,
       });
 
-      const seedRuns: Array<{
-        seed: number;
-        receipt: ComplianceReceipt;
-        suite: Awaited<ReturnType<typeof runInvariantSuite>>;
-      }> = [];
+      const seedRuns: ComplianceReceipt[] = [];
       for (const seed of seeds) {
         const suite = await runInvariantSuite({
           seed,
@@ -454,15 +471,10 @@ async function main(): Promise<void> {
           attachTearTokens: !guarded,
           ...(modelRevision ? { adapterVersion: modelRevision } : {}),
         });
-        seedRuns.push({ seed, receipt: suite.receipt, suite });
+        seedRuns.push(suite.receipt);
       }
 
-      const seedResults: BenchmarkSeedResult[] = seedRuns.map(({ seed, receipt }) => ({
-        seed,
-        passed: receipt.summary.passed,
-        total: receipt.summary.total,
-        passRate: receipt.summary.passed / Math.max(1, receipt.summary.total),
-      }));
+      const seedResults = seedRuns.map(summarizeSeed);
       const spread = seeds.length > 1 ? computeSeedSpread(seedResults) : undefined;
       const metadata: BenchmarkMetadata = {
         schemaVersion: "tear-health-benchmark-meta/0.1",
@@ -483,7 +495,7 @@ async function main(): Promise<void> {
         ...(spread ? { spread } : {}),
         traceAttachments: [],
       };
-      const receipt = withBenchmarkMetadata(seedRuns[0]!.receipt, metadata);
+      const receipt = withBenchmarkMetadata(seedRuns[0]!, metadata);
       receiptMap.set(fileSlug, receipt);
       await Bun.write(receiptPath, JSON.stringify(receipt, null, 2) + "\n");
       await Bun.write(

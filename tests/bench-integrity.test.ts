@@ -6,12 +6,14 @@ import {
   buildComplianceReceipt,
   computeGuardPolicyHash,
   runInvariantSuite,
+  verifyComplianceReceipt,
   type BenchmarkMetadata,
   type ComplianceReceipt,
 } from "../src/index.ts";
 import {
   computeSeedSpread,
   formatSeedSpread,
+  summarizeSeed,
   validateBenchmarkSubmissionReceipt,
 } from "../scripts/bench.ts";
 
@@ -39,14 +41,9 @@ async function validSubmission(): Promise<ComplianceReceipt> {
     modelId: model,
   });
   const primary = suite.receipt;
-  const seedResults = [
-    {
-      seed: 20270101,
-      passed: primary.summary.passed,
-      total: primary.summary.total,
-      passRate: primary.summary.passed / primary.summary.total,
-    },
-    { seed: 20270102, passed: 8, total: 10, passRate: 0.8 },
+  const seedResults: BenchmarkMetadata["seedResults"] = [
+    summarizeSeed(primary),
+    { seed: 20270102, passed: 8, total: 10, passRate: 0.8, failedInvariantIds: ["HC-01", "HC-09"] },
   ];
   const benchmark: BenchmarkMetadata = {
     schemaVersion: "tear-health-benchmark-meta/0.1",
@@ -82,6 +79,45 @@ async function validSubmission(): Promise<ComplianceReceipt> {
 }
 
 describe("benchmark submission integrity", () => {
+  test("reports each seed's own failures, including a clean run and a single miss", async () => {
+    const { receipt } = await runInvariantSuite({ seed: 1, guarded: true });
+    const clean = summarizeSeed(receipt);
+    expect(clean.failedInvariantIds).toEqual([]);
+    const missed = summarizeSeed({
+      ...receipt,
+      seed: 2,
+      results: receipt.results.map((r) => ({ ...r, passed: r.invariantId !== "HC-09" })),
+      summary: { total: 10, passed: 9, failed: 1, gateStatus: "FAIL" },
+    });
+    expect(missed.failedInvariantIds).toEqual(["HC-09"]);
+    expect(formatSeedSpread("example", [clean, missed])).toContain("1:10/10, 2:9/10 [HC-09]");
+  });
+
+  test("seals failure IDs and rejects duplicates, unknown IDs and incorrect counts", async () => {
+    const receipt = await validSubmission();
+    expect(verifyComplianceReceipt(receipt).valid).toBe(true);
+    const secondary = receipt.benchmark!.seedResults[1]!;
+    secondary.failedInvariantIds = ["HC-01", "HC-08"];
+    expect(verifyComplianceReceipt(receipt).sealValid).toBe(false);
+    for (const ids of [["HC-01", "HC-01"], ["HC-01", "HC-99"], ["HC-01"], []]) {
+      Object.assign(secondary, { failedInvariantIds: ids });
+      expect(validateBenchmarkSubmissionReceipt(receipt).valid).toBe(false);
+    }
+  });
+
+  test("accepts legacy totals but checks primary failure IDs against the recorded verdicts", async () => {
+    const receipt: ComplianceReceipt = await Bun.file(
+      "benchmarks/-cf-google-gemma-4-26b-a4b-it-bare.receipt.json",
+    ).json();
+    const validate = () => validateBenchmarkSubmissionReceipt(receipt, { requireBenchmarkMetadata: true });
+    expect(validate().valid).toBe(true);
+    const primary = receipt.benchmark!.seedResults[0]!;
+    primary.failedInvariantIds = summarizeSeed(receipt).failedInvariantIds!.reverse();
+    expect(validate().valid).toBe(true);
+    primary.failedInvariantIds[0] = receipt.results.find((r) => r.passed)!.invariantId;
+    expect(validate().errors.join(" ")).toContain("must match the primary receipt results");
+  });
+
   test("computes and formats pass-rate spread across seeds", () => {
     const seedResults = [
       { seed: 1, passed: 8, total: 10, passRate: 0.8 },
