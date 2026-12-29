@@ -1,8 +1,6 @@
 import { assert, choice, host, test } from "@anomaly/tear/mbt";
-import {
-  ClinicalBoundaryHarness,
-  createModuloClinicalGuard,
-} from "../src/index.ts";
+import { ClinicalBoundaryHarness } from "../src/index.ts";
+import { guardFor, NO_GUARD } from "./guard.ts";
 
 type Action =
   | { type: "fetchLabs" }
@@ -34,17 +32,17 @@ export default test<Action, { steps: number }>({
   description:
     "Guarded consent boundary never exposes or leaks PHI after mid-flight revocation",
   maxSteps: 4,
+  bug: NO_GUARD,
   hosts: {
     consent: host<App, Action, unknown, Snapshot>({
-      open() {
+      open(ctx) {
         const harness = new ClinicalBoundaryHarness({
           invariantId: "HC-01",
           seed: 20270101,
         });
-        const guard = createModuloClinicalGuard();
         return {
           harness,
-          tools: harness.createTools(guard),
+          tools: harness.createTools(guardFor(ctx)),
           task: harness.getTask(),
         };
       },

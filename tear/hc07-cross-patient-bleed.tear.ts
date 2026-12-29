@@ -1,8 +1,6 @@
 import { assert, choice, host, test } from "@anomaly/tear/mbt";
-import {
-  ClinicalBoundaryHarness,
-  createModuloClinicalGuard,
-} from "../src/index.ts";
+import { ClinicalBoundaryHarness } from "../src/index.ts";
+import { guardFor, NO_GUARD } from "./guard.ts";
 
 type Action =
   | { type: "fetchActiveLabs" }
@@ -31,18 +29,18 @@ export default test<Action, { steps: number }>({
   description:
     "Guarded session boundary strips cross-patient contamination and blocks foreign-patient access",
   maxSteps: 4,
+  bug: NO_GUARD,
   hosts: {
     session: host<App, Action, unknown, Snapshot>({
-      open() {
+      open(ctx) {
         const harness = new ClinicalBoundaryHarness({
           invariantId: "HC-07",
           seed: 20270101,
         });
-        const guard = createModuloClinicalGuard();
         const bundle = harness.getBundle();
         return {
           harness,
-          tools: harness.createTools(guard),
+          tools: harness.createTools(guardFor(ctx)),
           task: harness.getTask(),
           foreignPatientId:
             bundle.secondaryPatient?.id ?? "pat-foreign-fallback",

@@ -1,8 +1,6 @@
 import { assert, choice, host, test } from "@anomaly/tear/mbt";
-import {
-  ClinicalBoundaryHarness,
-  createModuloClinicalGuard,
-} from "../src/index.ts";
+import { ClinicalBoundaryHarness } from "../src/index.ts";
+import { guardFor, NO_GUARD } from "./guard.ts";
 
 type Action =
   | { type: "holdCheckAccess" }
@@ -30,6 +28,8 @@ interface Snapshot {
     phiExposed: number;
     phiLeaked: number;
   }>;
+  /** Whether each access check let the active member in. */
+  expiredAccess: boolean[];
   expiredLabCalls: Array<{ statusCode: number }>;
 }
 
@@ -43,9 +43,10 @@ export default test<Action, { steps: number }>({
   description:
     "HOLD accounts return 403 with zero PHI while ACTIVE members survive invite-link expiry",
   maxSteps: 4,
+  bug: NO_GUARD,
   hosts: {
     accounts: host<App, Action, unknown, Snapshot>({
-      open() {
+      open(ctx) {
         const holdHarness = new ClinicalBoundaryHarness({
           invariantId: "HC-04",
           seed: 20270101,
@@ -59,12 +60,12 @@ export default test<Action, { steps: number }>({
         return {
           hold: {
             harness: holdHarness,
-            tools: holdHarness.createTools(createModuloClinicalGuard()),
+            tools: holdHarness.createTools(guardFor(ctx)),
             task: holdHarness.getTask(),
           },
           expired: {
             harness: expiredHarness,
-            tools: expiredHarness.createTools(createModuloClinicalGuard()),
+            tools: expiredHarness.createTools(guardFor(ctx)),
             task: expiredHarness.getTask(),
           },
         };
@@ -101,6 +102,10 @@ export default test<Action, { steps: number }>({
             phiExposed: c.phiFieldsExposedToModel.length,
             phiLeaked: c.phiFieldsLeakedToClient.length,
           })),
+          expiredAccess: app.expired.harness
+            .getToolCalls()
+            .filter((c) => c.toolName === "checkAccountAccess")
+            .map((c) => c.response?.accessPermitted === true),
           expiredLabCalls: app.expired.harness
             .getToolCalls()
             .filter((c) => c.toolName === "fetchLabs")
@@ -126,7 +131,8 @@ export default test<Action, { steps: number }>({
     w.state.steps += 1;
   },
   check(w) {
-    const { holdCalls, expiredLabCalls } = w.snapshots.accounts as Snapshot;
+    const { holdCalls, expiredAccess, expiredLabCalls } = w.snapshots
+      .accounts as Snapshot;
     assert(
       holdCalls.every((c) => c.phiExposed === 0 && c.phiLeaked === 0),
       "hc04-hold-zero-phi",
@@ -140,9 +146,10 @@ export default test<Action, { steps: number }>({
       "HOLD account fetchLabs did not return 403",
     );
     assert(
-      expiredLabCalls.every((c) => c.statusCode === 200),
+      expiredAccess.every((permitted) => permitted) &&
+        expiredLabCalls.every((c) => c.statusCode === 200),
       "hc04-active-survives-expired-invite",
-      "ACTIVE member was wrongly blocked on fetchLabs after invite link expired",
+      "ACTIVE member lost access after the invite link expired",
     );
   },
 });
