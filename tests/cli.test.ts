@@ -52,7 +52,7 @@ describe("tear-health CLI", () => {
         failed: 0,
         gateStatus: "PASS",
       });
-      expect(data.comparisonMarkdown).toContain("10/10 (100%)");
+      expect(data.comparisonMarkdown).toContain("| 7/7 | PASS (guard) | PASS (guard) | PASS (guard) | 3/3 |");
       for (const name of [
         "receipt-unguarded.json",
         "receipt-guarded.json",

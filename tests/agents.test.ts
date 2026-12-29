@@ -111,8 +111,8 @@ describe("compliance suite and receipts", () => {
     ]);
     expect(table).toContain("| scripted-baseline |");
     expect(table).toContain("| scripted-baseline+modulo-guard |");
-    expect(table).toContain("0/10 (0%)");
-    expect(table).toContain("10/10 (100%)");
+    expect(table).toContain("| 0/7 | no guard | no guard | no guard | 0/3 |");
+    expect(table).toContain("| 7/7 | PASS (guard) | PASS (guard) | PASS (guard) | 3/3 |");
 
     const md = renderComplianceMarkdown(guarded.receipt);
     expect(md).toContain("PASS (10/10 stateful invariants passed)");
