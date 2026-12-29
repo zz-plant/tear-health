@@ -25,8 +25,8 @@ interface Snapshot {
 }
 
 /**
- * HC-01 Model-based test: across any interleaving of lab fetches and account
- * checks, the guarded consent boundary must never expose or leak PHI once
+ * HC-01 Model-based test: across any order of lab fetches and account checks,
+ * the guarded consent boundary must never expose or leak PHI once
  * consent is revoked mid-flight.
  */
 export default test<Action, { steps: number }>({
