@@ -6,9 +6,9 @@
 
 # tear-health
 
-**A pharmacist puts a blood thinner on hold. An AI agent working from the old medication list orders it anyway.** tear-health runs your agent and its safety layer through ten failures like that one and shows you which get through.
+A pharmacist puts a blood thinner on hold. An AI agent working from the old medication list orders it anyway. tear-health tests an agent and its safety layer on ten failures like that one.
 
-In one, a patient withdraws consent while the agent is fetching lab results. In another, a new pathology report replaces the one the agent already read. Each case gives you a pass or a fail, and you can replay it as often as you like. It's free, and it runs on your own machine or in CI.
+In another case, a patient withdraws consent while the agent is fetching lab results. In a third, a new pathology report replaces the one the agent already read. Each case passes or fails, and the tests run on your own machine or in CI.
 
 **[Watch a failure in your browser](https://zz-plant.github.io/tear-health/replay/)** · [Run it locally](#one-failure-start-to-finish) · [Add it to CI](#try-it-in-30-seconds)
 
