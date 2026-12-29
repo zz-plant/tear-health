@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runScenario } from "../src/index.ts";
+import tearPackage from "@anomaly/tear/package.json" with { type: "json" };
 
 const ROOT = new URL("..", import.meta.url).pathname;
 
@@ -26,6 +27,7 @@ describe("tear-health CLI", () => {
     const info = JSON.parse(version.stdout);
     expect(info.name).toBe("tear-health");
     expect(info.invariants).toHaveLength(10);
+    expect(info.tearEngine).toBe(`@anomaly/tear@${tearPackage.version}`);
 
     const catalog = runCli(["catalog", "--json"]);
     expect(catalog.code).toBe(0);
@@ -141,6 +143,12 @@ describe("tear-health CLI", () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  test("replay sends a model test's token to tear test", () => {
+    const replay = runCli(["replay", "tpbt1_VFBCVAEBsxiADk5zZUMBAAACAAAAAC-dh1Q"]);
+    expect(replay.code).toBe(2);
+    expect(replay.stderr).toContain("tear test tear/<file>.tear.ts --test <id> --replay");
   });
 
   test("tear and replay commands round-trip a token", () => {

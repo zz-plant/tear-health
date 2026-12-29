@@ -15,6 +15,7 @@ import { checkSafeVersion, evaluateInvariant } from "../invariants/index.ts";
 import {
   renderBenchmarkComparisonTable,
   renderComplianceMarkdown,
+  resolveTearEngineVersion,
   signComplianceReceipt,
   verifyComplianceReceipt,
 } from "../receipt/index.ts";
@@ -432,6 +433,11 @@ async function commandReplay(parsed: ParsedArgs): Promise<number> {
   if (!token) {
     throw new Error("usage: tear-health replay <tpbt2_...>");
   }
+  if (token.startsWith("tpbt1_")) {
+    throw new Error(
+      "a tpbt1_ token comes from a model test in tear/; replay it with the command tear printed: bunx --bun tear test tear/<file>.tear.ts --test <id> --replay <token>",
+    );
+  }
   const result = await replayTearToken(token);
   if (flagBool(parsed, "json")) {
     console.log(JSON.stringify(result, null, 2));
@@ -573,7 +579,7 @@ function commandVersion(parsed: ParsedArgs): number {
     name: "tear-health",
     version: VERSION,
     invariants: ALL_INVARIANTS,
-    tearEngine: "@anomaly/tear@0.4.0",
+    tearEngine: resolveTearEngineVersion(),
   };
   if (flagBool(parsed, "json")) {
     console.log(JSON.stringify(info, null, 2));
@@ -613,8 +619,10 @@ USAGE
       tokens. Exit 0 when the expected outcome holds.
 
   tear-health replay <tpbt2_...> [--json]
-      Decode a tpbt replay token and re-run its bound property against the
-      recorded choice tape. Exit 0 when the recorded failure is reproduced.
+      Decode a property check's replay token and re-run that property against
+      the recorded choice tape. Exit 0 when the recorded failure is reproduced
+      (tear's own replay exits 1). A tpbt1_ token comes from a model test:
+      replay it with tear test.
 
   tear-health verify --receipt FILE [--json] [--trusted-kid KID[,KID]]
       Recompute a receipt's SHA-256 seal and receiptId, verify its ed25519

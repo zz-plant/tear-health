@@ -4,7 +4,7 @@ import { z } from "zod";
  * tear-health v0.1.0 — Frozen Core Contracts
  *
  * Bridges:
- *  - @anomaly/tear (deterministic simulation, concurrent rounds, genuine tpbt1_ replay)
+ *  - @anomaly/tear (property checks with tpbt2_ replay tokens, model tests with tpbt1_ ones)
  *  - Ambit / Ethotechnics STD-AUTH-101 (invariant-bound tool authorization + remediation contracts)
  *  - Fast Harm, Slow Repair / Ethotechnics STD-REC-201 (correctability after mid-flight state change)
  *  - 2026-2027 U.S. clinical AI statutes (HIPAA SRA/Access, CA AB 1979, CA SB 503, CA AB 489, CA SB 813, TX SB 1188)
