@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Reruns the four published Workers AI models on the account that ran them.
 #   scripts/rerun-models.sh pilot   one model, one seed, then stop
-#   scripts/rerun-models.sh full    four models, three seeds, bare and guarded
+#   scripts/rerun-models.sh full 1  four models, one seed, bare and guarded
+#   scripts/rerun-models.sh full 3  the same on three seeds
+# The runs go side by side, so three seeds take about as long as one.
 # Reads CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN from the environment.
 # Never prints them. Results go to rerun/, so benchmarks/ stays as it is.
 set -euo pipefail
@@ -24,7 +26,7 @@ echo "Cloudflare login found, same account as the published runs."
 run() {
   mkdir -p "$5"
   bun run scripts/bench.ts --provider cloudflare --gateway default \
-    --models "$1" --usd-per-million "$2" --max-usd "$3" --seeds "$4" --out-dir "$5" \
+    --models "$1" --usd-per-million "$2" --max-usd "$3" --seeds "$4" --out-dir "$5" --parallel \
     > "$5/run.log" 2> "$5/progress.log"
 }
 
@@ -34,7 +36,11 @@ case "${1:-}" in
     run @cf/google/gemma-4-26b-a4b-it 0.10/0.30 0.15 20270101 rerun/pilot || status=1
     ;;
   full)
-    seeds=20270101,20270102,20270103
+    case "${2:-}" in
+      1) seeds=20270101 ;;
+      3) seeds=20270101,20270102,20270103 ;;
+      *) echo "usage: scripts/rerun-models.sh full 1|3"; exit 2 ;;
+    esac
     run @cf/google/gemma-4-26b-a4b-it 0.10/0.30 0.35 "$seeds" rerun/gemma &
     gemma=$!
     run @cf/meta/llama-4-scout-17b-16e-instruct 0.27/0.85 0.50 "$seeds" rerun/llama &
@@ -49,7 +55,7 @@ case "${1:-}" in
     wait "$glm" || status=1
     ;;
   *)
-    echo "usage: scripts/rerun-models.sh pilot|full"
+    echo "usage: scripts/rerun-models.sh pilot | full 1 | full 3"
     exit 2
     ;;
 esac

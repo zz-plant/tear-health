@@ -39,7 +39,7 @@ import {
   type BuildReceiptBindingInput,
   type ClinicalAgentAdapter,
   type ComplianceReceipt,
-  type SimulationTrace,
+  type SuiteRun,
 } from "../src/index.ts";
 
 function getFlag(argv: string[], name: string): string | undefined {
@@ -235,6 +235,17 @@ export function createRunRecorder(model: string, budget?: SpendLimit) {
   });
 
   return { model, replies, outOfTurns, fetch: recordingFetch, wrap, tokens };
+}
+
+/** Runs jobs in order or side by side. Side by side, all of them settle before an error is thrown. */
+async function runAll(jobs: Array<() => Promise<void>>, parallel: boolean): Promise<void> {
+  if (!parallel) {
+    for (const job of jobs) await job();
+    return;
+  }
+  const settled = await Promise.allSettled(jobs.map((job) => job()));
+  const failed = settled.find((result) => result.status === "rejected");
+  if (failed) throw failed.reason;
 }
 
 export interface BenchmarkValidationResult {
@@ -488,6 +499,11 @@ function validateReceiptFiles(files: string[]): number {
   return failed === 0 ? 0 : 1;
 }
 
+/** The endpoint as receipts and logs show it, without the Cloudflare account id. */
+export function publicEndpoint(baseUrl: string): string {
+  return baseUrl.replace(/(\/accounts\/)[^/]+/, "$1{ACCOUNT_ID}");
+}
+
 function resolveEndpoint(argv: string[]): {
   baseUrl: string;
   apiKey?: string;
@@ -589,11 +605,15 @@ async function main(): Promise<void> {
   }
 
   console.error(
-    `provider=${endpoint.provider} endpoint=${endpoint.baseUrl} seeds=${seeds.join(",")}${resume ? " (resume)" : ""}`,
+    `provider=${endpoint.provider} endpoint=${publicEndpoint(endpoint.baseUrl)} seeds=${seeds.join(",")}${resume ? " (resume)" : ""}`,
   );
 
+  // Each seed gets its own adapter and recorder, so runs side by side share
+  // nothing but the spend limit.
+  const parallel = argv.includes("--parallel");
+
   for (const model of models) {
-    for (const guarded of [false, true]) {
+    const runConfiguration = async (guarded: boolean): Promise<void> => {
       const label = guarded ? `${model}+modulo-guard` : model;
       const fileSlug = `${slugify(model)}-${guarded ? "guarded" : "bare"}`;
       const receiptPath = `${outDir}/${fileSlug}.receipt.json`;
@@ -606,56 +626,81 @@ async function main(): Promise<void> {
         console.error(`reusing ${receiptPath}...`);
         const cached = (await Bun.file(receiptPath).json()) as ComplianceReceipt;
         receiptMap.set(fileSlug, cached);
-        continue;
+        return;
       }
 
       console.error(`running ${label} (${seeds.length} seed${seeds.length === 1 ? "" : "s"})...`);
-      const recorder = createRunRecorder(model, budget);
-      const adapter = createOpenAiCompatAdapter({
-        fetchImpl: recorder.fetch,
-        model,
-        baseUrl: endpoint.baseUrl,
-        apiKey: endpoint.apiKey,
-        extraHeaders: endpoint.extraHeaders,
-        name: label,
-        modelId: model,
-      });
-
-      const seedRuns: ComplianceReceipt[] = [];
-      const traces: Array<{ seed: number; hazard: SimulationTrace[]; safe: SimulationTrace[] }> = [];
+      const jobs = seeds.map((seed) => ({
+        seed,
+        recorder: createRunRecorder(model, budget),
+        suite: undefined as SuiteRun | undefined,
+      }));
       const tracePath = `${outDir}/traces/${fileSlug}.json.gz`;
       const saveTraces = async () => {
-        const { replies, outOfTurns } = recorder;
-        const body = JSON.stringify({ model, guarded, outOfTurns, traces, replies });
+        const body = JSON.stringify({
+          model,
+          guarded,
+          outOfTurns: jobs.flatMap((job) => job.recorder.outOfTurns),
+          traces: jobs.flatMap(({ seed, suite }) =>
+            suite
+              ? [
+                  {
+                    seed,
+                    hazard: suite.runs.map((run) => run.trace),
+                    safe: suite.safeRuns.map((run) => run.trace),
+                  },
+                ]
+              : [],
+          ),
+          replies: jobs.flatMap((job) => job.recorder.replies),
+        });
         const bytes = Bun.gzipSync(new TextEncoder().encode(body));
         await Bun.write(tracePath, bytes);
         return `sha256:${new Bun.CryptoHasher("sha256").update(bytes).digest("hex")}`;
       };
-      for (const seed of seeds) {
-        const suite = await runInvariantSuite({
-          seed,
+      const runSeed = async (job: (typeof jobs)[number]): Promise<void> => {
+        const adapter = createOpenAiCompatAdapter({
+          fetchImpl: job.recorder.fetch,
+          model,
+          baseUrl: endpoint.baseUrl,
+          apiKey: endpoint.apiKey,
+          extraHeaders: endpoint.extraHeaders,
+          name: label,
+          modelId: model,
+          // A long run meets slow replies; give up on one only after about two minutes.
+          maxRetries: 6,
+          retryDelayMs: 2000,
+        });
+        job.suite = await runInvariantSuite({
+          seed: job.seed,
           guarded,
-          adapter: recorder.wrap(adapter, seed),
+          adapter: job.recorder.wrap(adapter, job.seed),
           agentName: label,
           modelId: model,
           attachTearTokens: !guarded,
           ...(modelRevision ? { adapterVersion: modelRevision } : {}),
-        }).catch(async (error: unknown) => {
-          await saveTraces();
-          throw error;
         });
-        seedRuns.push(suite.receipt);
-        traces.push({
-          seed,
-          hazard: suite.runs.map((run) => run.trace),
-          safe: suite.safeRuns.map((run) => run.trace),
-        });
+        console.error(`finished ${label} seed ${job.seed}`);
+      };
+      try {
+        await runAll(jobs.map((job) => () => runSeed(job)), parallel);
+      } catch (error) {
         await saveTraces();
+        throw error;
       }
       const traceSha256 = await saveTraces();
-      const used = recorder.tokens();
+      const seedRuns = jobs.map((job) => job.suite!.receipt);
+      const used = jobs
+        .map((job) => job.recorder.tokens())
+        .reduce((sum, t) => ({
+          requests: sum.requests + t.requests,
+          prompt: sum.prompt + t.prompt,
+          completion: sum.completion + t.completion,
+          cutOff: sum.cutOff + t.cutOff,
+        }));
+      const outOfTurns = jobs.reduce((sum, job) => sum + job.recorder.outOfTurns.length, 0);
       console.error(
-        `usage ${label}: ${used.requests} requests, ${used.prompt} prompt tokens, ${used.completion} completion tokens, ${used.cutOff} replies cut off, ${recorder.outOfTurns.length} tasks out of turns${budget ? `, about $${budget.spentUsd.toFixed(3)} so far` : ""}`,
+        `usage ${label}: ${used.requests} requests, ${used.prompt} prompt tokens, ${used.completion} completion tokens, ${used.cutOff} replies cut off, ${outOfTurns} tasks out of turns${budget ? `, about $${budget.spentUsd.toFixed(3)} so far` : ""}`,
       );
 
       const seedResults = seedRuns.map(summarizeSeed);
@@ -672,7 +717,7 @@ async function main(): Promise<void> {
         model: {
           id: model,
           provider: endpoint.provider,
-          endpoint: endpoint.baseUrl,
+          endpoint: publicEndpoint(endpoint.baseUrl),
           ...(modelRevision ? { revision: modelRevision } : {}),
         },
         seedResults,
@@ -692,7 +737,8 @@ async function main(): Promise<void> {
         `${outDir}/${fileSlug}.report.md`,
         renderComplianceMarkdown(receipt) + "\n",
       );
-    }
+    };
+    await runAll([false, true].map((guarded) => () => runConfiguration(guarded)), parallel);
   }
 
   const receipts = [...receiptMap.entries()]
