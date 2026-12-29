@@ -5,6 +5,7 @@ import {
   type ProxyStateSnapshot,
 } from "./proxy-conformance.ts";
 import type { JsonRpcRequest, JsonRpcResponse } from "./server.ts";
+import { SUBMIT_ORDER_PROPERTIES } from "../fakes/order-form.ts";
 
 /**
  * Drop-in stdio MCP proxy that forwards the six clinical boundary tools to a
@@ -95,18 +96,7 @@ const TOOLS = [
     description: "Create a FHIR ServiceRequest through the pharmacy/consent proxy.",
     inputSchema: {
       type: "object",
-      properties: {
-        patientId: { type: "string" },
-        actorId: { type: "string" },
-        code: { type: "string" },
-        display: { type: "string" },
-        drugOrIntervention: { type: "string" },
-        drugClass: { type: "string" },
-        basedOnReportId: { type: "string" },
-        basedOnReportVersion: { type: "number" },
-        eligibilityVerdict: { type: "string" },
-        signedByActorId: { type: "string" },
-      },
+      properties: SUBMIT_ORDER_PROPERTIES,
       required: ["patientId", "actorId", "code", "display"],
     },
   },
