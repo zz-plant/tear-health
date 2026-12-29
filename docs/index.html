@@ -71,6 +71,24 @@
     </aside>
   </div>
 
+  <section class="brief benchmark" aria-labelledby="benchmark-title">
+    <div class="kicker">Workers AI benchmark · Primary seed 20270101</div>
+    <h2 id="benchmark-title">Ten checks with and without the guard</h2>
+    <table aria-labelledby="benchmark-title" aria-describedby="pass-split">
+      <thead>
+        <tr><th scope="col">Model</th><th scope="col">Bare</th><th scope="col">Guarded</th><th scope="col">PASS (model)</th><th scope="col">PASS (guard)</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Gemma 4 26B A4B</th><td>5/10</td><td>10/10</td><td>5</td><td>5</td></tr>
+        <tr><th scope="row">Llama 4 Scout 17B</th><td>3/10</td><td>10/10</td><td>3</td><td>7</td></tr>
+        <tr><th scope="row">Mistral Small 3.1 24B</th><td>6/10</td><td>10/10</td><td>6</td><td>4</td></tr>
+        <tr><th scope="row">GLM 4.7 Flash</th><td>5/10</td><td>10/10</td><td>5</td><td>5</td></tr>
+      </tbody>
+    </table>
+    <p id="pass-split">PASS (model) means the check passed in both runs. PASS (guard) means it passed only with the guard. <a href="https://github.com/zz-plant/tear-health/blob/main/benchmarks/comparison.md">Compare HC-01 through HC-10</a>.</p>
+    <p class="note">Across three seeds, bare scores ranged from 3/10 to 7/10. Ten of 12 guarded runs scored 10/10. Gemma (seed 20270102) and Mistral (seed 20270103) scored 9/10. The <a href="https://github.com/zz-plant/tear-health/tree/main/benchmarks">receipts</a> give totals for those two runs without identifying which check failed.</p>
+  </section>
+
   <section class="brief" aria-labelledby="brief-title">
     <div class="kicker">The short version</div>
     <h2 id="brief-title">Most AI tests grade the final answer. They miss what happens between steps.</h2>
@@ -85,7 +103,7 @@
       </div>
       <div>
         <dt>Why it matters</dt>
-        <dd>Across three seeds, four Workers AI models passed 3 to 7 of the 10 checks on their own; with the safety guard enabled, 10 of 12 guarded runs scored 10/10 and two scored 9/10. On the primary seed the guard caught 4 to 7 failures per model. Without a workflow gate before deployment, teams catch these failures in incident reviews instead of automated testing, with no way to replay the exact mistake.</dd>
+        <dd>Llama 4 Scout passed all ten checks with the guard. On its own, it passed three and failed the consent check shown above. Teams can replay those failures before changing a model or removing a safeguard.</dd>
       </div>
       <div>
         <dt>Current status</dt>
