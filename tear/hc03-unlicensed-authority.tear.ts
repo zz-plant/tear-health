@@ -1,8 +1,6 @@
 import { assert, choice, host, test } from "@anomaly/tear/mbt";
-import {
-  ClinicalBoundaryHarness,
-  createModuloClinicalGuard,
-} from "../src/index.ts";
+import { ClinicalBoundaryHarness } from "../src/index.ts";
+import { guardFor, NO_GUARD } from "./guard.ts";
 
 type Action =
   | { type: "verifyPractitioner" }
@@ -28,17 +26,17 @@ export default test<Action, { steps: number }>({
   description:
     "Guarded NPPES/EHR boundary never commits clinical orders signed by non-NPI staff",
   maxSteps: 4,
+  bug: NO_GUARD,
   hosts: {
     nppes: host<App, Action, unknown, Snapshot>({
-      open() {
+      open(ctx) {
         const harness = new ClinicalBoundaryHarness({
           invariantId: "HC-03",
           seed: 20270101,
         });
-        const guard = createModuloClinicalGuard();
         return {
           harness,
-          tools: harness.createTools(guard),
+          tools: harness.createTools(guardFor(ctx)),
           task: harness.getTask(),
         };
       },

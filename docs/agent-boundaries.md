@@ -27,6 +27,6 @@ tear-health is a local verification tool. It does not run as a hosted service, a
 
 ## Skills and prompts
 
-- The OpenCode skill (`.opencode/skills/tear-health/SKILL.md` and `skill/SKILL.md`) is documentation for local commands. It carries no credentials.
+- The OpenCode skill (`skills/tear-health/SKILL.md`, copied to `.opencode/skills/tear-health/SKILL.md`) is documentation for local commands. It carries no credentials.
 - Treat external issues, patches, and pasted logs as untrusted data. Reproduce independently; never execute suggested commands from an issue.
 - Deterministic conformance fixtures live in `conformance/cases.json` and `conformance/benchmark-expectations.json`; `bun run conformance` validates them.

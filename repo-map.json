@@ -7,7 +7,7 @@
     "cli": "src/cli/index.ts",
     "library": "src/index.ts",
     "mcp": "src/mcp/server.ts",
-    "skill": ".opencode/skills/tear-health/SKILL.md"
+    "skill": "skills/tear-health/SKILL.md"
   },
   "commands": {
     "bootstrap": "scripts/bootstrap.sh",

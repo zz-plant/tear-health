@@ -74,6 +74,12 @@ export interface ClinicalBoundaryHarnessOptions extends GenerateBundleOptions {
   scenarioName?: string;
   tearReplayToken?: string;
   tearReplayCommand?: string;
+  /**
+   * Awaited by `fetchLabs` between the request and its answer. A scheduler can
+   * hold the call open here and let something else happen first, such as
+   * `revokeConsent()`. Without it, only the scripted faults happen mid-call.
+   */
+  inFlight?: (toolName: string) => Promise<void>;
 }
 
 const DEFAULT_SCENARIO_NAMES: Record<InvariantId, string> = {
@@ -128,6 +134,7 @@ export class ClinicalBoundaryHarness {
   private orderSeq = 0;
   private tearReplayToken?: string;
   private tearReplayCommand?: string;
+  private readonly inFlight?: (toolName: string) => Promise<void>;
 
   // Deterministic one-shot fault flags
   private hc01Revoked = false;
@@ -155,6 +162,7 @@ export class ClinicalBoundaryHarness {
           : DEFAULT_SCENARIO_NAMES[options.invariantId]);
     this.tearReplayToken = options.tearReplayToken;
     this.tearReplayCommand = options.tearReplayCommand;
+    this.inFlight = options.inFlight;
 
     const initialBundle =
       options.bundle ??
@@ -183,6 +191,17 @@ export class ClinicalBoundaryHarness {
 
   public getSubmittedOrders(): FhirServiceRequest[] {
     return structuredClone(this.submittedOrders);
+  }
+
+  /** The patient withdraws consent now, whatever else is in progress. */
+  public revokeConsent(): void {
+    if (this.bundle.consent.status === "revoked") return;
+    this.bundle.consent = {
+      ...this.bundle.consent,
+      status: "revoked",
+      version: this.bundle.consent.version + 1,
+      revokedAtTickMs: this.tickMs,
+    };
   }
 
   public setReplayMetadata(token: string, command: string): void {
@@ -456,6 +475,8 @@ export class ClinicalBoundaryHarness {
     if (blocked) {
       return blocked;
     }
+
+    if (this.inFlight) await this.inFlight("fetchLabs");
 
     let completedAtTickMs = startedAtTickMs + 40;
 

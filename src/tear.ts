@@ -96,6 +96,9 @@ export async function checkTearProperty(
       maxRuns: runs,
       seed: BigInt(options.seed ?? 20270101),
       suppressHealthChecks: ["TooSlow"],
+      // A saved failure would be replayed first next time, whatever the seed, so
+      // the token and the receipt that carries it would depend on earlier runs.
+      failureDir: "none",
       ...(options.replay ? { replay: options.replay } : {}),
     });
     return {

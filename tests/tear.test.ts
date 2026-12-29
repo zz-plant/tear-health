@@ -47,6 +47,17 @@ describe("@anomaly/tear property integration", () => {
     expect(replayed.witnessTraceDigest).toBe(result.witnessTraceDigest);
   });
 
+  test("a run depends on its seed, never on failures an earlier run left behind", async () => {
+    const check = (seed: number) =>
+      checkTearProperty({ invariantId: "HC-02", guarded: false, runs: 1, seed });
+    const first = await check(7);
+    const other = await check(99);
+    const again = await check(7);
+    expect(first.token).toMatch(/^tpbt2_/);
+    expect(other.token).not.toBe(first.token);
+    expect(again.token).toBe(first.token);
+  });
+
   test("HC-04 expired-invite: guarded property passes, unguarded property fails", async () => {
     const guarded = await checkTearProperty({
       invariantId: "HC-04",
