@@ -295,21 +295,23 @@ bun run tear:mbt      # @anomaly/tear/mbt model-based tests across HC-01..HC-10
 bun run demo          # scripted baseline 0/10 bare vs 10/10 guarded + sealed receipts
 ```
 
-## OpenCode skill
+## Agent skill
 
-OpenCode auto-discovers the bundled skill at `.opencode/skills/tear-health/SKILL.md` when opened in this repository. To load it from another workspace alongside the upstream `tear` skill, point `opencode.json` at `./skill/` (which includes `index.json` for HTTP catalog loading):
+The skill in [`skills/tear-health`](skills/tear-health/SKILL.md) teaches a coding agent to run the suite, replay a failure and fix the guard. OpenCode finds it by itself in this repository. To load it in another project, next to tear's own skill, add both catalogs to `opencode.json`:
 
 ```json
 {
   "$schema": "https://opencode.ai/config.json",
   "skills": [
     "https://raw.githubusercontent.com/anomalyco/tear/dev/skills/",
-    "./skill/"
+    "https://raw.githubusercontent.com/zz-plant/tear-health/main/skills/"
   ]
 }
 ```
 
-Note: `@anomaly/tear` model-based tests require Bun's runtime (`bunx --bun tear test ...`), which `bun run tear:mbt` invokes automatically.
+For Claude Code, Codex, Cursor and others: `npx skills add zz-plant/tear-health --skill tear-health`.
+
+The model tests in `tear/` are ordinary `*.tear.ts` files, so tear's own commands work on them: `bunx --bun tear test` finds and runs them all, and `--record rec` with `bunx --bun tear view rec` steps through a run.
 
 ## CLI
 
@@ -369,7 +371,7 @@ Exit codes: `run` returns `0` when all selected hazards pass and their safe vers
 | `src/mcp/fhir-proxy.ts` | Drop-in stdio MCP proxy forwarding the six boundary tools to a FHIR R4 REST endpoint through the proxy contract ([`docs/fhir-mcp-proxy.md`](docs/fhir-mcp-proxy.md)) |
 | `src/tear.ts` | `@anomaly/tear/pbt` properties, witness hashing, and offline `tpbt2_` replay |
 | `tear/` | Native `@anomaly/tear/mbt` multi-action model tests for `HC-01`..`HC-10` |
-| `.opencode/skills/tear-health/SKILL.md` | Auto-discovered OpenCode v2 skill (`skill/` mirrors it with `index.json` for HTTP catalog loading) |
+| `skills/` | Agent skill and its `index.json` catalog (`.opencode/skills/` holds the copy OpenCode finds in this repo) |
 | `scripts/bench.ts` | Multi-model bare vs. guarded benchmark runner (`comparison.md` + `comparison.svg` dumbbell chart) |
 | `edge/` | Optional Cloudflare Worker: Agents SDK `ScenarioAgent` Durable Object live HC-01 fault schedule, HTTP MCP endpoint, Turnstile-gated demo, Workers AI + AI Gateway route ([`edge/README.md`](edge/README.md)) |
 

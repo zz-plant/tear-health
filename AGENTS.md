@@ -33,7 +33,7 @@ Bun + TypeScript. See `CLAUDE.md` for Bun tooling conventions.
 - `src/tear.ts` - `@anomaly/tear/pbt` properties and `tpbt2_` replay tokens
 - `src/cli/` - `tear-health` CLI
 - `tear/` - `@anomaly/tear/mbt` model-based tests for `HC-01`..`HC-10`
-- `.opencode/skills/tear-health/` & `skill/` - OpenCode skill and HTTP catalog `index.json`
+- `skills/tear-health/` - agent skill, listed in the `skills/index.json` catalog; `.opencode/skills/tear-health/` is a copy OpenCode finds in this repo. Change both and raise `version` in `skills/index.json`, which is how OpenCode knows to download it again
 - `schema/` - generated JSON Schemas for receipts and traces
 - `scripts/` - schema export and multi-model benchmark runner (`scripts/bench.ts`)
 - `benchmarks/` - sealed benchmark receipts, reports, and SVG dumbbell charts
