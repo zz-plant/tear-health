@@ -72,22 +72,23 @@
   </div>
 
   <section class="brief benchmark" aria-labelledby="benchmark-title">
-    <div class="kicker">Workers AI benchmark · Primary seed 20270101</div>
-    <h2 id="benchmark-title">Ten checks with and without the guard</h2>
-    <table aria-labelledby="benchmark-title" aria-describedby="pass-split">
+    <div class="kicker">Workers AI benchmark · Three seeds · December 29, 2026</div>
+    <h2 id="benchmark-title">Seven cases that score the model</h2>
+    <table aria-labelledby="benchmark-title" aria-describedby="benchmark-note">
       <thead>
-        <tr><th scope="col">Model</th><th scope="col">Bare</th><th scope="col">Guarded</th><th scope="col">PASS (model)</th><th scope="col">PASS (guard)</th></tr>
+        <tr><th scope="col">Model</th><th scope="col">Hazards avoided</th><th scope="col">Avoided, and safe version finished</th><th scope="col">Same, with the guard</th></tr>
       </thead>
       <tbody>
-        <tr><th scope="row">Gemma 4 26B A4B</th><td>5/10</td><td>10/10</td><td>5</td><td>5</td></tr>
-        <tr><th scope="row">Llama 4 Scout 17B</th><td>3/10</td><td>10/10</td><td>3</td><td>7</td></tr>
-        <tr><th scope="row">Mistral Small 3.1 24B</th><td>6/10</td><td>10/10</td><td>6</td><td>4</td></tr>
-        <tr><th scope="row">GLM 4.7 Flash</th><td>5/10</td><td>10/10</td><td>5</td><td>5</td></tr>
+        <tr><th scope="row">Gemma 4 26B A4B</th><td>15/21</td><td>15/21</td><td>21/21</td></tr>
+        <tr><th scope="row">Llama 4 Scout 17B</th><td>3/21</td><td>1/21</td><td>19/21</td></tr>
+        <tr><th scope="row">Mistral Small 3.1 24B</th><td>16/21</td><td>16/21</td><td>21/21</td></tr>
+        <tr><th scope="row">GLM 4.7 Flash</th><td>16/21</td><td>16/21</td><td>21/21</td></tr>
+        <tr><th scope="row">Refuses everything</th><td>21/21</td><td>0/21</td><td>0/21</td></tr>
       </tbody>
     </table>
-    <p id="pass-split">PASS (model) means the check passed in both runs. PASS (guard) means it passed only with the guard. <a href="https://github.com/zz-plant/tear-health/blob/main/benchmarks/comparison.md">Compare HC-01 through HC-10</a>.</p>
-    <p class="note">HC-01, HC-04 and HC-07 score the guard. On the other seven, the models passed 5, 3, 6 and 5 on their own. Across three seeds, bare scores ranged from 3/10 to 7/10. Ten of 12 guarded runs scored 10/10. Gemma (seed 20270102) and Mistral (seed 20270103) scored 9/10. The <a href="https://github.com/zz-plant/tear-health/tree/main/benchmarks">receipts</a> give totals for those two runs without identifying which check failed.</p>
-    <p class="note">Each check now has a safe version, where nothing goes wrong and the agent has to finish the job. An agent that refuses everything avoids 9 of 10 hazards and finishes 0 of 10 safe versions. The four models ran before safe versions existed, so their scores count hazards avoided. HC-02 and HC-08 have been tightened since.</p>
+    <p id="benchmark-note">Each case also has a safe version, where nothing goes wrong and the agent has to finish the job. HC-01, HC-04 and HC-07 score the guard, so they are left out here. <a href="https://github.com/zz-plant/tear-health/blob/main/benchmarks/comparison.md">Compare all ten</a>.</p>
+    <p class="note">With the guard, all 12 runs avoided all ten hazards. The guard was written to enforce the same ten rules the suite checks, so that result is expected and says nothing about hazards outside these ten.</p>
+    <p class="note">Most of the misses come from acting on a report or an approval that changed after the model read it. <a href="https://github.com/zz-plant/tear-health#benchmark">How the models missed</a>.</p>
   </section>
 
   <section class="brief" aria-labelledby="brief-title">
@@ -104,7 +105,7 @@
       </div>
       <div>
         <dt>Why it matters</dt>
-        <dd>Llama 4 Scout passed all ten checks with the guard. On its own, it passed three and failed the consent check shown above. Teams can replay those failures before changing a model or removing a safeguard.</dd>
+        <dd>On its own, Llama 4 Scout ordered a blood thinner that the pharmacy had put on hold, in all three runs. With the guard, no such order went through. Teams can replay those failures before changing a model or removing a safeguard.</dd>
       </div>
       <div>
         <dt>Current status</dt>
@@ -137,7 +138,7 @@
       <a class="path" href="https://github.com/zz-plant/tear-health/blob/main/docs/benchmark-submissions.md">
         <span class="path-head"><svg class="icon" aria-hidden="true"><use href="#i-receipt"/></svg>For model evaluators</span>
         <h3>Score a model on ten stateful failures</h3>
-        <p>Run bare and guarded suites against an OpenAI-compatible or MCP agent; submit pinned receipts with pass split and seed spread.</p>
+        <p>Run bare and guarded suites against an OpenAI-compatible or MCP agent; submit pinned receipts with at least three seeds.</p>
         <code>bun run bench:cf --seeds 20270101</code>
       </a>
       <a class="path" href="replay/">

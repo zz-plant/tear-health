@@ -47,3 +47,9 @@ export {
   type DumbbellChartOptions,
   type DumbbellChartRow,
 } from "./chart.ts";
+export {
+  GUARD_SCORED,
+  MODEL_SCORED,
+  tallySeeds,
+  type SeedTally,
+} from "./scored-by.ts";

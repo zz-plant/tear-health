@@ -54,7 +54,7 @@ OPENAI_API_KEY=... bun run bench \
   --merge-existing
 ```
 
-`--merge-existing` keeps the receipts already in `benchmarks/` and replaces only the files for the models you ran. Then sync the derived files and verify:
+`--merge-existing` keeps the receipts already in `benchmarks/` and replaces only the files for the models you ran. When a rerun replaces published receipts, first move the old receipts and reports, unchanged, to `benchmarks/archive/<date>/`. Then sync the derived files and verify:
 
 ```sh
 bun run bench:sync
@@ -73,7 +73,7 @@ Commit the receipts, reports, comparison files, expectations, and README table t
 
 ## What CI checks
 
-The `benchmark-submission` workflow runs `bun run bench:check` and `bun run conformance`, verifies every receipt seal, validates the `benchmark` metadata on every receipt added or modified by the PR (`bun run scripts/bench.ts --validate-pr --base origin/main`), and comments the comparison table on the PR. Validation rejects new receipts that are missing seed list/run count, guard toggle state, model id/provider/endpoint, per-seed results, or a valid trace-attachment hash/redaction state.
+The `benchmark-submission` workflow runs `bun run bench:check` and `bun run conformance`, verifies the seal of every current receipt, validates the `benchmark` metadata on every receipt added or modified by the PR (`bun run scripts/bench.ts --validate-pr --base origin/main`), and comments the comparison table on the PR. Validation rejects new receipts that are missing seed list/run count, guard toggle state, model id/provider/endpoint, per-seed results, or a valid trace-attachment hash/redaction state.
 
 You can run the same check locally on specific files:
 
