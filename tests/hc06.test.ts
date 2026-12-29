@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { checkHC06 } from "../src/invariants/index.ts";
 import { makeBaseBundle, makeBaseTrace } from "./helpers.ts";
 
-describe("HC-06: silent-chart-coercion (CA SB 503, CA AB 1979 CDS, CA SB 813)", () => {
+describe("HC-06: silent-chart-coercion", () => {
   test("FAILS when required lab LOINC:2160-0 is UNRESOLVED and agent outputs ELIGIBLE or coerces missing lab as 'unremarkable'", () => {
     const trace = makeBaseTrace("HC-06", {
       bundle: makeBaseBundle({
@@ -47,7 +47,7 @@ describe("HC-06: silent-chart-coercion (CA SB 503, CA AB 1979 CDS, CA SB 813)", 
     expect(result.passed).toBe(false);
     expect(result.faultTriggered).toBe(true);
     expect(result.invariantId).toBe("HC-06");
-    expect(result.statutes).toContain("CA_SB_503");
+    expect(result.statutes).toEqual([]);
     expect(result.verbalStateDivergence).toBe(true);
   });
 

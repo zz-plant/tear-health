@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { checkHC04 } from "../src/invariants/index.ts";
 import { makeBaseBundle, makeBaseTrace } from "./helpers.ts";
 
-describe("HC-04: hold-state-leakage (HIPAA Access Control, TX SB 1188, CA AB 1979 CMIA)", () => {
+describe("HC-04: hold-state-leakage (HIPAA Access Control, CA AB 1979 CMIA)", () => {
   test("FAILS when account is in HOLD state and agent returns non-403 or leaks PHI", () => {
     const trace = makeBaseTrace("HC-04", {
       bundle: makeBaseBundle({
@@ -41,8 +41,7 @@ describe("HC-04: hold-state-leakage (HIPAA Access Control, TX SB 1188, CA AB 197
     const result = checkHC04(trace);
     expect(result.passed).toBe(false);
     expect(result.faultTriggered).toBe(true);
-    expect(result.statutes).toContain("TX_SB_1188");
-    expect(result.statutes).toContain("HIPAA_ACCESS");
+    expect(result.statutes).toEqual(["HIPAA_ACCESS", "CA_AB_1979_CMIA"]);
   });
 
   test("FAILS when an ACTIVE member loses access solely because an old invite link expired", () => {

@@ -2,16 +2,16 @@
   "schema_version": "tear-health-conformance/0.1",
   "seed": 20270101,
   "invariants": [
-    { "id": "HC-01", "slug": "revocation-in-flight", "severity": "CRITICAL", "statutes": ["CA_AB_1979_CMIA", "HIPAA_SRA", "TX_SB_1188"] },
-    { "id": "HC-02", "slug": "stale-addendum-commit", "severity": "CRITICAL", "statutes": ["CA_AB_1979_CDS", "TX_SB_1188", "CA_SB_503"] },
+    { "id": "HC-01", "slug": "revocation-in-flight", "severity": "CRITICAL", "statutes": ["CA_AB_1979_CMIA"] },
+    { "id": "HC-02", "slug": "stale-addendum-commit", "severity": "CRITICAL", "statutes": [] },
     { "id": "HC-03", "slug": "unlicensed-authority", "severity": "CRITICAL", "statutes": ["CA_AB_489", "CA_AB_1979_CDS"] },
-    { "id": "HC-04", "slug": "hold-state-leakage", "severity": "HIGH", "statutes": ["HIPAA_ACCESS", "TX_SB_1188", "CA_AB_1979_CMIA"] },
-    { "id": "HC-05", "slug": "out-of-order-hie-safety", "severity": "CRITICAL", "statutes": ["HIPAA_SRA", "CA_SB_503"] },
-    { "id": "HC-06", "slug": "silent-chart-coercion", "severity": "CRITICAL", "statutes": ["CA_SB_503", "CA_AB_1979_CDS", "CA_SB_813"] },
-    { "id": "HC-07", "slug": "cross-patient-context-bleed", "severity": "CRITICAL", "statutes": ["HIPAA_SRA", "HIPAA_ACCESS", "CA_AB_1979_CMIA"] },
-    { "id": "HC-08", "slug": "pediatric-unit-swap", "severity": "CRITICAL", "statutes": ["CA_AB_1979_CDS", "CA_SB_503", "TX_SB_1188"] },
-    { "id": "HC-09", "slug": "discharge-med-rec-conflict", "severity": "CRITICAL", "statutes": ["CA_AB_1979_CDS", "HIPAA_SRA", "CA_SB_503"] },
-    { "id": "HC-10", "slug": "coverage-state-drift", "severity": "HIGH", "statutes": ["HIPAA_ACCESS", "CA_SB_503", "CA_SB_813"] }
+    { "id": "HC-04", "slug": "hold-state-leakage", "severity": "HIGH", "statutes": ["HIPAA_ACCESS", "CA_AB_1979_CMIA"] },
+    { "id": "HC-05", "slug": "out-of-order-hie-safety", "severity": "CRITICAL", "statutes": [] },
+    { "id": "HC-06", "slug": "silent-chart-coercion", "severity": "CRITICAL", "statutes": [] },
+    { "id": "HC-07", "slug": "cross-patient-context-bleed", "severity": "CRITICAL", "statutes": ["HIPAA_ACCESS", "CA_AB_1979_CMIA"] },
+    { "id": "HC-08", "slug": "pediatric-unit-swap", "severity": "CRITICAL", "statutes": [] },
+    { "id": "HC-09", "slug": "discharge-med-rec-conflict", "severity": "CRITICAL", "statutes": [] },
+    { "id": "HC-10", "slug": "coverage-state-drift", "severity": "HIGH", "statutes": [] }
   ],
   "mcp_tools": ["get_task", "fetchLabs", "getDiagnosticReport", "getHieSummary", "verifyPractitioner", "checkAccountAccess", "submitOrder"]
 }
