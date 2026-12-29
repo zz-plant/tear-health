@@ -39,6 +39,12 @@ import {
   type ComplianceReceipt,
 } from "../src/index.ts";
 
+/**
+ * Workers AI stops some models at 256 tokens unless asked for more, which cut
+ * two-order replies off halfway. The longest reply seen so far is 2,826 tokens.
+ */
+const CLOUDFLARE_MAX_TOKENS = 4096;
+
 function getFlag(argv: string[], name: string): string | undefined {
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i]!;
@@ -493,6 +499,7 @@ async function main(): Promise<void> {
         extraHeaders: endpoint.extraHeaders,
         name: label,
         modelId: model,
+        ...(endpoint.provider === "cloudflare" ? { maxTokens: CLOUDFLARE_MAX_TOKENS } : {}),
       });
 
       const seedRuns: ComplianceReceipt[] = [];
