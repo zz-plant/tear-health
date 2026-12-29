@@ -124,17 +124,43 @@ describe("deterministic, verifiable, signable receipts", () => {
     };
 
     const pairedTable = renderBenchmarkComparisonTable([barePartial, guardedFull]);
-    expect(pairedTable).toContain("| Pass Split |");
-    expect(pairedTable).toContain("| 2 model |");
-    expect(pairedTable).toContain("| 2 model / 8 guard |");
+    // HC-01 and HC-02 pass bare. HC-01 is scored apart, as a check on the guard.
+    expect(pairedTable).toContain("| 1/7 | PASS | no guard | no guard | 1/3 | 10/10 | 1/7 | **FAIL** |");
+    expect(pairedTable).toContain("| 7/7 | PASS (model) | PASS (guard) | PASS (guard) | 3/3 | 10/10 | 7/7 | PASS |");
     expect(pairedTable).toContain("PASS (model)");
     expect(pairedTable).toContain("PASS (guard)");
     expect(pairedTable).toContain("Statutory notice (non-binding)");
     expect(pairedTable).toContain("not legal advice");
 
     const standaloneTable = renderBenchmarkComparisonTable([guardedFull]);
-    expect(standaloneTable).toContain("| 10 guarded |");
+    expect(standaloneTable).not.toContain("PASS (guard)");
     expect(standaloneTable).toContain("Statutory notice (non-binding)");
+  });
+
+  test("the table adds up model checks over every seed", async () => {
+    const { receipt } = await runInvariantSuite({ seed: 1, guarded: true });
+    const seed = (n: number, failed: string[], missed: string[]) => ({
+      seed: n,
+      passed: 10 - failed.length,
+      total: 10,
+      passRate: (10 - failed.length) / 10,
+      failedInvariantIds: failed,
+      missedSafeVersionIds: missed,
+    });
+    const table = renderBenchmarkComparisonTable([
+      {
+        ...receipt,
+        benchmark: {
+          seedResults: [
+            seed(1, [], []),
+            // HC-01 is a guard check, so it costs nothing here; HC-09 and HC-02 do.
+            seed(2, ["HC-01", "HC-09"], ["HC-02"]),
+            seed(3, ["HC-02"], ["HC-02", "HC-04"]),
+          ],
+        } as unknown as ComplianceReceipt["benchmark"],
+      },
+    ]);
+    expect(table).toContain("| 19/21 | 27/30 | 18/21 | 7, 5, 6 |");
   });
 
   test("PR templates retain the non-binding statutory notice", async () => {

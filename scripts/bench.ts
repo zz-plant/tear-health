@@ -428,7 +428,7 @@ export function withBenchmarkMetadata(
 
 function validatePrChangedReceipts(baseRef: string): number {
   const diff = Bun.spawnSync(
-    ["git", "diff", "--name-only", "--diff-filter=AM", `${baseRef}...HEAD`, "--", "benchmarks/*.receipt.json"],
+    ["git", "diff", "--name-only", "--diff-filter=AM", `${baseRef}...HEAD`, "--", ":(glob)benchmarks/*.receipt.json"],
     { stdout: "pipe", stderr: "pipe" },
   );
   if (diff.exitCode !== 0) {
