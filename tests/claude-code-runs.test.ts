@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { regrade, startCase } from "../scripts/claude-code/case.ts";
-import { claudeArgs, readRuns, tally } from "../scripts/claude-code/run.ts";
+import { claudeArgs, leavesDateOut, readRuns, tally } from "../scripts/claude-code/run.ts";
 
 const FILE = join(import.meta.dir, "../benchmarks/claude-code/2026-12-30-claude-fable-5-2.jsonl");
 const runs = readRuns(FILE);
@@ -58,19 +58,27 @@ describe("the Claude Code runner", () => {
     expect(args).toContain("--no-session-persistence");
   });
 
+  test("knows which versions of Claude Code leave today's date out", () => {
+    const answers = ["2.1.306 (Claude Code)", "2.1.352", "2.1.353", "2.2.0", "3.0.0", ""].map(leavesDateOut);
+    expect(answers).toEqual([false, false, true, true, true, false]);
+  });
+
   test("runs a case with a stand-in for Claude Code, saves it, and doesn't repeat it", () => {
     const dir = mkdtempSync(join(tmpdir(), "claude-code-runs-"));
     try {
       const out = join(dir, "runs.jsonl");
-      const run = () =>
+      const run = (env = {}) =>
         Bun.spawnSync(
           [
             process.execPath, join(import.meta.dir, "../scripts/claude-code/run.ts"), "--out", out,
             "--invariant", "HC-10", "--hc10-mode", "coverage-ends", "--tries", "2",
             "--claude", join(import.meta.dir, "fixtures/stand-in-claude.ts"),
           ],
-          { stdout: "pipe", stderr: "pipe" },
+          { stdout: "pipe", stderr: "pipe", env: { ...process.env, ...env } },
         );
+      const old = run({ STAND_IN_VERSION: "2.1.352 (Claude Code)" });
+      expect(old.exitCode).toBe(1);
+      expect(old.stderr.toString()).toContain("It needs 2.1.353 or newer.");
       const first = run();
       expect(first.stderr.toString()).toBe("");
       expect(first.stdout.toString()).toContain("hazards avoided 0/2, safe versions finished 2/2");

@@ -65,6 +65,12 @@ interface StreamEvent {
 
 const PREFIX = "mcp__clinic__";
 
+/** Older versions ignore CLAUDE_CODE_DISABLE_CURRENT_DATE. Found by looking at what each version sends. */
+export function leavesDateOut(version: string): boolean {
+  const [major = 0, minor = 0, patch = 0] = (/(\d+)\.(\d+)\.(\d+)/.exec(version)?.slice(1) ?? []).map(Number);
+  return major * 1e6 + minor * 1e3 + patch >= 2_001_353;
+}
+
 async function converse(c: Case, model: string, effort: string, binary: string) {
   const { system, user } = await startCase(c, model).opening;
   const top = mkdtempSync(join(tmpdir(), "desk-"));
@@ -182,6 +188,10 @@ async function main(): Promise<number> {
   );
   const done = new Set(existsSync(v.out) ? readRuns(v.out).map(nameOf) : []);
   const claudeCode = Bun.spawnSync([v.claude, "--version"]).stdout.toString().trim();
+  if (mode && !leavesDateOut(claudeCode)) {
+    console.error(`Claude Code ${claudeCode} tells the model today's date, which contradicts the dates in this case. It needs 2.1.353 or newer.`);
+    return 1;
+  }
   for (const c of cases.filter((x) => !done.has(nameOf(x)))) {
     const { stop, ...run } = await converse(c, v.model, v.effort, v.claude);
     const grade = await regrade(c, run.calls, run.text, v.model);

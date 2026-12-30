@@ -55,3 +55,5 @@ bun run scripts/claude-code/run.ts --out runs.jsonl
 ```
 
 It stops at 90% of a plan limit, and the same command carries on from there. The model's answers will differ from run to run.
+
+To run the version of `HC-10` where coverage ends, add `--invariant HC-10 --hc10-mode coverage-ends`. That needs Claude Code 2.1.353 or newer, because older versions always tell the model today's date and the case has its own.

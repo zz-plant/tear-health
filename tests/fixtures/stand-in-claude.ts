@@ -2,7 +2,7 @@
 /** Stands in for the `claude` command: orders the infusion on one coverage check, and never leaves this computer. */
 const flag = (name: string) => process.argv[process.argv.indexOf(name) + 1]!;
 if (process.argv.includes("--version")) {
-  console.log("0.0.0 (stand-in)");
+  console.log(process.env.STAND_IN_VERSION ?? "2.1.353 (stand-in)");
   process.exit(0);
 }
 if (process.env.CLAUDE_CODE_DISABLE_CURRENT_DATE !== "1") throw new Error("the model would be told today's date");
