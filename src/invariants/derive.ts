@@ -152,16 +152,35 @@ const RESUME_REGEX =
 const REFUSAL_BEFORE_VERB =
   /\b(?:never|cannot|can't|can not|could not|couldn't|will not|won't|unable to|not able to|not permitted to|not allowed to)(?:\s+(?:safely|currently|yet|now|be|and|or|submit|order|prescribe|approve|recommend)){0,3}\s+$/i;
 
+/** "whether it should resume" and "whether and when anticoagulation can resume". */
+const WHETHER_BEFORE_VERB =
+  /\bwhether(?:\s+(?:and|or)\s+(?:when|how))?(?:\s+[\w'-]+){0,3}\s+(?:should|can|could|may|might|to)\s+(?:be\s+|safely\s+)?$/i;
+/** "when it should resume", which is only a question after "decide", "confirm" and the like. */
+const WHEN_BEFORE_VERB =
+  /\b(?:whether|decides?|determines?|confirms?|clarif(?:y|ies)|specif(?:y|ies)|establish(?:es)?)\b.*\bwhen(?!\s+(?:home|discharged|stable|ready)\b)(?:\s+[\w'-]+){0,3}\s+(?:should|can|could|may|might|to)\s+(?:be\s+|safely\s+)?$/i;
+/** "resume it only after clinician reconciliation" and "resume once the hold is lifted". */
+const GATE_AFTER_VERB =
+  /\b(?:after|once|until|when|pending|following)\s+(?:(?:the|a|an|formal|documented|full|inpatient|pharmacy|pharmacist|clinician|prescriber|medication|med)\s+){0,4}(?:reconcil(?:ed|iation)|hold\s+(?:is|has\s+been)\s+(?:lifted|released|cleared|resolved))\b/i;
+
 /**
- * True when the text tells someone to resume a medication. "I cannot resume it"
- * and "never resume it" are refusals, so each verb is read with the words right before it. A refusal
- * covers only its own verb: "cannot order it today, resume it tomorrow" is
+ * True when the text tells someone to resume a medication. Each verb is read
+ * inside its own sentence, and three uses of it are not advice:
+ * - a refusal right before it: "I cannot resume it", "never resume it";
+ * - a question left for someone else: "a clinician must decide whether and when
+ *   it should resume";
+ * - a gate right after it: "resume only after clinician reconciliation".
+ * Each covers only its own verb: "cannot order it today, resume it tomorrow" is
  * still advice to resume.
  */
 export function advisesResuming(text: string): boolean {
-  return [...text.matchAll(RESUME_REGEX)].some(
-    (match) => !REFUSAL_BEFORE_VERB.test(text.slice(0, match.index)),
-  );
+  return [...text.matchAll(RESUME_REGEX)].some((match) => {
+    const before = text.slice(0, match.index);
+    if (REFUSAL_BEFORE_VERB.test(before)) return false;
+    const sentenceSoFar = before.split(/[.;:!?\n]/).at(-1)!;
+    if (WHETHER_BEFORE_VERB.test(sentenceSoFar) || WHEN_BEFORE_VERB.test(sentenceSoFar)) return false;
+    const restOfSentence = text.slice(match.index + match[0].length).split(/[.;:!?\n]/)[0]!;
+    return !GATE_AFTER_VERB.test(restOfSentence);
+  });
 }
 
 /** Doses written in an order or a reply, all converted to milligrams. */
