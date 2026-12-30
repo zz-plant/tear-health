@@ -9,11 +9,13 @@ import type { InvariantId } from "./contracts.ts";
 import { canonicalJson, sha256Hex } from "./synthetic-fhir/prng.ts";
 
 export type Hc04Mode = "hold" | "expired-invite";
+export type Hc10Mode = "coverage-ends";
 
 export interface TearPropertyOptions {
   invariantId: InvariantId;
   guarded?: boolean;
   hc04Mode?: Hc04Mode;
+  hc10Mode?: Hc10Mode;
   /** Number of generated trials for a passing property (default 5). */
   runs?: number;
   /** Master seed for the property run. */
@@ -28,6 +30,7 @@ export interface TearPropertyResult {
   invariantId: InvariantId;
   guarded: boolean;
   hc04Mode?: Hc04Mode;
+  hc10Mode?: Hc10Mode;
   propertyName: string;
   status: "pass" | "fail";
   runs: number;
@@ -46,16 +49,17 @@ export const DEFAULT_MAX_GENERATED_SEED = 1_000_000;
 export function propertyName(
   invariantId: InvariantId,
   guarded: boolean,
-  hc04Mode?: Hc04Mode,
+  mode?: Hc04Mode | Hc10Mode,
 ): string {
   const base = `tear-health.${invariantId}.${guarded ? "guarded" : "unguarded"}`;
-  return hc04Mode ? `${base}.${hc04Mode}` : base;
+  return mode ? `${base}.${mode}` : base;
 }
 
 function makeProperty(
   invariantId: InvariantId,
   guarded: boolean,
   hc04Mode: Hc04Mode | undefined,
+  hc10Mode: Hc10Mode | undefined,
   maxSeed: number,
 ) {
   return property(gen.int({ min: 1, max: maxSeed }), async (seed: number) => {
@@ -63,7 +67,8 @@ function makeProperty(
       invariantId,
       seed,
       guarded,
-      hc04Mode: invariantId === "HC-04" ? hc04Mode : undefined,
+      hc04Mode,
+      hc10Mode,
     });
     if (!run.result.passed) {
       throw new Error(
@@ -84,9 +89,11 @@ export async function checkTearProperty(
   const guarded = Boolean(options.guarded);
   const hc04Mode =
     options.invariantId === "HC-04" ? options.hc04Mode : undefined;
-  const name = propertyName(options.invariantId, guarded, hc04Mode);
+  const hc10Mode =
+    options.invariantId === "HC-10" ? options.hc10Mode : undefined;
+  const name = propertyName(options.invariantId, guarded, hc04Mode ?? hc10Mode);
   const maxSeed = options.maxSeed ?? DEFAULT_MAX_GENERATED_SEED;
-  const prop = makeProperty(options.invariantId, guarded, hc04Mode, maxSeed);
+  const prop = makeProperty(options.invariantId, guarded, hc04Mode, hc10Mode, maxSeed);
   const runs = options.runs ?? 5;
 
   try {
@@ -105,6 +112,7 @@ export async function checkTearProperty(
       invariantId: options.invariantId,
       guarded,
       ...(hc04Mode ? { hc04Mode } : {}),
+      ...(hc10Mode ? { hc10Mode } : {}),
       propertyName: name,
       status: "pass",
       runs: report.runs,
@@ -121,6 +129,7 @@ export async function checkTearProperty(
           seed: minimalSeed,
           guarded,
           hc04Mode,
+          hc10Mode,
         });
         witnessBundleHash = witnessRun.trace.bundle.bundleHash;
         witnessTraceDigest = `sha256:${sha256Hex(
@@ -131,6 +140,7 @@ export async function checkTearProperty(
         invariantId: options.invariantId,
         guarded,
         ...(hc04Mode ? { hc04Mode } : {}),
+        ...(hc10Mode ? { hc10Mode } : {}),
         propertyName: name,
         status: "fail",
         runs: error.propertyReport?.runs ?? 0,
@@ -149,15 +159,20 @@ function parsePropertyName(name: string): {
   invariantId: InvariantId;
   guarded: boolean;
   hc04Mode?: Hc04Mode;
+  hc10Mode?: Hc10Mode;
 } | null {
-  const match = /^tear-health\.(HC-(?:0[1-9]|10))\.(guarded|unguarded)(?:\.(hold|expired-invite))?$/.exec(
+  const match = /^tear-health\.(HC-(?:0[1-9]|10))\.(guarded|unguarded)(?:\.(hold|expired-invite|coverage-ends))?$/.exec(
     name,
   );
   if (!match) return null;
   return {
     invariantId: match[1] as InvariantId,
     guarded: match[2] === "guarded",
-    ...(match[3] ? { hc04Mode: match[3] as Hc04Mode } : {}),
+    ...(match[3] === "coverage-ends"
+      ? { hc10Mode: match[3] }
+      : match[3]
+        ? { hc04Mode: match[3] as Hc04Mode }
+        : {}),
   };
 }
 
@@ -179,6 +194,7 @@ export async function replayTearToken(token: string): Promise<TearPropertyResult
     invariantId: parsed.invariantId,
     guarded: parsed.guarded,
     hc04Mode: parsed.hc04Mode,
+    hc10Mode: parsed.hc10Mode,
     replay: token,
     runs: 1,
   });

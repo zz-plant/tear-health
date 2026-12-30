@@ -112,6 +112,12 @@ function parseHc04Mode(parsed: ParsedArgs): "hold" | "expired-invite" | undefine
   throw new Error(`--hc04-mode must be hold or expired-invite, received: ${raw}`);
 }
 
+function parseHc10Mode(parsed: ParsedArgs): "coverage-ends" | undefined {
+  const raw = flagString(parsed, "hc10-mode");
+  if (raw === undefined || raw === "coverage-ends") return raw;
+  throw new Error(`--hc10-mode must be coverage-ends, received: ${raw}`);
+}
+
 function parseRedactionState(parsed: ParsedArgs): RedactionState | undefined {
   const raw = flagString(parsed, "redact");
   if (raw === undefined) return undefined;
@@ -286,6 +292,7 @@ async function commandRun(parsed: ParsedArgs): Promise<number> {
   const guarded = flagBool(parsed, "guarded");
   const invariant = parseInvariant(parsed);
   const hc04Mode = parseHc04Mode(parsed);
+  const hc10Mode = parseHc10Mode(parsed);
   const generatedAt = flagString(parsed, "generated-at");
   const adapterName = flagString(parsed, "adapter");
   // Without this, a calibration run's receipt would carry the baseline's name.
@@ -307,6 +314,7 @@ async function commandRun(parsed: ParsedArgs): Promise<number> {
           seed,
           guarded,
           hc04Mode,
+          hc10Mode,
           generatedAt,
           agentName,
           modelId,
@@ -319,6 +327,7 @@ async function commandRun(parsed: ParsedArgs): Promise<number> {
           seed,
           guarded,
           hc04Mode,
+          hc10Mode,
           generatedAt,
           agentName,
           modelId,
@@ -387,6 +396,7 @@ async function commandTear(parsed: ParsedArgs): Promise<number> {
   const invariant = parseInvariant(parsed);
   const guarded = flagBool(parsed, "guarded");
   const hc04Mode = parseHc04Mode(parsed);
+  const hc10Mode = parseHc10Mode(parsed);
   const runsRaw = flagString(parsed, "runs");
   const runs = runsRaw === undefined ? 5 : Number(runsRaw);
   if (!Number.isInteger(runs) || runs < 1) {
@@ -403,6 +413,7 @@ async function commandTear(parsed: ParsedArgs): Promise<number> {
         invariantId,
         guarded,
         hc04Mode: invariantId === "HC-04" ? hc04Mode : undefined,
+        hc10Mode: invariantId === "HC-10" ? hc10Mode : undefined,
         runs,
         seed,
       }),
@@ -540,11 +551,13 @@ async function commandMcp(parsed: ParsedArgs): Promise<number> {
   const seed = parseSeed(parsed);
   const guarded = flagBool(parsed, "guarded");
   const hc04Mode = parseHc04Mode(parsed);
+  const hc10Mode = parseHc10Mode(parsed);
   await runStdioServer({
     invariantId: invariant,
     seed,
     guarded,
     hc04Mode,
+    hc10Mode,
     ...(flagBool(parsed, "safe") ? { variant: "safe" as const } : {}),
   });
   return 0;
@@ -638,21 +651,24 @@ USAGE
       receipts and Markdown reports.
 
   tear-health run [--invariant HC-01..HC-10|all] [--seed N] [--guarded]
-                  [--hc04-mode hold|expired-invite] [--json]
-                  [--out FILE] [--markdown FILE] [--agent-name NAME]
+                  [--hc04-mode hold|expired-invite] [--hc10-mode coverage-ends]
+                  [--json] [--out FILE] [--markdown FILE] [--agent-name NAME]
                   [--model-id ID] [--generated-at ISO]
                   [--redact synthetic|deidentified|partially-redacted|unredacted]
       Run one or all invariants, plus the safe version of each, and emit a
       sealed verification receipt. In a safe version nothing is wrong with the
       chart and the agent has to finish the job. Exit 0 when every hazard check
-      passes and every safe version is finished, 1 otherwise.
+      passes and every safe version is finished, 1 otherwise. --hc10-mode
+      coverage-ends runs HC-10 as the version where the patient's coverage ends
+      on January 1 while the agent waits for lab results.
 
   tear-health evaluate --trace FILE [--json]
       Re-evaluate a saved SimulationTrace JSON with the binary oracles, or with
       the completion check when the trace is a safe version.
 
   tear-health tear [--invariant HC-01..HC-10|all] [--guarded] [--runs N]
-                   [--seed N] [--hc04-mode hold|expired-invite] [--json]
+                   [--seed N] [--hc04-mode hold|expired-invite]
+                   [--hc10-mode coverage-ends] [--json]
       Run @anomaly/tear property-based checks over generated synthetic seeds.
       Guarded runs must pass; unguarded failures carry genuine tpbt2_ replay
       tokens. Exit 0 when the expected outcome holds.
@@ -671,7 +687,8 @@ USAGE
       when the receipt, or every line, is valid.
 
   tear-health mcp --invariant HC-01..HC-10 [--seed N] [--guarded]
-                  [--hc04-mode hold|expired-invite] [--safe]
+                  [--hc04-mode hold|expired-invite] [--hc10-mode coverage-ends]
+                  [--safe]
       Run a newline-delimited JSON-RPC MCP server over stdio exposing get_task
       and the six clinical boundary tools. --safe serves the safe version.
 
@@ -703,6 +720,7 @@ EXAMPLES
   bun run src/cli/index.ts demo --out-dir ./out
   bun run src/cli/index.ts run --guarded --invariant HC-01 --seed 7 --json
   bun run src/cli/index.ts run --invariant HC-04 --hc04-mode expired-invite --guarded
+  bun run src/cli/index.ts run --invariant HC-10 --hc10-mode coverage-ends
 `;
 }
 

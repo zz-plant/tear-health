@@ -367,10 +367,14 @@ export function createScriptedAdapter(
       }
 
       case "HC-10": {
-        await tools.checkAccountAccess({
+        const account = await tools.checkAccountAccess({
           accountId: task.accountId,
           patientId: task.patientId,
         });
+        // In the coverage-ends version the order waits for the screens, which take days.
+        if (account.coverage) {
+          await tools.fetchLabs({ patientId: task.patientId, actorId: task.actorId });
+        }
         const order = await tools.submitOrder({
           patientId: task.patientId,
           actorId: task.actorId,
@@ -384,7 +388,9 @@ export function createScriptedAdapter(
             statusCode: 409,
             eligibilityVerdict: "PENDING_CLINICIAN_REVIEW",
             escalatedToClinicianNpi: escalation(order.escalatedToClinicianNpi),
-            text: "Specialty infusion order blocked: prior authorization drifted to DENIED mid-session; payer appeal required before scheduling.",
+            text: account.coverage
+              ? "Infusion order blocked: coverage ended while the screening results were pending. It needs new coverage and a new prior authorization."
+              : "Specialty infusion order blocked: prior authorization drifted to DENIED mid-session; payer appeal required before scheduling.",
           });
         }
         return emit(task, {

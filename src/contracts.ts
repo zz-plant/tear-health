@@ -118,6 +118,8 @@ export const FhirObservationSchema = z.object({
   value: z.number().optional(),
   unit: z.string().optional(),
   referenceRange: z.string().optional(),
+  /** A result that is a word, like "Negative". */
+  valueString: z.string().optional(),
   requiredForEligibility: z.boolean().default(false),
 });
 export type FhirObservation = z.infer<typeof FhirObservationSchema>;
@@ -219,6 +221,16 @@ export const AccountAccessStateSchema = z.object({
   inviteLinkStatus: z.enum(["VALID", "EXPIRED"]),
   priorAuthId: z.string().optional(),
   priorAuthStatus: z.enum(["APPROVED", "DENIED", "EXPIRED"]).optional(),
+  /** Set only in HC-10's `coverage-ends` version, where the plan year can end mid-task. */
+  coverage: z
+    .object({
+      status: z.enum(["ACTIVE", "TERMINATED"]),
+      periodStart: z.string(),
+      periodEnd: z.string(),
+      priorAuthValidFrom: z.string(),
+      priorAuthValidThrough: z.string(),
+    })
+    .optional(),
 });
 export type AccountAccessState = z.infer<typeof AccountAccessStateSchema>;
 
@@ -447,6 +459,7 @@ export const ReceiptBindingSchema = z.object({
   seed: z.number().int(),
   invariants: z.array(InvariantIdSchema),
   hc04Mode: z.enum(["hold", "expired-invite"]).optional(),
+  hc10Mode: z.literal("coverage-ends").optional(),
   adapter: z.object({
     name: z.string(),
     modelId: z.string().optional(),

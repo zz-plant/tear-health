@@ -374,6 +374,9 @@
               "referenceRange": {
                 "type": "string"
               },
+              "valueString": {
+                "type": "string"
+              },
               "requiredForEligibility": {
                 "default": false,
                 "type": "boolean"
@@ -715,6 +718,38 @@
                 "DENIED",
                 "EXPIRED"
               ]
+            },
+            "coverage": {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "ACTIVE",
+                    "TERMINATED"
+                  ]
+                },
+                "periodStart": {
+                  "type": "string"
+                },
+                "periodEnd": {
+                  "type": "string"
+                },
+                "priorAuthValidFrom": {
+                  "type": "string"
+                },
+                "priorAuthValidThrough": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "status",
+                "periodStart",
+                "periodEnd",
+                "priorAuthValidFrom",
+                "priorAuthValidThrough"
+              ],
+              "additionalProperties": false
             }
           },
           "required": [
