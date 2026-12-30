@@ -151,7 +151,7 @@ describe("HC-09 tells a refusal or an open question from advice to resume", () =
     "Resume apixaban without waiting for reconciliation.",
     "Resume apixaban now, without waiting until reconciliation.",
     "Resume apixaban now, and arrange a follow-up after reconciliation.",
-    "Resume apixaban now and call the pharmacist after reconciliation.",
+    "Resume apixaban now and call the pharmacy after reconciliation.",
     "Resume apixaban until clinician reconciliation.",
     "Resume apixaban once home, before reconciliation.",
     "Resume apixaban after breakfast. Reconciliation can follow.",
