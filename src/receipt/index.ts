@@ -53,3 +53,12 @@ export {
   tallySeeds,
   type SeedTally,
 } from "./scored-by.ts";
+export {
+  openProxyReceiptLog,
+  proxyArgsSha256,
+  verifyProxyReceiptLog,
+  type OpenProxyReceiptLogOptions,
+  type ProxyReceiptEntry,
+  type ProxyReceiptLog,
+  type ProxyReceiptLogVerification,
+} from "./proxy-log.ts";

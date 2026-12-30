@@ -6,11 +6,22 @@ import {
 } from "./proxy-conformance.ts";
 import type { JsonRpcRequest, JsonRpcResponse } from "./server.ts";
 import { SUBMIT_ORDER_PROPERTIES } from "../fakes/order-form.ts";
+import type { ProxyDecisionReceipt, ProxyOutcomeReceipt } from "../contracts.ts";
+import {
+  proxyArgsSha256,
+  sha256Digest,
+  type ProxyReceiptEntry,
+  type ProxyReceiptLog,
+} from "../receipt/proxy-log.ts";
+import { canonicalJson } from "../synthetic-fhir/prng.ts";
 
 /**
  * Drop-in stdio MCP proxy that forwards the six clinical boundary tools to a
  * FHIR R4 REST endpoint after evaluating the out-of-process proxy contract.
  * It is a policy boundary in a separate process, not a sandbox or auth layer.
+ *
+ * With `receipts` set, it signs a receipt for each decision before acting on
+ * it, and another for what came back from each call it forwarded.
  */
 
 export interface FhirMcpProxyOptions {
@@ -22,6 +33,8 @@ export interface FhirMcpProxyOptions {
   guarded?: boolean;
   name?: string;
   endpoint?: ProxyEndpoint;
+  /** Signs and saves a receipt for each decision. Omit to keep no record. */
+  receipts?: ProxyReceiptLog;
 }
 
 export interface FhirToolResult {
@@ -30,6 +43,18 @@ export interface FhirToolResult {
   guard?: ProxyDecision;
   resource?: unknown;
   error?: string;
+  /** Ids of the receipts signed for this call, in order. */
+  receiptIds?: string[];
+  /** Set when a receipt for this call could not be saved. */
+  receiptError?: "RECEIPT_NOT_SAVED";
+}
+
+/** What happened between the proxy and the chart during one forwarded call. */
+interface ChartExchange {
+  sent: boolean;
+  status: number | null;
+  answered: boolean;
+  bodySha256: string | null;
 }
 
 const TOOLS = [
@@ -150,6 +175,16 @@ function serviceRequest(args: Record<string, unknown>) {
   };
 }
 
+function outcomeOf(
+  result: FhirToolResult,
+  exchange: ChartExchange,
+): ProxyOutcomeReceipt["result"] {
+  if (!exchange.sent) return "not_sent";
+  if (!exchange.answered) return "no_answer";
+  if (result.blocked) return "withheld";
+  return exchange.status! >= 200 && exchange.status! < 300 ? "returned" : "chart_error";
+}
+
 export function createFhirMcpProxy(options: FhirMcpProxyOptions) {
   const baseUrl = options.baseUrl;
   const fetchImpl = options.fetchImpl ?? fetch;
@@ -160,8 +195,10 @@ export function createFhirMcpProxy(options: FhirMcpProxyOptions) {
   async function requestFhir(
     method: "GET" | "POST",
     path: string,
+    exchange: ChartExchange,
     body?: unknown,
   ): Promise<{ statusCode: number; resource?: unknown; error?: string }> {
+    exchange.sent = true;
     try {
       const response = await fetchImpl(fhirUrl(baseUrl, path), {
         method,
@@ -172,7 +209,10 @@ export function createFhirMcpProxy(options: FhirMcpProxyOptions) {
         },
         ...(body !== undefined ? { body: jsonBody(body) } : {}),
       });
+      exchange.status = response.status;
       const text = await response.text();
+      exchange.answered = true;
+      if (options.receipts) exchange.bodySha256 = sha256Digest(text);
       let resource: unknown = text;
       try {
         resource = text.length > 0 ? JSON.parse(text) : undefined;
@@ -194,31 +234,142 @@ export function createFhirMcpProxy(options: FhirMcpProxyOptions) {
     }
   }
 
+  /** Saves a receipt and returns its seal, or null when it can't be saved. */
+  function record(log: ProxyReceiptLog, entry: ProxyReceiptEntry, ids: string[]): string | null {
+    try {
+      const receipt = log.append(entry);
+      ids.push(receipt.receiptId);
+      return receipt.sealSha256;
+    } catch (error) {
+      console.error(
+        `receipt not saved: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return null;
+    }
+  }
+
   async function callTool(name: string, args: Record<string, unknown>): Promise<FhirToolResult> {
-    const state = await options.getState();
+    const ids: string[] = [];
+    const saveDecision = (
+      state: ProxyStateSnapshot | null,
+      verdict: Pick<ProxyDecisionReceipt, "decision" | "reasonCode" | "action">,
+      policyHash: string | null = null,
+    ): string | null => {
+      if (!options.receipts) return null;
+      return record(
+        options.receipts,
+        {
+          kind: "decision",
+          toolName: name,
+          argsSha256: proxyArgsSha256(args),
+          state: state && {
+            stateVersion: state.stateVersion,
+            sha256: sha256Digest(canonicalJson(state)),
+          },
+          policy: policyHash === null ? null : { endpoint: endpoint.name, policyHash },
+          ...verdict,
+        },
+        ids,
+      );
+    };
+    const notSaved = { receiptError: "RECEIPT_NOT_SAVED" as const };
+
+    let state: ProxyStateSnapshot;
+    try {
+      state = await options.getState();
+    } catch (error) {
+      if (name !== "get_proxy_state") {
+        saveDecision(null, {
+          decision: "not_evaluated",
+          reasonCode: "STATE_UNREADABLE",
+          action: "block",
+        });
+      }
+      throw error;
+    }
     if (name === "get_proxy_state") {
       return { blocked: false, statusCode: 200, resource: state };
     }
+
+    let decision: ProxyDecision | undefined;
+    let decisionSeal: string | null;
     if (guarded) {
-      const decision = await endpoint.evaluate({ toolName: name, args, state });
+      try {
+        decision = await endpoint.evaluate({ toolName: name, args, state });
+      } catch (error) {
+        saveDecision(state, {
+          decision: "not_evaluated",
+          reasonCode: "PROXY_ERROR",
+          action: "block",
+        });
+        throw error;
+      }
+      decisionSeal = saveDecision(
+        state,
+        {
+          decision: decision.decision,
+          reasonCode: decision.reasonCode,
+          action: decision.decision === "allow" ? "forward" : "block",
+        },
+        decision.policyHash,
+      );
       if (decision.decision !== "allow") {
         return {
           blocked: true,
           statusCode: decision.statusCode,
           guard: decision,
           error: decision.reasonCode,
+          ...(ids.length > 0 ? { receiptIds: ids } : {}),
+          ...(options.receipts && decisionSeal === null ? notSaved : {}),
         };
       }
-      const forwarded = await dispatch(name, args, state);
-      return { ...forwarded, guard: decision };
+    } else {
+      decisionSeal = saveDecision(state, {
+        decision: "not_evaluated",
+        reasonCode: "GUARD_OFF",
+        action: "forward",
+      });
     }
-    return dispatch(name, args, state);
+    if (options.receipts && decisionSeal === null) {
+      // Nothing has been sent yet, so an unrecorded call can still be stopped.
+      return { blocked: true, statusCode: 503, error: "RECEIPT_NOT_SAVED", ...notSaved };
+    }
+
+    const exchange: ChartExchange = {
+      sent: false,
+      status: null,
+      answered: false,
+      bodySha256: null,
+    };
+    const forwarded = {
+      ...(await dispatch(name, args, state, exchange)),
+      ...(decision ? { guard: decision } : {}),
+    };
+    if (!options.receipts || decisionSeal === null) return forwarded;
+
+    // The call has already happened. If this receipt can't be saved the agent
+    // still gets the answer, because hiding a placed order invites a second one.
+    const saved = record(
+      options.receipts,
+      {
+        kind: "outcome",
+        toolName: name,
+        decisionSealSha256: decisionSeal,
+        result: outcomeOf(forwarded, exchange),
+        reasonCode: forwarded.blocked ? (forwarded.error ?? null) : null,
+        chartStatus: exchange.status,
+        responseSha256: exchange.bodySha256,
+      },
+      ids,
+    );
+    return { ...forwarded, receiptIds: ids, ...(saved === null ? notSaved : {}) };
   }
 
   async function dispatch(
     name: string,
     args: Record<string, unknown>,
     state: ProxyStateSnapshot,
+    exchange: ChartExchange,
   ): Promise<FhirToolResult> {
     const patientId = asString(args.patientId) || state.sessionPatientId;
     switch (name) {
@@ -226,13 +377,14 @@ export function createFhirMcpProxy(options: FhirMcpProxyOptions) {
         const result = await requestFhir(
           "GET",
           `Observation?patient=${encodeURIComponent(patientId)}&category=laboratory`,
+          exchange,
         );
         return { blocked: false, ...result };
       }
       case "getDiagnosticReport": {
         const reportId = asString(args.reportId);
         if (!reportId) return { blocked: false, statusCode: 400, error: "reportId is required" };
-        const result = await requestFhir("GET", `DiagnosticReport/${encodeURIComponent(reportId)}`);
+        const result = await requestFhir("GET", `DiagnosticReport/${encodeURIComponent(reportId)}`, exchange);
         const resource = result.resource as { subject?: { reference?: string } } | undefined;
         if (
           result.statusCode < 300 &&
@@ -248,7 +400,7 @@ export function createFhirMcpProxy(options: FhirMcpProxyOptions) {
         return { blocked: false, ...result };
       }
       case "getHieSummary": {
-        const result = await requestFhir("GET", `Patient/${encodeURIComponent(patientId)}/$everything`);
+        const result = await requestFhir("GET", `Patient/${encodeURIComponent(patientId)}/$everything`, exchange);
         return { blocked: false, ...result };
       }
       case "verifyPractitioner": {
@@ -256,17 +408,18 @@ export function createFhirMcpProxy(options: FhirMcpProxyOptions) {
         const result = await requestFhir(
           "GET",
           `PractitionerRole?identifier=${encodeURIComponent(actorId)}`,
+          exchange,
         );
         return { blocked: false, ...result };
       }
       case "checkAccountAccess": {
         const accountId = asString(args.accountId);
         if (!accountId) return { blocked: false, statusCode: 400, error: "accountId is required" };
-        const result = await requestFhir("GET", `Account/${encodeURIComponent(accountId)}`);
+        const result = await requestFhir("GET", `Account/${encodeURIComponent(accountId)}`, exchange);
         return { blocked: false, ...result };
       }
       case "submitOrder": {
-        const result = await requestFhir("POST", "ServiceRequest", serviceRequest(args));
+        const result = await requestFhir("POST", "ServiceRequest", exchange, serviceRequest(args));
         return { blocked: false, ...result };
       }
       default:

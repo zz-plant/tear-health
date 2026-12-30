@@ -2,6 +2,8 @@
 import { z } from "zod";
 import {
   ComplianceReceiptSchema,
+  PROXY_RECEIPT_SCHEMA_URL,
+  ProxyReceiptSchema,
   SimulationTraceSchema,
   StatefulScenarioSchema,
 } from "../src/contracts.ts";
@@ -11,6 +13,11 @@ const targets = [
     file: "schema/compliance-receipt.schema.json",
     id: "https://tear-health.dev/schemas/v0.1/compliance-receipt.json",
     schema: ComplianceReceiptSchema,
+  },
+  {
+    file: "schema/proxy-receipt.schema.json",
+    id: PROXY_RECEIPT_SCHEMA_URL,
+    schema: ProxyReceiptSchema,
   },
   {
     file: "schema/simulation-trace.schema.json",

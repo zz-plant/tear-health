@@ -35,3 +35,7 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 
 # @anomaly/tear failure database
 .tear-failures/
+
+# signing keys and receipts from fhir-mcp
+*.pem
+proxy-receipts.jsonl

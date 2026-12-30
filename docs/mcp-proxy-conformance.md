@@ -87,6 +87,12 @@ thin adapter that posts `ProxyToolCallRequest` to the gateway and maps the
 response to `ProxyDecision`. Keep policy evaluation outside the agent process
 so `isolated: true` is truthful.
 
+A `ProxyDecision` isn't signed. `tear-health fhir-mcp` can sign a receipt for
+each decision, whichever endpoint made it: pass `receipts` to
+`createFhirMcpProxy`, or `--sign-key` and `--receipts` on the command line
+([what a receipt says](fhir-mcp-proxy.md#signed-receipts)). The conformance
+cases check decisions and don't require receipts.
+
 ## Running conformance
 
 ```ts

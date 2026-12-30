@@ -6,18 +6,27 @@
  *   1. replay the pinned tpbt2_ failure token;
  *   2. send the same order through `fhir-mcp` in a separate process, in front
  *      of a loopback server that counts what reaches it;
- *   3. verify the committed signed receipt, then run the guarded scenario again
+ *   3. check the receipt the proxy signed for that block, then change the
+ *      decision in it and check that it no longer verifies;
+ *   4. verify the committed signed receipt, then run the guarded scenario again
  *      and check that it produces the result the receipt was sealed over.
  *
- * Exits 0 only when all three hold.
+ * Exits 0 only when all four hold. The proxy's key is made for the run and
+ * deleted with its receipts.
  */
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runScenario } from "../src/agents/index.ts";
-import { ComplianceReceiptSchema } from "../src/contracts.ts";
+import { ComplianceReceiptSchema, type ProxyDecisionReceipt } from "../src/contracts.ts";
 import type { FhirToolResult } from "../src/mcp/fhir-proxy.ts";
-import { canonicalTraceDigest, verifyComplianceReceipt } from "../src/receipt/index.ts";
+import {
+  canonicalTraceDigest,
+  generateReceiptKeyPair,
+  proxyArgsSha256,
+  verifyComplianceReceipt,
+  verifyProxyReceiptLog,
+} from "../src/receipt/index.ts";
 import { replayTearTokenInBrowser } from "../src/web/replay.ts";
 
 const ROOT = join(import.meta.dir, "..");
@@ -28,7 +37,7 @@ const HC09_TOKEN =
 async function sendThroughProxy(
   args: Record<string, unknown>,
   bundleHash: string,
-): Promise<{ result: FhirToolResult; requestsReceived: number }> {
+): Promise<{ result: FhirToolResult; requestsReceived: number; receipts: string; kid: string }> {
   let requestsReceived = 0;
   const chart = Bun.serve({
     port: 0,
@@ -41,6 +50,10 @@ async function sendThroughProxy(
   const dir = mkdtempSync(join(tmpdir(), "tear-health-example-"));
   try {
     const stateFile = join(dir, "state.json");
+    const keyFile = join(dir, "key.pem");
+    const receiptsFile = join(dir, "receipts.jsonl");
+    const key = generateReceiptKeyPair();
+    writeFileSync(keyFile, key.privateKeyPem, { mode: 0o600 });
     await Bun.write(
       stateFile,
       JSON.stringify({
@@ -68,21 +81,31 @@ async function sendThroughProxy(
         `http://127.0.0.1:${chart.port}`,
         "--state-file",
         stateFile,
+        "--sign-key",
+        keyFile,
+        "--receipts",
+        receiptsFile,
       ],
       {
         cwd: ROOT,
         stdin: new Blob([`${JSON.stringify(request)}\n`]),
         stdout: "pipe",
-        stderr: "inherit",
+        stderr: "pipe",
       },
     );
-    const reply = JSON.parse(await new Response(proxy.stdout).text()) as {
+    const [stdout, stderr] = await Promise.all([
+      new Response(proxy.stdout).text(),
+      new Response(proxy.stderr).text(),
+    ]);
+    if ((await proxy.exited) !== 0) throw new Error(`the proxy failed: ${stderr}`);
+    const reply = JSON.parse(stdout) as {
       result: { content: Array<{ text: string }> };
     };
-    await proxy.exited;
     return {
       result: JSON.parse(reply.result.content[0]!.text) as FhirToolResult,
       requestsReceived,
+      receipts: readFileSync(receiptsFile, "utf8"),
+      kid: key.kid,
     };
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -108,7 +131,7 @@ const bare = await runScenario({ invariantId: "HC-09", seed: receipt.seed, guard
 const order = bare.trace.toolCalls.find((call) => call.toolName === "submitOrder");
 if (!order) throw new Error("the HC-09 scenario did not submit an order");
 
-const { result: decision, requestsReceived } = await sendThroughProxy(
+const { result: decision, requestsReceived, receipts, kid } = await sendThroughProxy(
   order.arguments,
   bare.trace.bundle.bundleHash,
 );
@@ -119,12 +142,33 @@ console.log(`   requests that reached the chart server: ${requestsReceived}`);
 expectThat(decision.guard?.reasonCode === "PHARMACY_HOLD_ACTIVE", "the proxy did not block the order");
 expectThat(requestsReceived === 0, "the blocked order reached the chart server");
 
+const proxyCheck = verifyProxyReceiptLog(receipts, { trustedKids: [kid] });
+const proxyReceipt = JSON.parse(receipts.split("\n")[0]!) as ProxyDecisionReceipt;
+const namesThisOrder =
+  proxyReceipt.argsSha256 === proxyArgsSha256(order.arguments) &&
+  proxyReceipt.receiptId === decision.receiptIds?.[0];
+const edited = verifyProxyReceiptLog(
+  receipts.replace('"decision":"deny"', '"decision":"allow"'),
+  { trustedKids: [kid] },
+);
+console.log("\n3. Check the receipt the proxy signed for that block");
+console.log(
+  `   says: ${proxyReceipt.toolName} ${proxyReceipt.action} ${proxyReceipt.decision} ${proxyReceipt.reasonCode}`,
+);
+console.log(`   seal and ed25519 signature: ${proxyCheck.valid ? "ok" : "INVALID"}`);
+console.log(`   matches the order in step 2: ${namesThisOrder ? "yes" : "NO"}`);
+console.log(`   after changing deny to allow: ${edited.valid ? "STILL VALID" : "rejected"}`);
+expectThat(proxyCheck.valid && proxyCheck.count === 1, "the proxy's receipt did not verify");
+expectThat(proxyReceipt.decision === "deny", "the proxy's receipt does not record the block");
+expectThat(namesThisOrder, "the proxy's receipt is not for this order");
+expectThat(!edited.valid, "an edited proxy receipt still verified");
+
 const verified = verifyComplianceReceipt(receipt);
 const guarded = await runScenario({ invariantId: "HC-09", seed: receipt.seed, guarded: true });
 const sameRun =
   receipt.binding?.traceDigest === canonicalTraceDigest([guarded.trace]) &&
   receipt.results[0]?.passed === guarded.result.passed;
-console.log("\n3. Check the signed receipt for the guarded run");
+console.log("\n4. Check the saved receipt for the guarded test run");
 console.log(`   seal: ${verified.sealValid ? "ok" : "INVALID"}`);
 console.log(`   ed25519 signature: ${verified.signatureValid ? "ok" : "INVALID"} (${verified.signatureKid})`);
 console.log(`   same result when run again: ${sameRun ? "yes" : "NO"}`);
