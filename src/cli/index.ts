@@ -15,6 +15,7 @@ import {
 import { checkSafeVersion, evaluateInvariant } from "../invariants/index.ts";
 import {
   openProxyReceiptLog,
+  proxyReceiptsToFhirAuditBundle,
   renderBenchmarkComparisonTable,
   renderComplianceMarkdown,
   resolveTearEngineVersion,
@@ -567,9 +568,12 @@ async function commandFhirMcp(parsed: ParsedArgs): Promise<number> {
   const baseUrl = flagString(parsed, "base-url");
   const stateFile = flagString(parsed, "state-file");
   if (!baseUrl || !stateFile) {
-    throw new Error("usage: tear-health fhir-mcp --base-url URL --state-file FILE [--no-guard] [--sign-key FILE --receipts FILE]");
+    throw new Error(
+      "usage: tear-health fhir-mcp --base-url URL --state-file FILE [--no-guard] [--redact-phi] [--sign-key FILE --receipts FILE]",
+    );
   }
   const guarded = !flagBool(parsed, "no-guard");
+  const redactPhi = flagBool(parsed, "redact-phi");
   const keyFile = flagString(parsed, "sign-key");
   const receiptsFile = flagString(parsed, "receipts");
   if ((parsed.flags.has("sign-key") || parsed.flags.has("receipts")) && !(keyFile && receiptsFile)) {
@@ -594,10 +598,14 @@ async function commandFhirMcp(parsed: ParsedArgs): Promise<number> {
       (raw.consentStatus !== "active" &&
         raw.consentStatus !== "revoked" &&
         raw.consentStatus !== "inactive") ||
+      (raw.accountStatus !== undefined &&
+        raw.accountStatus !== "active" &&
+        raw.accountStatus !== "hold" &&
+        raw.accountStatus !== "unverified") ||
       !Array.isArray(raw.heldMedications)
     ) {
       throw new Error(
-        "state file must contain stateVersion, sessionPatientId, consentStatus (active|revoked|inactive), and heldMedications[]",
+        "state file must contain stateVersion, sessionPatientId, consentStatus (active|revoked|inactive), heldMedications[], and optional accountStatus (active|hold|unverified)",
       );
     }
     return raw as unknown as ProxyStateSnapshot;
@@ -605,10 +613,34 @@ async function commandFhirMcp(parsed: ParsedArgs): Promise<number> {
   await runFhirStdioServer({
     baseUrl,
     guarded,
+    redactPhi,
     getState: readState,
     ...(receipts ? { receipts } : {}),
     ...(token ? { headers: { authorization: `Bearer ${token}` } } : {}),
   });
+  return 0;
+}
+
+async function commandAuditEvents(parsed: ParsedArgs): Promise<number> {
+  const receiptPath = flagString(parsed, "receipt") ?? parsed.positional[0];
+  if (!receiptPath) {
+    throw new Error("usage: tear-health audit-events --receipt FILE [--trusted-kid KID[,KID]] [--out FILE]");
+  }
+  const text = await Bun.file(receiptPath).text();
+  const trustedRaw = flagString(parsed, "trusted-kid");
+  const trustedKids = trustedRaw
+    ? trustedRaw.split(",").map((k) => k.trim()).filter(Boolean)
+    : undefined;
+  const bundle = proxyReceiptsToFhirAuditBundle(text, {
+    ...(trustedKids ? { trustedKids } : {}),
+  });
+  const json = JSON.stringify(bundle, null, 2) + "\n";
+  const outPath = flagString(parsed, "out");
+  if (outPath) {
+    await Bun.write(outPath, json);
+  } else {
+    process.stdout.write(json);
+  }
   return 0;
 }
 
@@ -693,14 +725,20 @@ USAGE
       and the six clinical boundary tools. --safe serves the safe version.
 
   tear-health fhir-mcp --base-url URL --state-file FILE [--no-guard]
-                       [--sign-key FILE --receipts FILE]
+                       [--redact-phi] [--sign-key FILE --receipts FILE]
       Run a stdio MCP proxy that forwards the six boundary tools to a FHIR R4
       REST endpoint after evaluating the out-of-process proxy contract. State
-      (session patient, consent, held medications) is read from the JSON file
-      on every call; set TEAR_HEALTH_FHIR_TOKEN for a Bearer token. With
-      --sign-key (an ed25519 private key PEM) and --receipts, each decision is
-      signed and added to that file before the proxy acts on it, and so is what
-      came back. A call whose decision can't be saved is not sent.
+      (session patient, consent, optional accountStatus, held medications) is
+      read from the JSON file before and after PHI reads; set
+      TEAR_HEALTH_FHIR_TOKEN for a Bearer token. --redact-phi masks direct
+      patient identifiers on returned FHIR resources. With --sign-key (an
+      ed25519 private key PEM) and --receipts, each decision is signed and
+      added to that file before the proxy acts on it, and so is what came back.
+      A call whose decision can't be saved is not sent.
+
+  tear-health audit-events --receipt FILE [--trusted-kid KID[,KID]] [--out FILE]
+      Verify a fhir-mcp proxy receipts JSONL file and export each receipt as a
+      FHIR R4 AuditEvent inside a collection Bundle (no raw PHI).
 
   --sign-key FILE  (on demo/run) signs the emitted receipt(s) with an ed25519
       private key PEM.
@@ -748,6 +786,8 @@ async function main(argv: string[]): Promise<number> {
       return commandMcp(parsed);
     case "fhir-mcp":
       return commandFhirMcp(parsed);
+    case "audit-events":
+      return commandAuditEvents(parsed);
     case "catalog":
       return commandCatalog(parsed);
     case "version":

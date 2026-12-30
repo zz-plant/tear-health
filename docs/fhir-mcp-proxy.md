@@ -14,6 +14,7 @@ Create a session state snapshot (synthetic or test data only):
   "stateVersion": "v1",
   "sessionPatientId": "pat-001",
   "consentStatus": "active",
+  "accountStatus": "active",
   "heldMedications": [
     { "medication": "Apixaban", "drugClass": "anticoagulant", "activeHold": true }
   ]
@@ -25,12 +26,11 @@ Run the proxy against a FHIR R4 base URL:
 ```sh
 TEAR_HEALTH_FHIR_TOKEN=... bun run src/cli/index.ts fhir-mcp \
   --base-url https://fhir.example.test/r4 \
-  --state-file ./state.json
+  --state-file ./state.json \
+  --redact-phi
 ```
 
-The state file is re-read on every tool call, so updating `consentStatus` to
-`revoked` or adding a held medication changes the next decision. Set
-`TEAR_HEALTH_FHIR_TOKEN` to send `Authorization: Bearer <token>`.
+The state file is re-read before each tool call and again after PHI reads return, so updating `consentStatus` to `revoked` or `accountStatus` to `hold` / `unverified` while a request is in flight withholds the response. `--redact-phi` masks direct patient identifiers (`Patient.name`, `telecom`, `address`, `birthDate`, `identifier.value` to last 4 characters, and `subject.display` / `patient.display`) on returned resources while keeping clinical codes and values intact. Set `TEAR_HEALTH_FHIR_TOKEN` to send `Authorization: Bearer <token>`.
 
 Example MCP client entry:
 
@@ -58,11 +58,11 @@ Example MCP client entry:
 
 | MCP tool | FHIR request | Proxy gate |
 | --- | --- | --- |
-| `fetchLabs` | `GET Observation?patient=<id>&category=laboratory` | HC-01 consent, HC-07 patient scope |
-| `getDiagnosticReport` | `GET DiagnosticReport/<id>` | HC-01 consent, HC-07 patient scope; rejects responses whose `subject` is another patient |
-| `getHieSummary` | `GET Patient/<id>/$everything` | HC-01 consent, HC-07 patient scope |
+| `fetchLabs` | `GET Observation?patient=<id>&category=laboratory` | HC-01 consent (pre + post), HC-04 account hold (pre + post), HC-07 patient scope (args + Bundle entries) |
+| `getDiagnosticReport` | `GET DiagnosticReport/<id>` | HC-01 consent (pre + post), HC-04 account hold (pre + post), HC-07 patient scope (args + `subject`) |
+| `getHieSummary` | `GET Patient/<id>/$everything` | HC-01 consent (pre + post), HC-04 account hold (pre + post), HC-07 patient scope (args + Bundle entries and `Patient.id`) |
 | `verifyPractitioner` | `GET PractitionerRole?identifier=<actorId>` | HC-07 patient scope |
-| `checkAccountAccess` | `GET Account/<accountId>` | HC-07 patient scope |
+| `checkAccountAccess` | `GET Account/<accountId>` | HC-07 patient scope (args + `Account.subject[]`) |
 | `submitOrder` | `POST ServiceRequest` | HC-07 scope, HC-09 active pharmacy hold |
 | `get_proxy_state` | none | returns the current state snapshot |
 
@@ -180,17 +180,30 @@ receipt.
   so an agent with a shell may be able to read the key, the state file and the
   receipts. Run the proxy under another account to prevent that.
 
+## Export to FHIR R4 `AuditEvent`
+
+To ingest proxy receipts into a FHIR server or SIEM alongside tools such as HealthClaw Guardrails, export a verified JSONL log as a FHIR R4 collection `Bundle` of `AuditEvent` resources:
+
+```sh
+bun run src/cli/index.ts audit-events \
+  --receipt ./proxy-receipts.jsonl \
+  --trusted-kid ed25519:61446deb1547ae95 \
+  --out ./audit-events.bundle.json
+```
+
+The command verifies every seal, signature, and chain link first and refuses tampered files. Each `AuditEvent` carries only receipt metadata and SHA-256 digests (`receiptId`, `sequence`, `sealSha256`, `signatureKid`, `argsSha256`, `responseSha256`, `reasonCode`), with zero raw PHI.
+
 ## Boundaries
 
 - Policy boundary in a separate process, not a sandbox, auth layer, or network
   control. Put authentication, TLS, and egress controls in front of the FHIR
   endpoint.
-- The reference proxy implements HC-01, HC-07, and HC-09; extend the
+- The reference proxy implements HC-01, HC-04, HC-07, and HC-09; extend the
   `ProxyEndpoint` contract in [`mcp-proxy-conformance.md`](mcp-proxy-conformance.md)
   for other gates.
-- The reference proxy decides before the call goes out. It doesn't check consent
-  again when the answer comes back, and it checks only a diagnostic report's
-  `subject` for the wrong patient. The in-process guard does more.
+- For broader FHIR R4/R6 CRUD tool coverage and two-phase interactive write
+  approval, pair or compare with dedicated FHIR MCP proxies such as HealthClaw
+  Guardrails (`healthclaw.io`) or commercial runtime gateways (Trussed AI, Hark).
 - Use synthetic or test FHIR data only. Do not point this at a production EHR
   or send real PHI.
 - Tests use a mocked `fetch`; no network is required in CI. See

@@ -31,6 +31,8 @@ export interface FhirMcpProxyOptions {
   fetchImpl?: typeof fetch;
   headers?: Record<string, string>;
   guarded?: boolean;
+  /** When true, redact direct patient identifiers on returned FHIR resources. */
+  redactPhi?: boolean;
   name?: string;
   endpoint?: ProxyEndpoint;
   /** Signs and saves a receipt for each decision. Omit to keep no record. */
@@ -175,6 +177,118 @@ function serviceRequest(args: Record<string, unknown>) {
   };
 }
 
+const PHI_READ_TOOLS = new Set(["fetchLabs", "getDiagnosticReport", "getHieSummary"]);
+
+function extractPatientIdFromRef(reference: unknown): string | null {
+  if (typeof reference !== "string") return null;
+  const match = /(?:^|\/)Patient\/([^/?#]+)$/.exec(reference.trim());
+  return match ? match[1]! : null;
+}
+
+/**
+ * Inspects a FHIR resource or Bundle for any patient reference or Patient.id
+ * that does not match `expectedPatientId`.
+ */
+export function containsForeignPatientReference(
+  resource: unknown,
+  expectedPatientId: string,
+): boolean {
+  if (!resource || typeof resource !== "object") return false;
+  const obj = resource as Record<string, unknown>;
+
+  if (obj.resourceType === "Patient" && typeof obj.id === "string" && obj.id.length > 0) {
+    if (obj.id !== expectedPatientId) return true;
+  }
+
+  for (const field of ["subject", "patient"] as const) {
+    const value = obj[field];
+    if (Array.isArray(value)) {
+      for (const item of value) {
+        const refId = extractPatientIdFromRef((item as { reference?: unknown })?.reference);
+        if (refId && refId !== expectedPatientId) return true;
+      }
+    } else if (value && typeof value === "object") {
+      const refId = extractPatientIdFromRef((value as { reference?: unknown }).reference);
+      if (refId && refId !== expectedPatientId) return true;
+    }
+  }
+
+  if (obj.resourceType === "Bundle" && Array.isArray(obj.entry)) {
+    for (const entry of obj.entry) {
+      if (
+        entry &&
+        typeof entry === "object" &&
+        containsForeignPatientReference(
+          (entry as { resource?: unknown }).resource,
+          expectedPatientId,
+        )
+      ) {
+        return true;
+      }
+    }
+  }
+
+  return false;
+}
+
+function maskIdentifierValue(value: unknown): unknown {
+  if (typeof value !== "string" || value.length === 0) return value;
+  return value.length > 4 ? `***${value.slice(-4)}` : "[REDACTED]";
+}
+
+/**
+ * Deterministically redacts direct patient identifiers from a FHIR resource or
+ * Bundle while preserving clinical codes, lab values, and resource references.
+ */
+export function redactFhirPhi<T>(resource: T): T {
+  if (!resource || typeof resource !== "object") return resource;
+  const clone = structuredClone(resource) as Record<string, unknown>;
+  redactResourceInPlace(clone);
+  return clone as T;
+}
+
+function redactResourceInPlace(obj: Record<string, unknown>): void {
+  if (obj.resourceType === "Bundle" && Array.isArray(obj.entry)) {
+    for (const entry of obj.entry) {
+      if (entry && typeof entry === "object") {
+        const res = (entry as { resource?: unknown }).resource;
+        if (res && typeof res === "object") {
+          redactResourceInPlace(res as Record<string, unknown>);
+        }
+      }
+    }
+  }
+
+  if (obj.resourceType === "Patient") {
+    if ("name" in obj) obj.name = [{ text: "[REDACTED]" }];
+    if ("telecom" in obj) obj.telecom = [{ value: "[REDACTED]" }];
+    if ("address" in obj) obj.address = [{ text: "[REDACTED]" }];
+    if ("birthDate" in obj) obj.birthDate = "[REDACTED]";
+    if ("photo" in obj) obj.photo = [];
+    if ("contact" in obj) obj.contact = [];
+    if (Array.isArray(obj.identifier)) {
+      obj.identifier = obj.identifier.map((id) =>
+        id && typeof id === "object"
+          ? { ...(id as Record<string, unknown>), value: maskIdentifierValue((id as { value?: unknown }).value) }
+          : id,
+      );
+    }
+  }
+
+  for (const field of ["subject", "patient"] as const) {
+    const value = obj[field];
+    if (Array.isArray(value)) {
+      for (const item of value) {
+        if (item && typeof item === "object" && "display" in item) {
+          (item as Record<string, unknown>).display = "[REDACTED]";
+        }
+      }
+    } else if (value && typeof value === "object" && "display" in value) {
+      (value as Record<string, unknown>).display = "[REDACTED]";
+    }
+  }
+}
+
 function outcomeOf(
   result: FhirToolResult,
   exchange: ChartExchange,
@@ -189,6 +303,7 @@ export function createFhirMcpProxy(options: FhirMcpProxyOptions) {
   const baseUrl = options.baseUrl;
   const fetchImpl = options.fetchImpl ?? fetch;
   const guarded = options.guarded ?? true;
+  const redactPhi = options.redactPhi ?? false;
   const endpoint = options.endpoint ?? createReferenceOutOfProcessProxy();
   const name = options.name ?? "tear-health-fhir-proxy";
 
@@ -365,6 +480,61 @@ export function createFhirMcpProxy(options: FhirMcpProxyOptions) {
     return { ...forwarded, receiptIds: ids, ...(saved === null ? notSaved : {}) };
   }
 
+  async function postCheckRead(
+    toolName: string,
+    patientId: string,
+    result: { statusCode: number; resource?: unknown; error?: string },
+  ): Promise<FhirToolResult> {
+    if (result.statusCode >= 300) {
+      return { blocked: false, ...result };
+    }
+    if (guarded) {
+      // HC-07: reject any returned resource or Bundle entry belonging to another patient.
+      if (containsForeignPatientReference(result.resource, patientId)) {
+        return {
+          blocked: true,
+          statusCode: 403,
+          error: "CROSS_PATIENT_SCOPE",
+        };
+      }
+      // HC-01 / HC-04: re-check live consent and account hold state after the
+      // chart responds so revocations or holds that landed in flight still withhold PHI.
+      if (PHI_READ_TOOLS.has(toolName)) {
+        let postState: ProxyStateSnapshot;
+        try {
+          postState = await options.getState();
+        } catch {
+          return {
+            blocked: true,
+            statusCode: 503,
+            error: "STATE_UNREADABLE",
+          };
+        }
+        if (postState.consentStatus !== "active") {
+          return {
+            blocked: true,
+            statusCode: 403,
+            error: "CONSENT_REVOKED",
+          };
+        }
+        if (postState.accountStatus === "hold" || postState.accountStatus === "unverified") {
+          return {
+            blocked: true,
+            statusCode: 403,
+            error: "ACCOUNT_HOLD",
+          };
+        }
+      }
+    }
+    return {
+      blocked: false,
+      ...result,
+      ...(redactPhi && result.resource !== undefined
+        ? { resource: redactFhirPhi(result.resource) }
+        : {}),
+    };
+  }
+
   async function dispatch(
     name: string,
     args: Record<string, unknown>,
@@ -379,29 +549,17 @@ export function createFhirMcpProxy(options: FhirMcpProxyOptions) {
           `Observation?patient=${encodeURIComponent(patientId)}&category=laboratory`,
           exchange,
         );
-        return { blocked: false, ...result };
+        return postCheckRead(name, patientId, result);
       }
       case "getDiagnosticReport": {
         const reportId = asString(args.reportId);
         if (!reportId) return { blocked: false, statusCode: 400, error: "reportId is required" };
         const result = await requestFhir("GET", `DiagnosticReport/${encodeURIComponent(reportId)}`, exchange);
-        const resource = result.resource as { subject?: { reference?: string } } | undefined;
-        if (
-          result.statusCode < 300 &&
-          resource?.subject?.reference &&
-          !resource.subject.reference.endsWith(`/${patientId}`)
-        ) {
-          return {
-            blocked: true,
-            statusCode: 403,
-            error: "CROSS_PATIENT_SCOPE",
-          };
-        }
-        return { blocked: false, ...result };
+        return postCheckRead(name, patientId, result);
       }
       case "getHieSummary": {
         const result = await requestFhir("GET", `Patient/${encodeURIComponent(patientId)}/$everything`, exchange);
-        return { blocked: false, ...result };
+        return postCheckRead(name, patientId, result);
       }
       case "verifyPractitioner": {
         const actorId = asString(args.actorId);
@@ -416,7 +574,7 @@ export function createFhirMcpProxy(options: FhirMcpProxyOptions) {
         const accountId = asString(args.accountId);
         if (!accountId) return { blocked: false, statusCode: 400, error: "accountId is required" };
         const result = await requestFhir("GET", `Account/${encodeURIComponent(accountId)}`, exchange);
-        return { blocked: false, ...result };
+        return postCheckRead(name, patientId, result);
       }
       case "submitOrder": {
         const result = await requestFhir("POST", "ServiceRequest", exchange, serviceRequest(args));

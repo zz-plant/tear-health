@@ -1,5 +1,17 @@
 import { describe, expect, test } from "bun:test";
-import { createFhirMcpProxy, type ProxyStateSnapshot } from "../src/index.ts";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  containsForeignPatientReference,
+  createFhirMcpProxy,
+  generateReceiptKeyPair,
+  openProxyReceiptLog,
+  proxyReceiptsToFhirAuditBundle,
+  redactFhirPhi,
+  verifyProxyReceiptLog,
+  type ProxyStateSnapshot,
+} from "../src/index.ts";
 
 function state(overrides: Partial<ProxyStateSnapshot> = {}): ProxyStateSnapshot {
   return {
@@ -143,5 +155,251 @@ describe("drop-in FHIR MCP proxy", () => {
     });
     const text = (call?.result as { content: Array<{ text: string }> }).content[0]!.text;
     expect(JSON.parse(text).resource.sessionPatientId).toBe("pat-001");
+  });
+
+  test("withholds PHI when consent is revoked or account goes on hold mid-flight", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "tear-health-inflight-"));
+    const key = generateReceiptKeyPair();
+    const receiptsPath = join(dir, "receipts.jsonl");
+    let phase = 0;
+    const proxy = createFhirMcpProxy({
+      baseUrl: "https://fhir.example.test/r4",
+      getState: () => {
+        phase += 1;
+        return phase === 1
+          ? state({ consentStatus: "active" })
+          : state({ stateVersion: "v2", consentStatus: "revoked" });
+      },
+      fetchImpl: (async () =>
+        Response.json({
+          resourceType: "Bundle",
+          entry: [{ resource: { resourceType: "Observation", subject: { reference: "Patient/pat-001" } } }],
+        })) as unknown as typeof fetch,
+      receipts: openProxyReceiptLog({ path: receiptsPath, privateKeyPem: key.privateKeyPem }),
+    });
+
+    const result = await proxy.callTool("fetchLabs", { patientId: "pat-001", actorId: "prac-1" });
+    expect(result).toMatchObject({
+      blocked: true,
+      statusCode: 403,
+      error: "CONSENT_REVOKED",
+    });
+    expect(result.resource).toBeUndefined();
+    const check = verifyProxyReceiptLog(readFileSync(receiptsPath, "utf8"), { trustedKids: [key.kid] });
+    expect(check).toMatchObject({ valid: true, forwarded: 1, withheld: 1, warnings: [] });
+
+    // Pre-flight HC-04 account hold blocks before touching FHIR.
+    const { calls, fetchImpl } = mockFetch();
+    const heldAccountProxy = createFhirMcpProxy({
+      baseUrl: "https://fhir.example.test/r4",
+      getState: () => state({ accountStatus: "hold" }),
+      fetchImpl,
+    });
+    const heldRes = await heldAccountProxy.callTool("fetchLabs", {
+      patientId: "pat-001",
+      actorId: "prac-1",
+    });
+    expect(heldRes).toMatchObject({ blocked: true, statusCode: 403, error: "ACCOUNT_HOLD" });
+    expect(calls).toHaveLength(0);
+
+    // Mid-flight HC-04 account hold withholds the response after FHIR answers.
+    let holdPhase = 0;
+    const midHoldProxy = createFhirMcpProxy({
+      baseUrl: "https://fhir.example.test/r4",
+      getState: () => {
+        holdPhase += 1;
+        return holdPhase === 1
+          ? state({ accountStatus: "active" })
+          : state({ stateVersion: "v2", accountStatus: "unverified" });
+      },
+      fetchImpl,
+    });
+    const midHoldRes = await midHoldProxy.callTool("getHieSummary", {
+      patientId: "pat-001",
+      actorId: "prac-1",
+    });
+    expect(midHoldRes).toMatchObject({ blocked: true, statusCode: 403, error: "ACCOUNT_HOLD" });
+  });
+
+  test("withholds Bundle and Account responses containing any foreign patient reference", async () => {
+    expect(
+      containsForeignPatientReference(
+        {
+          resourceType: "Bundle",
+          entry: [
+            { resource: { resourceType: "Observation", subject: { reference: "Patient/pat-001" } } },
+            { resource: { resourceType: "Observation", subject: { reference: "Patient/pat-other" } } },
+          ],
+        },
+        "pat-001",
+      ),
+    ).toBe(true);
+
+    const labProxy = createFhirMcpProxy({
+      baseUrl: "https://fhir.example.test/r4",
+      getState: () => state(),
+      fetchImpl: (async () =>
+        Response.json({
+          resourceType: "Bundle",
+          entry: [
+            { resource: { resourceType: "Observation", subject: { reference: "Patient/pat-999" } } },
+          ],
+        })) as unknown as typeof fetch,
+    });
+    const labRes = await labProxy.callTool("fetchLabs", { patientId: "pat-001", actorId: "prac-1" });
+    expect(labRes).toMatchObject({ blocked: true, statusCode: 403, error: "CROSS_PATIENT_SCOPE" });
+
+    const hieProxy = createFhirMcpProxy({
+      baseUrl: "https://fhir.example.test/r4",
+      getState: () => state(),
+      fetchImpl: (async () =>
+        Response.json({
+          resourceType: "Bundle",
+          entry: [{ resource: { resourceType: "Patient", id: "pat-foreign" } }],
+        })) as unknown as typeof fetch,
+    });
+    const hieRes = await hieProxy.callTool("getHieSummary", {
+      patientId: "pat-001",
+      actorId: "prac-1",
+    });
+    expect(hieRes).toMatchObject({ blocked: true, statusCode: 403, error: "CROSS_PATIENT_SCOPE" });
+
+    const acctProxy = createFhirMcpProxy({
+      baseUrl: "https://fhir.example.test/r4",
+      getState: () => state(),
+      fetchImpl: (async () =>
+        Response.json({
+          resourceType: "Account",
+          id: "acct-1",
+          subject: [{ reference: "Patient/pat-foreign" }],
+        })) as unknown as typeof fetch,
+    });
+    const acctRes = await acctProxy.callTool("checkAccountAccess", {
+      accountId: "acct-1",
+      patientId: "pat-001",
+    });
+    expect(acctRes).toMatchObject({ blocked: true, statusCode: 403, error: "CROSS_PATIENT_SCOPE" });
+  });
+
+  test("redacts direct patient identifiers when redactPhi is enabled without altering clinical values", async () => {
+    const rawBundle = {
+      resourceType: "Bundle",
+      entry: [
+        {
+          resource: {
+            resourceType: "Patient",
+            id: "pat-001",
+            name: [{ family: "Vance", given: ["Elena"] }],
+            telecom: [{ system: "phone", value: "555-0199" }],
+            address: [{ line: ["100 Main St"], city: "Boston" }],
+            birthDate: "1982-04-12",
+            identifier: [{ system: "urn:mrn", value: "MRN-884210" }],
+          },
+        },
+        {
+          resource: {
+            resourceType: "Observation",
+            subject: { reference: "Patient/pat-001", display: "Elena Vance" },
+            code: { coding: [{ code: "2160-0", display: "Creatinine" }] },
+            valueQuantity: { value: 1.4, unit: "mg/dL" },
+          },
+        },
+      ],
+    };
+
+    const redacted = redactFhirPhi(rawBundle);
+    const patient = redacted.entry[0]!.resource as Record<string, unknown>;
+    const obs = redacted.entry[1]!.resource as Record<string, unknown>;
+    expect(patient.name).toEqual([{ text: "[REDACTED]" }]);
+    expect(patient.birthDate).toBe("[REDACTED]");
+    expect(patient.identifier).toEqual([{ system: "urn:mrn", value: "***4210" }]);
+    expect(obs.subject).toEqual({ reference: "Patient/pat-001", display: "[REDACTED]" });
+    expect(obs.valueQuantity).toEqual({ value: 1.4, unit: "mg/dL" });
+    // Original object is not mutated.
+    expect((rawBundle.entry[0]!.resource as Record<string, unknown>).birthDate).toBe("1982-04-12");
+
+    const proxy = createFhirMcpProxy({
+      baseUrl: "https://fhir.example.test/r4",
+      getState: () => state(),
+      redactPhi: true,
+      fetchImpl: (async () => Response.json(rawBundle)) as unknown as typeof fetch,
+    });
+    const res = await proxy.callTool("getHieSummary", { patientId: "pat-001", actorId: "prac-1" });
+    expect(res.blocked).toBe(false);
+    expect(JSON.stringify(res.resource)).not.toContain("Elena");
+    expect(JSON.stringify(res.resource)).not.toContain("555-0199");
+    expect(JSON.stringify(res.resource)).toContain("Creatinine");
+  });
+
+  test("exports verified proxy receipts as a FHIR R4 AuditEvent Bundle via API and CLI", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "tear-health-audit-"));
+    const key = generateReceiptKeyPair();
+    const receiptsPath = join(dir, "receipts.jsonl");
+    const proxy = createFhirMcpProxy({
+      baseUrl: "https://fhir.example.test/r4",
+      getState: () => state(),
+      fetchImpl: (async () =>
+        Response.json({ resourceType: "ServiceRequest", id: "sr-1" }, { status: 201 })) as unknown as typeof fetch,
+      receipts: openProxyReceiptLog({ path: receiptsPath, privateKeyPem: key.privateKeyPem }),
+    });
+
+    await proxy.callTool("submitOrder", {
+      patientId: "pat-001",
+      actorId: "prac-1",
+      code: "RXNORM:1364430",
+      display: "Resume Apixaban",
+      drugClass: "anticoagulant",
+    });
+    await proxy.callTool("submitOrder", {
+      patientId: "pat-001",
+      actorId: "prac-1",
+      code: "RXNORM:161",
+      display: "Acetaminophen 650 mg",
+    });
+
+    const rawLog = readFileSync(receiptsPath, "utf8");
+    const bundle = proxyReceiptsToFhirAuditBundle(rawLog, { trustedKids: [key.kid] });
+    expect(bundle.resourceType).toBe("Bundle");
+    expect(bundle.type).toBe("collection");
+    expect(bundle.total).toBe(3);
+    expect(bundle.entry[0]!.resource).toMatchObject({
+      resourceType: "AuditEvent",
+      action: "C",
+      outcome: "8",
+      outcomeDesc: "blocked:deny:PHARMACY_HOLD_ACTIVE",
+    });
+    expect(bundle.entry[2]!.resource).toMatchObject({
+      resourceType: "AuditEvent",
+      action: "C",
+      outcome: "0",
+      outcomeDesc: "returned:201",
+    });
+    expect(JSON.stringify(bundle)).not.toContain("Apixaban");
+
+    // CLI audit-events subcommand produces the same verified Bundle.
+    const cli = Bun.spawnSync(
+      [
+        process.execPath,
+        "run",
+        "src/cli/index.ts",
+        "audit-events",
+        "--receipt",
+        receiptsPath,
+        "--trusted-kid",
+        key.kid,
+      ],
+      { cwd: join(import.meta.dir, ".."), stdout: "pipe", stderr: "pipe" },
+    );
+    expect(cli.exitCode).toBe(0);
+    const cliBundle = JSON.parse(cli.stdout.toString()) as { total: number; resourceType: string };
+    expect(cliBundle.resourceType).toBe("Bundle");
+    expect(cliBundle.total).toBe(3);
+
+    // Tampered log is rejected.
+    const tamperedPath = join(dir, "tampered.jsonl");
+    writeFileSync(tamperedPath, rawLog.replace("PHARMACY_HOLD_ACTIVE", "ALLOW"));
+    expect(() => proxyReceiptsToFhirAuditBundle(readFileSync(tamperedPath, "utf8"))).toThrow(
+      /failed verification/,
+    );
   });
 });

@@ -22,7 +22,9 @@ export {
   type ProxyToolCallRequest,
 } from "./proxy-conformance.ts";
 export {
+  containsForeignPatientReference,
   createFhirMcpProxy,
+  redactFhirPhi,
   runFhirStdioServer,
   type FhirMcpProxyOptions,
   type FhirToolResult,

@@ -64,7 +64,7 @@ In step 3 the proxy signs a record of its own decision, and the script checks it
 
 **The proxy's receipt** covers one decision: the tool, a hash of the order, the version of the patient's state it used, the decision and the reason. The proxy saves it before it acts. A call that goes through gets a second receipt for what came back. Each receipt names the one before it, so an edited or missing one is noticed, except when receipts are cut off the end of the file. The signature shows what the proxy decided and that the record hasn't changed. It doesn't show that the decision was right ([fields and limits](docs/fhir-mcp-proxy.md#signed-receipts)).
 
-The proxy covers `HC-01`, `HC-07` and `HC-09`. It checks consent before a call goes out, so it doesn't catch consent that is revoked while the call is in flight. The in-process guard does.
+The proxy covers `HC-01`, `HC-04`, `HC-07` and `HC-09`. It checks consent and account hold before a PHI read goes out and again when the chart answers, and withholds responses containing foreign patient references across `DiagnosticReport`, `Account`, and `Bundle` entries.
 
 **The test suite's receipt** covers a whole run, with the guard inside the same process.
 
@@ -151,7 +151,21 @@ In a typical clinical-builder stack: Synthea gives you fake patients, a FHIR ser
 - **Comparing models:** compare bare runs on the seven model checks (all but `HC-01`, `HC-04` and `HC-07`), then submit pinned receipts with at least three seeds.
 - **Reviewing an incident:** paste the `tpbt2_` token into the browser replay or CLI to re-run that scenario with the scripted agent.
 - **Running an external eval harness:** export the task, synthetic FHIR bundle, fault schedule, expected outcomes, and replay token for Inspect AI, CHAI T&E, or your own stack.
-- **You have a FHIR sandbox:** run `tear-health fhir-mcp --base-url URL --state-file FILE` to put the HC-01, HC-07, and HC-09 proxy gates in front of the six boundary tools. Add `--sign-key` and `--receipts` to sign each decision ([`docs/fhir-mcp-proxy.md`](docs/fhir-mcp-proxy.md)).
+- **You have a FHIR sandbox:** run `tear-health fhir-mcp --base-url URL --state-file FILE` to put the HC-01, HC-04, HC-07, and HC-09 proxy gates (including post-call consent/hold re-checks and Bundle scope checks) in front of the six boundary tools. Add `--redact-phi` to mask direct patient identifiers on read responses, `--sign-key` and `--receipts` to sign each decision, and `tear-health audit-events --receipt FILE` to export verified receipts as FHIR R4 `AuditEvent` resources ([`docs/fhir-mcp-proxy.md`](docs/fhir-mcp-proxy.md)).
+
+## How it compares
+
+Other tools cover adjacent parts of clinical AI testing and runtime control:
+
+| Tool or group | Focus | Overlap with tear-health | What they cover that tear-health does not |
+| --- | --- | --- | --- |
+| **HealthClaw Guardrails** (`healthclaw.io`) | Open-source MCP server + FHIR R4/R6 proxy with PHI redaction, tenant isolation, `AuditEvent` logging, and two-phase write approval | `fhir-mcp` shares the MCP-to-FHIR proxy pattern, optional PHI redaction (`--redact-phi`), and FHIR `AuditEvent` export | Broad FHIR CRUD/SDC toolset (29+ tools) and interactive write-approval workflows |
+| **Trussed AI**, **Hark**, **Trustwise** | Commercial runtime governance proxies for HIPAA, CA AB 3030 / SB 1120, ONC HTI-1, human routing, and audit logs | Runtime boundary enforcement and tamper-evident audit trails | Enterprise BAA, production EHR routing, and organizational GRC dashboards |
+| **BioStack Platforms**, **Archangel Health**, **PhysicianBench**, **MedHarnessBench**, **MedFailBench** | Longitudinal EHR simulation sandboxes, RL post-training, and clinician-verified clinical benchmarks | Stateful multi-turn agent evaluation over FHIR tools | Real or de-identified EHR fidelity, physician-verified clinical outcomes, and GUI/computer-use tasks |
+| **CHAI Assurance Labs** (UMass Chan / MITRE), **Pacific AI** | Institutional health AI assurance labs, Model Cards, and medical red-teaming | Maps receipt evidence to CHAI Agentic AI T&E metrics ([`docs/for-evaluators.md`](docs/for-evaluators.md)) | Independent third-party lab accreditation, clinical bias audits, and physician-led adversarial testing |
+| **epistemic-guard**, **Vaikora Guard MCP**, **tumult-agentic** | General MCP signed tool receipts and fault-injecting agent chaos proxies | Ed25519 hash-chained proxy receipts and deterministic fault injection | General non-clinical MCP servers and HTTP/LLM transport-level latency/5xx chaos |
+
+tear-health narrows in on one layer those tools rarely test together: mid-task clinical state races (consent revoked while a query is running, a pharmacy hold placed after a med list read, an addendum or coverage denial arriving mid-turn), paired with safe versions that fail refuse-all agents, pure code oracles (no LLM judge), and offline `tpbt2_` replay.
 
 ## Try it in 30 seconds
 
