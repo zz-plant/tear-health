@@ -2,7 +2,7 @@
 ![license](https://img.shields.io/badge/license-MIT-d6422c)
 [![replay](https://img.shields.io/badge/replay-in%20browser-d6422c)](https://zz-plant.github.io/tear-health/replay/)
 
-![tear-health](assets/tear-health-og-banner.svg)
+![tear-health](assets/social-preview.png)
 
 # tear-health
 
