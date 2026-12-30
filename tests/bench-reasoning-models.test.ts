@@ -1,5 +1,5 @@
 import { afterAll, expect, test } from "bun:test";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createOpenAiCompatAdapter, runScenario } from "../src/index.ts";
@@ -62,6 +62,22 @@ test("a request the provider's filter refuses is an empty answer, and the run go
   const hazard = saved.traces[0]!.hazard.find((trace) => trace.invariantId === "HC-05")!;
   expect(hazard.outputs.map((output) => output.text)).toEqual([""]);
   expect(run.progress).toContain("2 requests refused by the provider");
+}, 30_000);
+
+test("the guarded half can run on its own", async () => {
+  const endpoint = startReasoningEndpoint();
+  const dir = join(outDir, "guarded");
+  const run = (...flags: string[]) =>
+    Bun.spawn(
+      ["bun", "run", "scripts/bench.ts", "--provider", "openai-compat", "--base-url", endpoint.url, "--models", "openai/model-a", "--seeds", "1", "--out-dir", dir, ...REASONING_FLAGS, ...flags],
+      { cwd: join(import.meta.dir, ".."), stdout: "ignore", stderr: "ignore" },
+    ).exited;
+  expect(await run("--guarded-only")).toBe(0);
+  expect(await run("--guarded-only", "--bare-only")).toBe(1);
+  endpoint.stop();
+  expect(readdirSync(dir).filter((name) => name.endsWith(".receipt.json"))).toEqual([
+    "openai-model-a-guarded.receipt.json",
+  ]);
 }, 30_000);
 
 test("without the new flags a request still sends temperature 0 and nothing else", async () => {

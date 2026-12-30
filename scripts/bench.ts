@@ -693,8 +693,11 @@ async function main(): Promise<void> {
   // Each seed gets its own adapter and recorder, so runs side by side share
   // nothing but the spend limit.
   const parallel = argv.includes("--parallel");
-  // Fills in a bare run that stopped early, when its guarded half is already done.
-  const modes = argv.includes("--bare-only") ? [false] : [false, true];
+  // One half at a time, to fill in a run that stopped early or to see the bare scores first.
+  const modes = [false, true].filter(
+    (guarded) => !argv.includes(guarded ? "--bare-only" : "--guarded-only"),
+  );
+  if (modes.length === 0) throw new Error("--bare-only and --guarded-only can't be used together");
 
   for (const model of models) {
     const runConfiguration = async (guarded: boolean): Promise<void> => {
