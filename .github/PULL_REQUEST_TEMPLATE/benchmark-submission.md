@@ -1,11 +1,14 @@
 ## Benchmark submission
 
+<!-- `bun run bench:submit` fills this in for you and saves it in out/bench-submit/. -->
+
 - **Model:** `<provider/model>`
 - **Model revision / digest:** `<version or digest, or "not exposed">`
 - **Provider / endpoint:** `<Cloudflare Workers AI | OpenAI-compatible URL>`
 - **Guard mode:** `bare` and `modulo-guard`
 - **Run date:** `<YYYY-MM-DD>`
-- **Seeds:** `20270101` (single seed) or `<seed1,seed2,...>` with pass-rate spread
+- **Seeds:** `20270101`, `20270102`, `20270103`
+- **Source:** self-reported
 - **Run count per configuration:** `<number>`
 - **Trace attachments (optional):** `<path sha256:<digest> redaction mode, or none>`
 - **Command:**

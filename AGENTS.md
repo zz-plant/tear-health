@@ -11,6 +11,7 @@ Bun + TypeScript. See `CLAUDE.md` for Bun tooling conventions.
 - `bun run demo` - unguarded vs. modulo-guarded comparison, receipts, Markdown reports
 - `bun run example` - the README's HC-09 worked example: failure replay, out-of-process proxy block, check of the receipt the proxy signed for it, saved suite receipt check (no API key); `tests/example.test.ts` holds the README blocks to its output
 - `bun run bench:cf` - Cloudflare Workers AI / AI Gateway multi-model benchmark (`--resume` reuses existing receipts, emits `comparison.md`, `comparison-light.svg`, `comparison-dark.svg`)
+- `bun run bench:submit --model ID` - run one model and prepare its benchmark pull request; asks before calling the model, marks the result self-reported, never pushes. Maintainer runs use `scripts/bench.ts --maintainer-run` and are listed in `conformance/maintainer-runs.json`
 - `bun run src/cli/index.ts run --guarded --json` - CI-style gate (exit 0 when all hazards pass and all safe versions are finished)
 - `bun run src/cli/index.ts run --adapter refuse-all` / `--adapter careful` - calibration agents: refuse-all must finish 0/10 safe versions, careful must score 10/10 on both when guarded
 - `bun run src/cli/index.ts verify --receipt FILE` - recompute seal and verify signature; also checks a `fhir-mcp --receipts` file

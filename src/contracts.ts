@@ -533,6 +533,12 @@ export const BenchmarkMetadataSchema = z.object({
     })
     .optional(),
   traceAttachments: z.array(BenchmarkTraceAttachmentSchema).default([]),
+  /**
+   * The seal shows a receipt wasn't edited. It can't show which model answered,
+   * so every run a maintainer didn't make says so. Runs a maintainer made leave
+   * this out and are listed in conformance/maintainer-runs.json.
+   */
+  source: z.literal("self-reported").optional(),
 });
 export type BenchmarkMetadata = z.infer<typeof BenchmarkMetadataSchema>;
 

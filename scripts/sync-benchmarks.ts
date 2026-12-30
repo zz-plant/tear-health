@@ -17,6 +17,7 @@ import {
 const root = join(import.meta.dir, "..");
 const benchDir = join(root, "benchmarks");
 const expectationsPath = join(root, "conformance/benchmark-expectations.json");
+const maintainerRunsPath = join(root, "conformance/maintainer-runs.json");
 const readmePath = join(root, "README.md");
 const START = "<!-- benchmark-table:start -->";
 const END = "<!-- benchmark-table:end -->";
@@ -39,6 +40,9 @@ function buildExpected() {
     .sort();
   if (files.length === 0) fail("no benchmark receipts found in benchmarks/");
 
+  const maintainerRuns = new Set(
+    (JSON.parse(readFileSync(maintainerRunsPath, "utf8")) as { seals: string[] }).seals,
+  );
   const receipts: ComplianceReceipt[] = [];
   const expectations: Expectation[] = [];
   const reportTargets: Array<{ path: string; next: string; label: string }> = [];
@@ -49,6 +53,11 @@ function buildExpected() {
     const receipt = JSON.parse(readFileSync(join(benchDir, name), "utf8")) as ComplianceReceipt;
     const verification = verifyComplianceReceipt(receipt);
     if (!verification.valid) fail(`receipt seal invalid: ${rel} (${verification.errors.join("; ")})`);
+    if (receipt.benchmark?.source !== "self-reported" && !maintainerRuns.has(receipt.sealSha256)) {
+      fail(
+        `${rel} isn't marked self-reported, and its seal isn't in conformance/maintainer-runs.json. Runs made with bun run bench:submit are marked for you`,
+      );
+    }
     if (seed === undefined) seed = receipt.seed;
     if (receipt.seed !== seed) fail(`receipt seed mismatch: ${rel} has ${receipt.seed}, expected ${seed}`);
     receipts.push(receipt);

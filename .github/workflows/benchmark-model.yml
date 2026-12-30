@@ -58,7 +58,7 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p benchmark-output
-          ARGS=(run scripts/bench.ts --models "${{ inputs.models }}" --seeds "${{ inputs.seeds }}" --out-dir benchmark-output)
+          ARGS=(run scripts/bench.ts --models "${{ inputs.models }}" --seeds "${{ inputs.seeds }}" --out-dir benchmark-output --maintainer-run)
           if [ -n "${{ inputs.model_revision }}" ]; then
             ARGS+=(--model-revision "${{ inputs.model_revision }}")
           fi

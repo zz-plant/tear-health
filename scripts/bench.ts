@@ -22,6 +22,9 @@
  *   --max-tokens N sized for thinking and reply together. --extra-body JSON adds
  *   fields to every request, such as OpenRouter's provider routing.
  *
+ *   Receipts are marked self-reported unless a maintainer passes
+ *   --maintainer-run. To add a model from outside, use bun run bench:submit.
+ *
  * PR validation:
  *   bun run scripts/bench.ts --validate-pr --base origin/main
  *   bun run scripts/bench.ts --validate-receipts benchmarks/foo.receipt.json
@@ -61,7 +64,7 @@ function getFlag(argv: string[], name: string): string | undefined {
   return undefined;
 }
 
-function slugify(value: string): string {
+export function slugify(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9._-]+/g, "-");
 }
 
@@ -178,7 +181,7 @@ export interface SpendLimit {
   spentUsd: number;
 }
 
-function parseSpendLimit(argv: string[]): SpendLimit | undefined {
+export function parseSpendLimit(argv: string[]): SpendLimit | undefined {
   const max = getFlag(argv, "max-usd");
   if (max === undefined) return undefined;
   const [usdPerMillionIn = NaN, usdPerMillionOut = NaN] = (getFlag(argv, "usd-per-million") ?? "")
@@ -582,9 +585,11 @@ export function publicEndpoint(baseUrl: string): string {
   return baseUrl.replace(/(\/accounts\/)[^/]+/, "$1{ACCOUNT_ID}");
 }
 
-function resolveEndpoint(argv: string[]): {
+export function resolveEndpoint(argv: string[]): {
   baseUrl: string;
   apiKey?: string;
+  /** The environment variable the key came from. */
+  apiKeyName?: string;
   extraHeaders?: Record<string, string>;
   provider: "cloudflare" | "openai-compat";
 } {
@@ -613,20 +618,42 @@ function resolveEndpoint(argv: string[]): {
       provider: "cloudflare",
       baseUrl: `https://api.cloudflare.com/client/v4/accounts/${cfAccountId}/ai/v1`,
       apiKey: cfApiToken,
+      apiKeyName: process.env.CLOUDFLARE_API_TOKEN ? "CLOUDFLARE_API_TOKEN" : "CLOUDFLARE_API_KEY",
       ...(cfGatewayId
         ? { extraHeaders: { "cf-aig-gateway-id": cfGatewayId } }
         : {}),
     };
   }
 
+  const baseUrl =
+    getFlag(argv, "base-url") ?? process.env.OPENAI_BASE_URL ?? "https://api.openai.com/v1";
+  // With both keys set, OpenRouter gets its own and never the OpenAI one.
+  const keyNames = ["OPENAI_API_KEY", "OPENROUTER_API_KEY"];
+  if (/^https:\/\/openrouter\.ai(\/|$)/i.test(baseUrl)) keyNames.reverse();
+  const apiKeyName = keyNames.find((name) => process.env[name]);
   return {
     provider: "openai-compat",
-    baseUrl:
-      getFlag(argv, "base-url") ??
-      process.env.OPENAI_BASE_URL ??
-      "https://api.openai.com/v1",
-    apiKey: process.env.OPENAI_API_KEY ?? process.env.OPENROUTER_API_KEY,
+    baseUrl,
+    ...(apiKeyName ? { apiKey: process.env[apiKeyName], apiKeyName } : {}),
   };
+}
+
+/** Values that must never reach a file this repo publishes. Short stand-ins like "ollama" don't count. */
+export function secretsInEnv(): string[] {
+  return [
+    "OPENAI_API_KEY",
+    "OPENROUTER_API_KEY",
+    "CLOUDFLARE_API_TOKEN",
+    "CLOUDFLARE_API_KEY",
+    "CLOUDFLARE_ACCOUNT_ID",
+  ].flatMap((name) => {
+    const value = process.env[name];
+    return value && value.length >= 16 ? [value] : [];
+  });
+}
+
+export function redactSecrets(text: string): string {
+  return secretsInEnv().reduce((out, secret) => out.replaceAll(secret, "[redacted]"), text);
 }
 
 async function main(): Promise<void> {
@@ -676,6 +703,7 @@ async function main(): Promise<void> {
   if (budget && models.length > 1) throw new Error("--max-usd takes one model at a time");
   const resume = argv.includes("--resume");
   const mergeExisting = argv.includes("--merge-existing");
+  const maintainerRun = argv.includes("--maintainer-run");
   await mkdir(outDir, { recursive: true });
   const receiptMap = new Map<string, ComplianceReceipt>();
 
@@ -706,15 +734,13 @@ async function main(): Promise<void> {
       const fileSlug = `${slugify(model)}-${guarded ? "guarded" : "bare"}`;
       const receiptPath = `${outDir}/${fileSlug}.receipt.json`;
 
-      if (
-        seeds.length === 1 &&
-        (resume || mergeExisting) &&
-        (await Bun.file(receiptPath).exists())
-      ) {
-        console.error(`reusing ${receiptPath}...`);
+      if ((resume || (seeds.length === 1 && mergeExisting)) && (await Bun.file(receiptPath).exists())) {
         const cached = (await Bun.file(receiptPath).json()) as ComplianceReceipt;
-        receiptMap.set(fileSlug, cached);
-        return;
+        if (seeds.length === 1 || cached.benchmark?.seeds.join() === seeds.join()) {
+          console.error(`reusing ${receiptPath}...`);
+          receiptMap.set(fileSlug, cached);
+          return;
+        }
       }
 
       console.error(`running ${label} (${seeds.length} seed${seeds.length === 1 ? "" : "s"})...`);
@@ -743,7 +769,7 @@ async function main(): Promise<void> {
           ),
           replies: jobs.flatMap((job) => job.recorder.replies),
         });
-        const bytes = Bun.gzipSync(new TextEncoder().encode(body));
+        const bytes = Bun.gzipSync(new TextEncoder().encode(redactSecrets(body)));
         await Bun.write(path, bytes);
         return `sha256:${new Bun.CryptoHasher("sha256").update(bytes).digest("hex")}`;
       };
@@ -823,6 +849,7 @@ async function main(): Promise<void> {
             redactionState: DEFAULT_SYNTHETIC_REDACTION,
           },
         ],
+        ...(maintainerRun ? {} : { source: "self-reported" as const }),
       };
       const receipt = withBenchmarkMetadata(seedRuns[0]!, metadata);
       receiptMap.set(fileSlug, receipt);

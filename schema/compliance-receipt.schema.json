@@ -823,6 +823,10 @@
             ],
             "additionalProperties": false
           }
+        },
+        "source": {
+          "type": "string",
+          "const": "self-reported"
         }
       },
       "required": [

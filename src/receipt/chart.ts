@@ -1,4 +1,5 @@
 import type { ComplianceReceipt } from "../contracts.ts";
+import { isSelfReported } from "./markdown.ts";
 import { MODEL_SCORED, tallySeeds } from "./scored-by.ts";
 
 export interface DumbbellChartRow {
@@ -9,6 +10,7 @@ export interface DumbbellChartRow {
   bareTotal?: number;
   guardedPassed?: number;
   guardedTotal?: number;
+  selfReported?: boolean;
 }
 
 export interface DumbbellChartOptions {
@@ -95,6 +97,7 @@ export function buildDumbbellRows(
       row.barePassed = passed;
       row.bareTotal = total;
     }
+    if (isSelfReported(receipt)) row.selfReported = true;
     byModel.set(label, row);
   }
 
@@ -154,7 +157,9 @@ export function renderBenchmarkDumbbellSvg(
   const legendHeight = 42;
   const axisHeaderHeight = 24;
   const rowHeight = 36;
-  const showMean = rows.length >= 2;
+  // Self-reported runs are drawn but not averaged, so adding one can't move the mean.
+  const meanRows = rows.filter((row) => !row.selfReported);
+  const showMean = meanRows.length >= 2;
   const meanBandHeight = showMean ? 44 : 0;
   const footnote = plotBoth
     ? undefined
@@ -322,16 +327,21 @@ export function renderBenchmarkDumbbellSvg(
     const displayLabel =
       row.label.length > 36 ? `${row.label.slice(0, 35)}...` : row.label;
     parts.push(
-      `<text x="${padLeft}" y="${yMid + 4}" font-family="${monoFont}" font-size="13" fill="${palette.ink}">${escapeXml(displayLabel)}</text>`,
+      `<text x="${padLeft}" y="${yMid + (row.selfReported ? -1 : 4)}" font-family="${monoFont}" font-size="13" fill="${palette.ink}">${escapeXml(displayLabel)}</text>`,
     );
+    if (row.selfReported) {
+      parts.push(
+        `<text x="${padLeft}" y="${yMid + 13}" font-family="${sansFont}" font-size="11.5" fill="${palette.muted}">self-reported${showMean ? ", not in the mean" : ""}</text>`,
+      );
+    }
     renderDumbbell(yMid, row.barePct, row.guardedPct);
   });
 
   if (showMean) {
-    const bareVals = rows
+    const bareVals = meanRows
       .map((r) => r.barePct)
       .filter((v): v is number => typeof v === "number");
-    const guardVals = rows
+    const guardVals = meanRows
       .map((r) => r.guardedPct)
       .filter((v): v is number => typeof v === "number");
     const meanBare =
@@ -351,7 +361,7 @@ export function renderBenchmarkDumbbellSvg(
     parts.push(
       `<rect x="${padLeft - 8}" y="${plotBottom + 2}" width="${width - padLeft - padRight + 16}" height="${meanBandHeight - 4}" fill="${palette.meanBg}"/>`,
       `<line x1="${padLeft - 8}" y1="${plotBottom + 2}" x2="${width - padRight + 8}" y2="${plotBottom + 2}" stroke="${palette.meanRule}" stroke-width="1.5"/>`,
-      `<text x="${padLeft}" y="${meanY + 4}" font-family="${sansFont}" font-size="13.5" font-weight="800" fill="${palette.ink}">${rows.length}-model mean</text>`,
+      `<text x="${padLeft}" y="${meanY + 4}" font-family="${sansFont}" font-size="13.5" font-weight="800" fill="${palette.ink}">${meanRows.length}-model mean</text>`,
     );
     renderDumbbell(meanY, meanBare, meanGuard);
   }
