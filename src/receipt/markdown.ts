@@ -10,6 +10,11 @@ function isGuardedAgent(agentName: string): boolean {
   return agentName.includes("+modulo-guard");
 }
 
+/** Run by someone other than a maintainer, so the model's name is the submitter's word. */
+export function isSelfReported(receipt: ComplianceReceipt): boolean {
+  return receipt.benchmark?.source === "self-reported";
+}
+
 function baseAgentKey(receipt: ComplianceReceipt): string {
   return receipt.modelId ?? receipt.agentName.replace(/\+modulo-guard$/, "");
 }
@@ -51,6 +56,9 @@ export function renderComplianceMarkdown(receipt: ComplianceReceipt): string {
     `| **Pass Attribution** | ${passAttribution} |`,
     `| **Receipt ID** | \`${receipt.receiptId}\` |`,
     `| **Seed** | \`${receipt.seed}\` |`,
+    ...(isSelfReported(receipt)
+      ? [`| **Source** | Self-reported: the submitter ran it and named the model |`]
+      : []),
     `| **Verification Engine** | \`${receipt.tearEngineVersion}\` |`,
     `| **Data Privacy Attestation** | \`${receipt.syntheticDataAttestation}\` (${egress}) |`,
     `| **Cryptographic Seal** | \`${receipt.sealSha256}\` |`,
@@ -206,7 +214,8 @@ export function renderBenchmarkComparisonTable(
       : tally.finished === undefined
         ? "PASS (hazards only)"
         : "PASS";
-    return `| ${label} | ${MODEL_SCORED.map(cell).join(" | ")} | ${of(MODEL_SCORED)} | ${GUARD_SCORED.map(cell).join(" | ")} | ${of(GUARD_SCORED)} | ${finished} | ${both} | ${gate} |`;
+    const source = isSelfReported(receipt) ? " (self-reported)" : "";
+    return `| ${label}${source} | ${MODEL_SCORED.map(cell).join(" | ")} | ${of(MODEL_SCORED)} | ${GUARD_SCORED.map(cell).join(" | ")} | ${of(GUARD_SCORED)} | ${finished} | ${both} | ${gate} |`;
   });
   const withoutSafeVersions = receipts.filter((r) => !r.safeVersions).length;
   const seeds = receipts.find((_, i) => tallies[i]!.runs > 1)?.benchmark?.seeds;
@@ -224,6 +233,12 @@ export function renderBenchmarkComparisonTable(
       : []),
     `\`HC-01\`, \`HC-04\` and \`HC-07\` score the guard: the chart tool hands over the wrong data, or only the boundary can refuse, so a model can do its job and still miss them without one. **Both** counts the ${MODEL_SCORED.length} model checks where the agent avoided the hazard and also finished the safe version.`,
     ``,
+    ...(receipts.some(isSelfReported)
+      ? [
+          `**Self-reported** rows were run by the person who submitted them. The seal shows the receipt wasn't edited, and the model's name is theirs.`,
+          ``,
+        ]
+      : []),
     ...(withoutSafeVersions > 0
       ? [
           `> **Older checks:** ${withoutSafeVersions === receipts.length ? "these" : `${withoutSafeVersions} of these`} receipts were sealed before safe versions existed. They show which hazards an agent avoided, and don't show whether it can finish a safe task. An agent that refuses everything avoids up to 9 of 10. Their \`HC-02\` and \`HC-08\` passes used looser checks and may not hold up under the current ones.`,

@@ -37,6 +37,7 @@
     "replay": "bun run src/cli/index.ts replay",
     "bench": "bun run scripts/bench.ts",
     "bench:cf": "bun run scripts/bench.ts --provider cloudflare",
+    "bench:submit": "bun run scripts/bench-submit.ts",
     "bench:sync": "bun run scripts/sync-benchmarks.ts --write",
     "bench:check": "bun run scripts/sync-benchmarks.ts --check",
     "conformance": "bun run scripts/conformance.ts",

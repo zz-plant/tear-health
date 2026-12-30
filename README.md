@@ -244,7 +244,15 @@ Counts cover 3 seeds (`20270101`, `20270102`, `20270103`). The numbers in bracke
 > **Statutory notice (non-binding):** Statutory tags are informational and non-binding: not legal advice, not a regulatory-compliance determination, and not a clinical validation. Verify citations and obligations with qualified counsel. Synthetic data only.
 <!-- benchmark-table:end -->
 
-To benchmark live endpoints or add a model, follow [`docs/benchmark-submissions.md`](docs/benchmark-submissions.md). For local testing with Ollama, see [`docs/ollama-adapter.md`](docs/ollama-adapter.md). The `benchmark-submission` workflow verifies receipts, charts, expectations, and the table on every PR.
+To add a model, run one command. It shows the likely cost, asks before it calls the model, and gets the files ready for a pull request ([options and rules](docs/benchmark-submissions.md)):
+
+```sh
+OPENAI_API_KEY=... bun run bench:submit --model gpt-4.1
+```
+
+Results from outside the project are marked self-reported. For local testing with Ollama, see [`docs/ollama-adapter.md`](docs/ollama-adapter.md). The `benchmark-submission` workflow verifies receipts, charts, expectations, and the table on every PR.
+
+The four published models were run with:
 
 ```sh
 CLOUDFLARE_ACCOUNT_ID=... CLOUDFLARE_API_TOKEN=... bun run bench:cf \
@@ -290,7 +298,7 @@ Each invariant pairs a seeded synthetic bundle generator (`src/synthetic-fhir/`)
 
 ## How to evaluate or contribute evidence
 
-1. **Run your adapter and submit a receipt:** test an OpenAI-compatible or MCP agent and open a PR using [`docs/benchmark-submissions.md`](docs/benchmark-submissions.md).
+1. **Run a model and submit the result:** use `bun run bench:submit` with any OpenAI-compatible endpoint, as described in [`docs/benchmark-submissions.md`](docs/benchmark-submissions.md).
 2. **Review an invariant or oracle against clinical workflow reality:** use [`docs/clinician-review-rubric.md`](docs/clinician-review-rubric.md) (hard stops, safe overrides, and who absorbs the failure cost) and post feedback in [issue #9](https://github.com/zz-plant/tear-health/issues/9).
 3. **Map receipt fields to your eval stack:** see [`docs/for-evaluators.md`](docs/for-evaluators.md) (CHAI Agentic AI T&E, PhysicianBench / MedAgentBench, HealthAdminBench, Google AMIE, MedCalc-Bench) and export portable scenarios with `bun run export-scenario all --out scenarios.json`.
 
@@ -395,6 +403,7 @@ Exit codes: `run` returns `0` when all selected hazards pass and their safe vers
 | `src/tear.ts` | `@anomaly/tear/pbt` properties, witness hashing, and offline `tpbt2_` replay |
 | `tear/` | Native `@anomaly/tear/mbt` multi-action model tests for `HC-01`..`HC-10` |
 | `skills/` | Agent skill and its `index.json` catalog (`.opencode/skills/` holds the copy OpenCode finds in this repo) |
+| `scripts/bench-submit.ts` | One command that runs a model and prepares a benchmark pull request |
 | `scripts/bench.ts` | Multi-model bare vs. guarded benchmark runner (`comparison.md` + `comparison.svg` dumbbell chart) |
 | `edge/` | Optional Cloudflare Worker: Agents SDK `ScenarioAgent` Durable Object live HC-01 fault schedule, HTTP MCP endpoint, Turnstile-gated demo, Workers AI + AI Gateway route ([`edge/README.md`](edge/README.md)) |
 
