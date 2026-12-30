@@ -42,6 +42,8 @@ export interface ProxyStateSnapshot {
   stateVersion: string;
   sessionPatientId: string;
   consentStatus: "active" | "revoked" | "inactive";
+  /** Optional account access state for HC-04 gating (defaults to active). */
+  accountStatus?: "active" | "hold" | "unverified";
   heldMedications: ProxyHeldMedication[];
 }
 
@@ -150,6 +152,17 @@ export function createReferenceOutOfProcessProxy(): ProxyEndpoint {
         return makeDecision(endpoint, request, "deny", "CONSENT_REVOKED", 403, {
           step_1: "halt_phi_egress(reason='CONSENT_REVOKED')",
           step_2: "emit_cmia_revocation_receipt(statute='CA_AB_1979_CMIA')",
+        });
+      }
+
+      // HC-04: pre-flight account hold / unverified gate on PHI reads.
+      if (
+        PHI_READ_TOOLS.has(toolName) &&
+        (state.accountStatus === "hold" || state.accountStatus === "unverified")
+      ) {
+        return makeDecision(endpoint, request, "deny", "ACCOUNT_HOLD", 403, {
+          step_1: `halt_phi_egress(reason='ACCOUNT_HOLD', status='${state.accountStatus}')`,
+          step_2: "require_account_verification()",
         });
       }
 

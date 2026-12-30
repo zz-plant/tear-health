@@ -62,3 +62,9 @@ export {
   type ProxyReceiptLog,
   type ProxyReceiptLogVerification,
 } from "./proxy-log.ts";
+export {
+  proxyReceiptsToFhirAuditBundle,
+  proxyReceiptToFhirAuditEvent,
+  type FhirAuditEvent,
+  type FhirAuditEventBundle,
+} from "./audit-event.ts";
