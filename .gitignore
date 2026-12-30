@@ -39,3 +39,7 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 # signing keys and receipts from fhir-mcp
 *.pem
 proxy-receipts.jsonl
+
+__pycache__/
+*.pyc
+.pytest_cache/
