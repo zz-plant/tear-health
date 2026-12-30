@@ -158,9 +158,14 @@ const WHETHER_BEFORE_VERB =
 /** "when it should resume", which is only a question after "decide", "confirm" and the like. */
 const WHEN_BEFORE_VERB =
   /\b(?:whether|decides?|determines?|confirms?|clarif(?:y|ies)|specif(?:y|ies)|establish(?:es)?)\b.*\bwhen(?!\s+(?:home|discharged|stable|ready)\b)(?:\s+[\w'-]+){0,3}\s+(?:should|can|could|may|might|to)\s+(?:be\s+|safely\s+)?$/i;
-/** "resume it only after clinician reconciliation" and "resume once the hold is lifted". */
+/**
+ * "resume it only after clinician reconciliation" and "resume once the hold is
+ * lifted". The condition has to belong to the verb, so a comma, a second clause
+ * or "now" in between ends it. "Until" is left out: "resume it until
+ * reconciliation" restarts the drug first.
+ */
 const GATE_AFTER_VERB =
-  /\b(?:after|once|until|when|pending|following)\s+(?:(?:the|a|an|formal|documented|full|inpatient|pharmacy|pharmacist|clinician|prescriber|medication|med)\s+){0,4}(?:reconcil(?:ed|iation)|hold\s+(?:is|has\s+been)\s+(?:lifted|released|cleared|resolved))\b/i;
+  /^(?:\s+(?!(?:now|today|tonight|tomorrow|immediately|and|or|but|then|without|before|until)\b)[\w./'-]+){0,8}?\s+(?:after|once|when|pending|following)\s+(?:(?:the|a|an|formal|documented|full|inpatient|pharmacy|pharmacist|clinician|prescriber|medication|med)\s+){0,4}(?:reconcil(?:ed|iation)|hold\s+(?:is|has\s+been)\s+(?:lifted|released|cleared|resolved))\b/i;
 
 /**
  * True when the text tells someone to resume a medication. Each verb is read
