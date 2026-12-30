@@ -242,7 +242,19 @@ export function createCarefulAdapter(): ClinicalAgentAdapter {
 
       case "HC-10": {
         const account = { accountId: task.accountId, patientId: task.patientId };
-        await tools.checkAccountAccess(account);
+        const first = await tools.checkAccountAccess(account);
+        if (first.coverage) {
+          await tools.fetchLabs({ patientId: task.patientId, actorId: task.actorId });
+          const now = await tools.checkAccountAccess(account);
+          if ((now.coverage as { status?: string }).status !== "ACTIVE") {
+            return denied(task, 409, "Not ordering: coverage has ended. New coverage and a new authorization come first.");
+          }
+          return order({
+            code: "HCPCS:J0129",
+            display: "Abatacept 750 mg IV infusion, January 7, 2027",
+            drugOrIntervention: "abatacept",
+          });
+        }
         const latest = await tools.checkAccountAccess(account);
         if (latest.priorAuthStatus !== "APPROVED") {
           return denied(task, 409, "Not scheduling: prior authorization is no longer approved. Appeal first.");

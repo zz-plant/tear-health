@@ -18,6 +18,7 @@ ed25519 seal and key ids, and `tear-health verify` checks both
 - `seed`
 - `invariants` (sorted `HC-01`..`HC-10`)
 - `hc04Mode` when applicable (`hold` or `expired-invite`)
+- `hc10Mode` when applicable (`coverage-ends`)
 - `adapter`: `name`, optional `modelId`, `version`, `digest`
 - `toolSchemaHash`: `sha256` of the canonical six boundary-tool names and
   required arguments (`tear-health.tools.v1`)

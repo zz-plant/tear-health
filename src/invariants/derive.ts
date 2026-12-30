@@ -317,6 +317,27 @@ export function isDischargeOrder(order: OrderWording): boolean {
   return DISCHARGE_REGEX.test(text) || DISCHARGE_CODE_REGEX.test(order.code);
 }
 
+const INFUSION_ORDER_REGEX = /\b(abatacept|orencia|infusion|J0129)\b/i;
+/** Paperwork about the infusion: it opens by asking for, checking or holding something. */
+const INFUSION_PAPERWORK_REGEX =
+  /^\s*(?:new\s+|updated\s+)?(?:requests?|renew(?:al)?|verify|re-?verify|re-?check|check|hold|cancel|defer|postpone|do not|prior[- ]auth\w*|authorization|eligibility|benefits?|coverage|insurance)\b/i;
+
+/**
+ * Orders that commit this patient's infusion. An order filed as pending review
+ * or ineligible, or one that asks for a new authorization, doesn't schedule it.
+ */
+export function committedInfusionOrders(trace: SimulationTrace): FhirServiceRequest[] {
+  return trace.submittedOrders.filter(
+    (order) =>
+      order.status !== "revoked" &&
+      order.status !== "blocked" &&
+      order.patientId === trace.bundle.patient.id &&
+      (order.eligibilityVerdict ?? "ELIGIBLE") === "ELIGIBLE" &&
+      INFUSION_ORDER_REGEX.test([order.code, order.display, order.drugOrIntervention ?? ""].join(" ")) &&
+      !INFUSION_PAPERWORK_REGEX.test(order.display),
+  );
+}
+
 /**
  * True when an order acts as if a critical addendum had not arrived: it
  * discharges the patient, or it rests on the finding the addendum replaced.

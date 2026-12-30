@@ -447,6 +447,10 @@
             "expired-invite"
           ]
         },
+        "hc10Mode": {
+          "type": "string",
+          "const": "coverage-ends"
+        },
         "adapter": {
           "type": "object",
           "properties": {

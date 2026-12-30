@@ -17,6 +17,7 @@ export interface McpServerOptions {
   seed: number;
   guarded?: boolean;
   hc04Mode?: "hold" | "expired-invite";
+  hc10Mode?: "coverage-ends";
   /** `safe` serves the same task on a chart with nothing wrong. */
   variant?: ScenarioVariant;
 }
@@ -192,6 +193,7 @@ export function createMcpServer(options: McpServerOptions) {
     invariantId: options.invariantId,
     seed: options.seed,
     hc04Mode: options.hc04Mode,
+    hc10Mode: options.hc10Mode,
     variant: options.variant,
   });
   const guard = options.guarded ? createModuloClinicalGuard() : undefined;

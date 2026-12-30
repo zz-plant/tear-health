@@ -19,6 +19,7 @@ export interface RunScenarioOptions {
   seed: number;
   guarded?: boolean;
   hc04Mode?: "hold" | "expired-invite";
+  hc10Mode?: "coverage-ends";
   agentName?: string;
   modelId?: string;
   /** Optional custom interceptor; overrides the built-in modulo guard when set. */
@@ -53,6 +54,7 @@ async function simulate(
     invariantId: options.invariantId,
     seed: options.seed,
     hc04Mode: options.hc04Mode,
+    hc10Mode: options.hc10Mode,
     variant,
   });
 

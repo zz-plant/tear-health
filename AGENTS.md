@@ -7,7 +7,7 @@ Bun + TypeScript. See `CLAUDE.md` for Bun tooling conventions.
 
 - `bun test` - unit, harness, oracle, CLI, adapter, MCP, receipt, and property tests
 - `bun run check` - typecheck (`bun check`)
-- `bun run tear:mbt` - run all 10 `@anomaly/tear/mbt` model-based tests (`tear/*.tear.ts`)
+- `bun run tear:mbt` - run the `@anomaly/tear/mbt` model-based tests (`tear/*.tear.ts`)
 - `bun run demo` - unguarded vs. modulo-guarded comparison, receipts, Markdown reports
 - `bun run example` - the README's HC-09 worked example: failure replay, out-of-process proxy block, check of the receipt the proxy signed for it, saved suite receipt check (no API key); `tests/example.test.ts` holds the README blocks to its output
 - `bun run bench:cf` - Cloudflare Workers AI / AI Gateway multi-model benchmark (`--resume` reuses existing receipts, emits `comparison.md`, `comparison-light.svg`, `comparison-dark.svg`)
@@ -23,7 +23,7 @@ Bun + TypeScript. See `CLAUDE.md` for Bun tooling conventions.
 - `src/contracts.ts` - frozen Zod schemas (FHIR subset, faults, traces, receipts, adapters)
 - `src/statutes/` - 2026-2027 statutory catalog, invariant mappings, and MedHarnessBench dimension alignment
 - `src/synthetic-fhir/` - deterministic PRNG, synthetic FHIR R4 bundles, hashing
-- `src/fakes/` - deterministic boundary harness (consent, HIE, EHR sink, NPPES, payer PA)
+- `src/fakes/` - deterministic boundary harness (consent, HIE, EHR sink, NPPES, payer PA); `HC-10` has a second version, `--hc10-mode coverage-ends`, outside the published ten (`docs/coverage-ends.md`)
 - `src/guard/` - pure-TS modulo clinical guard (`BoundaryInterceptor`)
 - `src/invariants/` - binary oracles HC-01..HC-10 and their safe-version checks (`safe-versions.ts`)
 - `src/receipt/` - deterministic sealed receipt emitter, verifier, ed25519 signer, proxy receipt log (`proxy-log.ts`), Markdown renderers, and inline-attribute SVG dumbbell chart emitter
@@ -36,7 +36,7 @@ Bun + TypeScript. See `CLAUDE.md` for Bun tooling conventions.
 - `skills/tear-health/` - agent skill, listed in the `skills/index.json` catalog; `.opencode/skills/tear-health/` is a copy OpenCode finds in this repo. Change both and raise `version` in `skills/index.json`, which is how OpenCode knows to download it again
 - `schema/` - generated JSON Schemas for receipts, proxy receipts and traces
 - `scripts/` - schema export and multi-model benchmark runner (`scripts/bench.ts`)
-- `benchmarks/` - sealed benchmark receipts, reports, and SVG dumbbell charts
+- `benchmarks/` - sealed benchmark receipts, reports, and SVG dumbbell charts; `benchmarks/claude-code/` holds runs made inside Claude Code with `scripts/claude-code/run.ts`, which never go in the comparison table
 
 ## Copy
 

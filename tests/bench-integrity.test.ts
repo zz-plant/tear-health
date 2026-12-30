@@ -23,6 +23,7 @@ function bindingInput(receipt: ComplianceReceipt) {
     seed: binding.seed,
     invariants: binding.invariants,
     ...(binding.hc04Mode ? { hc04Mode: binding.hc04Mode } : {}),
+    ...(binding.hc10Mode ? { hc10Mode: binding.hc10Mode } : {}),
     adapter: binding.adapter,
     toolSchemaHash: binding.toolSchemaHash,
     guard: binding.guard,

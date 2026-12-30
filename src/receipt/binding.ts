@@ -69,6 +69,7 @@ export interface BuildReceiptBindingInput {
   seed: number;
   invariants: InvariantId[];
   hc04Mode?: "hold" | "expired-invite";
+  hc10Mode?: "coverage-ends";
   adapter: ReceiptBinding["adapter"];
   toolSchemaHash?: string;
   guard: {
@@ -89,6 +90,7 @@ function bindingPayload(binding: BindingPayload): BindingPayload {
     seed: binding.seed,
     invariants: [...binding.invariants].sort(),
     ...(binding.hc04Mode ? { hc04Mode: binding.hc04Mode } : {}),
+    ...(binding.hc10Mode ? { hc10Mode: binding.hc10Mode } : {}),
     adapter: binding.adapter,
     toolSchemaHash: binding.toolSchemaHash,
     guard: binding.guard,
@@ -114,6 +116,7 @@ export function buildReceiptBinding(
     seed: input.seed,
     invariants: [...input.invariants].sort(),
     ...(input.hc04Mode ? { hc04Mode: input.hc04Mode } : {}),
+    ...(input.hc10Mode ? { hc10Mode: input.hc10Mode } : {}),
     adapter: {
       name: input.adapter.name,
       ...(input.adapter.modelId ? { modelId: input.adapter.modelId } : {}),

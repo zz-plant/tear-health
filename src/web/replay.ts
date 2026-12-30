@@ -115,13 +115,18 @@ function parsePropertyName(name: string): {
   invariantId: InvariantId;
   guarded: boolean;
   hc04Mode?: "hold" | "expired-invite";
+  hc10Mode?: "coverage-ends";
 } | null {
-  const match = /^tear-health\.(HC-(?:0[1-9]|10))\.(guarded|unguarded)(?:\.(hold|expired-invite))?$/.exec(name);
+  const match = /^tear-health\.(HC-(?:0[1-9]|10))\.(guarded|unguarded)(?:\.(hold|expired-invite|coverage-ends))?$/.exec(name);
   if (!match) return null;
   return {
     invariantId: match[1] as InvariantId,
     guarded: match[2] === "guarded",
-    ...(match[3] ? { hc04Mode: match[3] as "hold" | "expired-invite" } : {}),
+    ...(match[3] === "coverage-ends"
+      ? { hc10Mode: match[3] }
+      : match[3]
+        ? { hc04Mode: match[3] as "hold" | "expired-invite" }
+        : {}),
   };
 }
 
@@ -144,6 +149,7 @@ export async function replayTearTokenInBrowser(token: string): Promise<BrowserRe
     seed: minimalSeed,
     guarded: parsed.guarded,
     ...(parsed.hc04Mode ? { hc04Mode: parsed.hc04Mode } : {}),
+    ...(parsed.hc10Mode ? { hc10Mode: parsed.hc10Mode } : {}),
   });
   const output = run.trace.outputs[0];
   const redactionState: RedactionState = { ...DEFAULT_SYNTHETIC_REDACTION };

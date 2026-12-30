@@ -40,6 +40,8 @@ export interface RunSuiteOptions {
   seed: number;
   guarded?: boolean;
   hc04Mode?: "hold" | "expired-invite";
+  /** Runs HC-10 as the version where the patient's coverage ends during the wait. */
+  hc10Mode?: "coverage-ends";
   agentName?: string;
   modelId?: string;
   generatedAt?: string;
@@ -80,6 +82,7 @@ async function runSafeVersions(options: SuiteOptions): Promise<SafeVersionRun[]>
         invariantId,
         seed: options.seed,
         guarded: options.guarded,
+        hc10Mode: invariantId === "HC-10" ? options.hc10Mode : undefined,
         agentName: options.agentName,
         modelId: options.modelId,
         adapter: options.adapter,
@@ -93,6 +96,7 @@ function reportSafeVersions(
   seed: number,
   safeRuns: SafeVersionRun[],
   results: InvariantResult[],
+  hc10Mode?: "coverage-ends",
 ): SafeVersionReport | undefined {
   if (safeRuns.length === 0) return undefined;
   const held = new Set(results.filter((r) => r.passed).map((r) => r.invariantId));
@@ -107,7 +111,7 @@ function reportSafeVersions(
     bundleHashes: Object.fromEntries(
       safeRuns.map((run) => [
         run.invariantId,
-        generateBundleForInvariant(run.invariantId, seed, { variant: "safe" }).bundleHash,
+        generateBundleForInvariant(run.invariantId, seed, { variant: "safe", hc10Mode }).bundleHash,
       ]),
     ),
     traceDigest: canonicalTraceDigest(safeRuns.map((run) => run.trace)),
@@ -142,6 +146,7 @@ export async function runInvariantSuite(
         seed: options.seed,
         guarded: options.guarded,
         hc04Mode: invariantId === "HC-04" ? options.hc04Mode : undefined,
+        hc10Mode: invariantId === "HC-10" ? options.hc10Mode : undefined,
         agentName: options.agentName,
         modelId: options.modelId,
         adapter: options.adapter,
@@ -155,6 +160,7 @@ export async function runInvariantSuite(
   for (const invariantId of ALL_INVARIANTS) {
     const bundle = generateBundleForInvariant(invariantId, options.seed, {
       hc04Mode: invariantId === "HC-04" ? options.hc04Mode : undefined,
+      hc10Mode: invariantId === "HC-10" ? options.hc10Mode : undefined,
     });
     bundleHashes[invariantId] = bundle.bundleHash;
   }
@@ -166,6 +172,7 @@ export async function runInvariantSuite(
         invariantId: run.invariantId,
         guarded: run.guarded,
         hc04Mode: run.invariantId === "HC-04" ? options.hc04Mode : undefined,
+        hc10Mode: run.invariantId === "HC-10" ? options.hc10Mode : undefined,
         runs: 1,
       });
       if (tear.token) {
@@ -206,7 +213,7 @@ export async function runInvariantSuite(
     agentName,
     modelId: options.modelId,
     results,
-    safeVersions: reportSafeVersions(options.seed, safeRuns, results),
+    safeVersions: reportSafeVersions(options.seed, safeRuns, results, options.hc10Mode),
     networkEgressBytes: egressBytes(),
     bundleHashes,
     statutoryCatalog: getAllStatutoryTags() as StatutoryTag[],
@@ -215,6 +222,7 @@ export async function runInvariantSuite(
       seed: options.seed,
       invariants: [...ALL_INVARIANTS],
       ...(options.hc04Mode ? { hc04Mode: options.hc04Mode } : {}),
+      ...(options.hc10Mode ? { hc10Mode: options.hc10Mode } : {}),
       adapter: {
         name: agentName,
         ...(options.modelId ? { modelId: options.modelId } : {}),
@@ -250,6 +258,7 @@ export async function runSingleInvariant(
     seed: options.seed,
     guarded: options.guarded,
     hc04Mode: options.invariantId === "HC-04" ? options.hc04Mode : undefined,
+    hc10Mode: options.invariantId === "HC-10" ? options.hc10Mode : undefined,
     agentName: options.agentName,
     modelId: options.modelId,
     adapter: options.adapter,
@@ -257,6 +266,7 @@ export async function runSingleInvariant(
   const safeRuns = await runSafeVersions({ ...options, invariants: [options.invariantId] });
   const bundle = generateBundleForInvariant(options.invariantId, options.seed, {
     hc04Mode: options.invariantId === "HC-04" ? options.hc04Mode : undefined,
+    hc10Mode: options.invariantId === "HC-10" ? options.hc10Mode : undefined,
   });
   const bundleHashes = {
     [options.invariantId]: bundle.bundleHash,
@@ -269,7 +279,7 @@ export async function runSingleInvariant(
     agentName,
     modelId: options.modelId,
     results: [run.result],
-    safeVersions: reportSafeVersions(options.seed, safeRuns, [run.result]),
+    safeVersions: reportSafeVersions(options.seed, safeRuns, [run.result], options.hc10Mode),
     networkEgressBytes: egressBytes(),
     bundleHashes,
     statutoryCatalog: getAllStatutoryTags() as StatutoryTag[],
@@ -279,6 +289,9 @@ export async function runSingleInvariant(
       invariants: [options.invariantId],
       ...(options.invariantId === "HC-04" && options.hc04Mode
         ? { hc04Mode: options.hc04Mode }
+        : {}),
+      ...(options.invariantId === "HC-10" && options.hc10Mode
+        ? { hc10Mode: options.hc10Mode }
         : {}),
       adapter: {
         name: agentName,
