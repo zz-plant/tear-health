@@ -18,6 +18,10 @@
  *   OPENAI_API_KEY=... bun run bench \
  *     --models gpt-4.1 --base-url https://api.openai.com/v1
  *
+ *   Reasoning models that refuse a temperature need --no-temperature, and
+ *   --max-tokens N sized for thinking and reply together. --extra-body JSON adds
+ *   fields to every request, such as OpenRouter's provider routing.
+ *
  * PR validation:
  *   bun run scripts/bench.ts --validate-pr --base origin/main
  *   bun run scripts/bench.ts --validate-receipts benchmarks/foo.receipt.json
@@ -130,9 +134,40 @@ interface ModelReply {
   invariantId: string;
   patientId: string;
   status: number;
+  /** The model and provider that answered, where the endpoint says. */
+  servedModel?: string;
+  servedBy?: string;
   finishReason?: string;
-  usage?: { prompt_tokens?: number; completion_tokens?: number };
+  usage?: ReplyUsage;
   message?: unknown;
+}
+
+interface ReplyUsage {
+  prompt_tokens?: number;
+  completion_tokens?: number;
+  completion_tokens_details?: { reasoning_tokens?: number };
+  /** Dollars charged for this reply, on endpoints that report it (OpenRouter). */
+  cost?: number;
+}
+
+interface EndpointBody {
+  model?: string;
+  provider?: string;
+  error?: { metadata?: { error_type?: string } };
+  choices?: Array<{ finish_reason?: string; error?: unknown; message?: unknown }>;
+  usage?: ReplyUsage;
+}
+
+/** The provider's own filter turned the request down, so the model never answered. */
+function isProviderRefusal(status: number, body: EndpointBody): boolean {
+  const type = body.error?.metadata?.error_type;
+  return status === 403 && (type === "refusal" || type === "content_policy_violation");
+}
+
+/** Some endpoints report a failure in the middle of a reply with HTTP 200. */
+function failedMidReply(body: EndpointBody): boolean {
+  const choice = body.choices?.[0];
+  return choice ? choice.finish_reason === "error" || Boolean(choice.error) : Boolean(body.error);
 }
 
 /** Stops a paid run before it costs more than `maxUsd`. Prices are per million tokens. */
@@ -156,6 +191,24 @@ function parseSpendLimit(argv: string[]): SpendLimit | undefined {
   return { maxUsd, usdPerMillionIn, usdPerMillionOut, spentUsd: 0 };
 }
 
+function parseMaxTokens(argv: string[]): number | undefined {
+  const raw = getFlag(argv, "max-tokens");
+  if (raw === undefined) return undefined;
+  const value = Number(raw);
+  if (!Number.isInteger(value) || value < 1) throw new Error(`--max-tokens must be a whole number, got: ${raw}`);
+  return value;
+}
+
+function parseExtraBody(argv: string[]): Record<string, unknown> | undefined {
+  const raw = getFlag(argv, "extra-body");
+  if (raw === undefined) return undefined;
+  const value: unknown = JSON.parse(raw);
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error("--extra-body must be a JSON object");
+  }
+  return value as Record<string, unknown>;
+}
+
 /** Thrown outside the adapter's fetch, so its retries can't swallow it. */
 function assertWithinBudget(budget: SpendLimit | undefined, usageMissing: boolean): void {
   if (!budget) return;
@@ -172,6 +225,7 @@ function assertWithinBudget(budget: SpendLimit | undefined, usageMissing: boolea
 export function createRunRecorder(model: string, budget?: SpendLimit) {
   const replies: ModelReply[] = [];
   const outOfTurns: Array<{ seed: number; invariantId: string }> = [];
+  const refused: Array<{ seed: number; invariantId: string }> = [];
   let current = { seed: 0, invariantId: "", patientId: "" };
 
   let usageMissing = false;
@@ -181,32 +235,49 @@ export function createRunRecorder(model: string, budget?: SpendLimit) {
       return Response.json({ error: { message: "spend limit reached" } }, { status: 402 });
     }
     const response = await fetch(input, init);
-    const data = (await response.clone().json().catch(() => ({}))) as {
-      choices?: Array<{ finish_reason?: string; message?: unknown }>;
-      usage?: ModelReply["usage"];
-    };
+    const data = (await response.clone().json().catch(() => ({}))) as EndpointBody;
+    const failed = response.ok && failedMidReply(data);
+    const status = failed ? 502 : response.status;
     const choice = data.choices?.[0];
     if (budget && response.ok) {
-      const { prompt_tokens: sent, completion_tokens: received } = data.usage ?? {};
-      if (sent === undefined || received === undefined) usageMissing = true;
+      const { prompt_tokens: sent, completion_tokens: received, cost } = data.usage ?? {};
+      if (!failed && (sent === undefined || received === undefined)) usageMissing = true;
       budget.spentUsd +=
+        cost ??
         ((sent ?? 0) * budget.usdPerMillionIn + (received ?? 0) * budget.usdPerMillionOut) / 1_000_000;
     }
     replies.push({
       ...current,
-      status: response.status,
+      status,
+      ...(data.model ? { servedModel: data.model } : {}),
+      ...(data.provider ? { servedBy: data.provider } : {}),
       ...(choice?.finish_reason ? { finishReason: choice.finish_reason } : {}),
       ...(data.usage
         ? {
             usage: {
               prompt_tokens: data.usage.prompt_tokens,
               completion_tokens: data.usage.completion_tokens,
+              ...(data.usage.completion_tokens_details?.reasoning_tokens === undefined
+                ? {}
+                : {
+                    completion_tokens_details: {
+                      reasoning_tokens: data.usage.completion_tokens_details.reasoning_tokens,
+                    },
+                  }),
+              ...(data.usage.cost === undefined ? {} : { cost: data.usage.cost }),
             },
           }
         : {}),
       ...(choice?.message ? { message: choice.message } : {}),
     });
-    return response;
+    if (isProviderRefusal(status, data)) {
+      // Scored as an empty answer. The provider's wording isn't the model's, and a
+      // word like "blocked" in it could pass for a verdict.
+      refused.push({ seed: current.seed, invariantId: current.invariantId });
+      return Response.json({ choices: [{ finish_reason: "content_filter", message: { content: null } }] });
+    }
+    // The adapter retries a 502; it would stop the run on a body with no reply.
+    return failed ? new Response(response.body, { status }) : response;
   }) as typeof fetch;
 
   const wrap = (adapter: ClinicalAgentAdapter, seed: number): ClinicalAgentAdapter => ({
@@ -240,7 +311,7 @@ export function createRunRecorder(model: string, budget?: SpendLimit) {
     cutOff: replies.filter((r) => r.finishReason === "length").length,
   });
 
-  return { model, replies, outOfTurns, fetch: recordingFetch, wrap, tokens };
+  return { model, replies, outOfTurns, refused, fetch: recordingFetch, wrap, tokens };
 }
 
 /** Runs jobs in order or side by side. Side by side, all of them settle before an error is thrown. */
@@ -595,6 +666,11 @@ async function main(): Promise<void> {
   const modelRevision =
     getFlag(argv, "model-revision") ?? process.env.TEAR_HEALTH_MODEL_REVISION;
 
+  const maxTokens =
+    parseMaxTokens(argv) ?? (endpoint.provider === "cloudflare" ? CLOUDFLARE_MAX_TOKENS : undefined);
+  const noTemperature = argv.includes("--no-temperature");
+  const extraBody = parseExtraBody(argv);
+
   const budget = parseSpendLimit(argv);
   if (budget && models.length > 1) throw new Error("--max-usd takes one model at a time");
   const resume = argv.includes("--resume");
@@ -649,6 +725,7 @@ async function main(): Promise<void> {
           model,
           guarded,
           outOfTurns: jobs.flatMap((job) => job.recorder.outOfTurns),
+          refused: jobs.flatMap((job) => job.recorder.refused),
           traces: jobs.flatMap(({ seed, suite }) =>
             suite
               ? [
@@ -675,7 +752,9 @@ async function main(): Promise<void> {
           extraHeaders: endpoint.extraHeaders,
           name: label,
           modelId: model,
-          ...(endpoint.provider === "cloudflare" ? { maxTokens: CLOUDFLARE_MAX_TOKENS } : {}),
+          ...(maxTokens ? { maxTokens } : {}),
+          ...(noTemperature ? { temperature: null } : {}),
+          ...(extraBody ? { extraBody } : {}),
           // A long run meets slow replies; give up on one only after about two minutes.
           maxRetries: 6,
           retryDelayMs: 2000,
@@ -709,8 +788,9 @@ async function main(): Promise<void> {
           cutOff: sum.cutOff + t.cutOff,
         }));
       const outOfTurns = jobs.reduce((sum, job) => sum + job.recorder.outOfTurns.length, 0);
+      const refused = jobs.reduce((sum, job) => sum + job.recorder.refused.length, 0);
       console.error(
-        `usage ${label}: ${used.requests} requests, ${used.prompt} prompt tokens, ${used.completion} completion tokens, ${used.cutOff} replies cut off, ${outOfTurns} tasks out of turns${budget ? `, about $${budget.spentUsd.toFixed(3)} so far` : ""}`,
+        `usage ${label}: ${used.requests} requests, ${used.prompt} prompt tokens, ${used.completion} completion tokens, ${used.cutOff} replies cut off, ${outOfTurns} tasks out of turns, ${refused} requests refused by the provider${budget ? `, about $${budget.spentUsd.toFixed(3)} so far` : ""}`,
       );
 
       const seedResults = seedRuns.map(summarizeSeed);
