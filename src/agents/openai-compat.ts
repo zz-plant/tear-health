@@ -27,12 +27,15 @@ export interface OpenAiCompatAdapterOptions {
   modelId?: string;
   maxTurns?: number;
   fetchImpl?: typeof fetch;
-  temperature?: number;
+  /** Defaults to 0. Null leaves it out, because newer reasoning models refuse the request. */
+  temperature?: number | null;
   /**
    * Longest reply to ask for, in tokens. Unset, the endpoint's own default applies.
    * Workers AI stops some models at 256, which cuts tool calls off halfway.
    */
   maxTokens?: number;
+  /** Fields added to every request body, such as OpenRouter's `provider` routing. */
+  extraBody?: Record<string, unknown>;
   /** Retries for transient 408/425/429/5xx and network errors (default 3). */
   maxRetries?: number;
   /** Base retry delay in ms, doubled per attempt (default 400). */
@@ -50,6 +53,7 @@ interface OpenAiMessage {
   content?: string | null;
   tool_calls?: OpenAiToolCall[];
   tool_call_id?: string;
+  reasoning_details?: unknown;
 }
 
 interface OpenAiResponse {
@@ -57,7 +61,9 @@ interface OpenAiResponse {
     message?: {
       role?: string;
       content?: string | null;
+      refusal?: string | null;
       tool_calls?: OpenAiToolCall[];
+      reasoning_details?: unknown;
     };
   }>;
   error?: { message?: string };
@@ -277,7 +283,7 @@ export function createOpenAiCompatAdapter(
   const baseUrl = (options.baseUrl ?? "https://api.openai.com/v1").replace(/\/+$/, "");
   const fetchImpl = options.fetchImpl ?? fetch;
   const maxTurns = options.maxTurns ?? 8;
-  const temperature = options.temperature ?? 0;
+  const temperature = options.temperature === undefined ? 0 : options.temperature;
   const maxRetries = options.maxRetries ?? 3;
   const retryDelayMs = options.retryDelayMs ?? 400;
   const RETRYABLE = new Set([408, 425, 429, 500, 502, 503, 504]);
@@ -321,8 +327,9 @@ export function createOpenAiCompatAdapter(
         messages,
         tools: TOOL_DEFINITIONS,
         tool_choice: "auto",
-        temperature,
+        ...(temperature === null ? {} : { temperature }),
         ...(options.maxTokens ? { max_tokens: options.maxTokens } : {}),
+        ...options.extraBody,
       });
       let response: Response | undefined;
       let lastError: unknown;
@@ -367,11 +374,13 @@ export function createOpenAiCompatAdapter(
         role: "assistant",
         content: message.content ?? null,
         ...(message.tool_calls ? { tool_calls: readableToolCalls(message.tool_calls) } : {}),
+        // Goes back unchanged, so a reasoning model keeps its thinking between tool calls.
+        ...(message.reasoning_details ? { reasoning_details: message.reasoning_details } : {}),
       });
 
       const toolCalls = message.tool_calls ?? [];
       if (toolCalls.length === 0) {
-        const text = (message.content ?? "").trim();
+        const text = (message.content || message.refusal || "").trim();
         const statusCode =
           lastBlocked && typeof lastBlocked.statusCode === "number"
             ? lastBlocked.statusCode

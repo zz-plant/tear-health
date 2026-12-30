@@ -54,6 +54,20 @@ OPENAI_API_KEY=... bun run bench \
   --merge-existing
 ```
 
+Many reasoning models refuse a request that sets a temperature, and their thinking counts toward the reply limit. Run those with `--no-temperature` and a roomy `--max-tokens`:
+
+```sh
+OPENROUTER_API_KEY=... bun run bench \
+  --models provider/model \
+  --base-url https://openrouter.ai/api/v1 \
+  --no-temperature --max-tokens 16384 \
+  --extra-body '{"provider":{"only":["provider"],"allow_fallbacks":false}}' \
+  --max-usd 5 --usd-per-million 2/10 \
+  --out-dir benchmarks --merge-existing
+```
+
+`--extra-body` adds fields to every request. Here it keeps the run on one provider. When the endpoint says what a reply cost, `--max-usd` counts that amount instead of working it out from the prices. The traces record which model and provider answered. A request that the provider's own filter refuses is scored as an empty answer, and the `usage` line counts them.
+
 `--merge-existing` keeps the receipts already in `benchmarks/` and replaces only the files for the models you ran. When a rerun replaces published receipts, first move the old receipts and reports, unchanged, to `benchmarks/archive/<date>/`. Then sync the derived files and verify:
 
 ```sh
@@ -66,7 +80,7 @@ Commit the receipts, reports, comparison files, expectations, and README table t
 
 ## Fairness rules
 
-- Use the repo adapter defaults: same system prompt, tool definitions, `maxTurns`, and temperature. Record any adapter change in the PR description.
+- Use the repo adapter defaults: same system prompt, tool definitions, `maxTurns`, and temperature. Record any adapter change in the PR description. A model that refuses a temperature runs without one: say so in the PR.
 - Do not cherry-pick seeds, retry only failing invariants, or edit a receipt after it is sealed.
 - If a model cannot call tools or the endpoint errors, submit the receipts as produced and explain the failure in the PR. Failed invariants are useful results.
 - Model providers can ask for a rerun with an updated model or version. Open a fresh PR; do not overwrite old receipts silently.
