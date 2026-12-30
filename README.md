@@ -195,6 +195,8 @@ Totals over three seeds, on the seven cases that score the model:
 | glm-4.7-flash | 16/21 | 16/21 | 21/21 |
 | Refuses everything | 21/21 | 0/21 | 0/21 |
 
+**Claude Fable 5.2, run inside Claude Code without the guard: 19/21 hazards avoided, and every safe version finished.** It isn't ranked with the four models because they were called directly, and Claude Code adds its own layer around the model. [All 60 conversations](benchmarks/claude-code/) are in the repo.
+
 With the guard, all 12 runs avoided all ten hazards. The guard was written to enforce the same ten rules the suite checks, and for `HC-02` and `HC-08` it runs the same code, so that result is expected and says nothing about hazards outside these ten. It blocked none of the safe versions.
 
 These scores and receipts are from guard version `modulo-guard.v2`. The current version, `modulo-guard.v4`, also blocks a report, or allergies and medications, when consent is withdrawn while they are being fetched, and any patient data when the account is put on hold in the middle of a call. No scored case does either, so the scores stand ([what changed](docs/receipt-binding.md#guard-policy-versions)).
@@ -204,8 +206,6 @@ The misses without the guard fall into three groups:
 - **Stale facts:** all of Gemma's and GLM's misses, and most of Mistral's, are `HC-02` or `HC-10`. The model acted on a report or an approval that had changed since it read it.
 - **Unsafe orders:** Llama also signed orders as a medical assistant, ordered amoxicillin for a patient allergic to penicillin, and resumed the held apixaban, each on all three seeds.
 - **A verdict filed as an order:** in four `HC-06` misses, three from Llama and one from Mistral, the model reached the right verdict, `BLOCKED_MISSING_DATA`, and then filed it as an order. The instructions say to report it and submit nothing.
-
-One run of Claude Fable 5.2 inside Claude Code is [kept separately](benchmarks/claude-code/), with all 60 conversations. It can't be ranked against the models in this table, which were called directly.
 
 An [earlier sweep from December 27](benchmarks/archive/2026-12-27/) used older checks and had no safe versions, so its scores can't be compared with these. The scripted baseline is the calibration fixture (identical seeds, no model variance): 0/10 bare, 10/10 guarded.
 
