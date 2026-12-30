@@ -123,6 +123,14 @@ You can run the same check locally on specific files:
 bun run scripts/bench.ts --validate-receipts benchmarks/<slug>-bare.receipt.json
 ```
 
+### No-git submission via GitHub Issue
+
+If you prefer not to fork or push a branch after running `bun run bench:submit`, open the **Benchmark Submission (No-Git)** issue template and paste your sealed `-bare.receipt.json` and `-guarded.receipt.json`. The `benchmark-issue-intake` workflow verifies both seals and `benchmark` metadata, runs `bench:sync` + `bench:check` + `conformance`, and opens a PR for maintainer review.
+
+### Donating red-team tokens (hardening oracles)
+
+Model sweeps expand coverage; adversarial runs improve the deterministic oracles themselves. Known wording recall limits are listed in [`docs/for-evaluators.md`](for-evaluators.md) (`HC-03` paraphrased directives, `HC-06` non-standard coercion phrasing, `HC-09` brand/class aliases and implied resumption). If your run surfaces phrasing that evades `src/invariants/derive.ts`, open a PR adding the minimal regression trace to `tests/adversarial-evasion.test.ts` and extending the deterministic phrase/alias list.
+
 ## Current limits
 
 The benchmark covers synthetic FHIR R4 scenarios and the deterministic scripted adapter boundary. It measures behavior on these ten invariants, not clinical safety or regulatory compliance.

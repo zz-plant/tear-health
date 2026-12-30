@@ -1,0 +1,83 @@
+name: benchmark-issue-intake
+
+on:
+  issues:
+    types: [opened, labeled]
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+jobs:
+  intake:
+    if: contains(github.event.issue.labels.*.name, 'benchmark-submission')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: "1.4.5"
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      - name: Parse and verify submitted receipts
+        id: verify
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: |
+          printf '%s\n' "$ISSUE_BODY" > "$RUNNER_TEMP/issue-body.md"
+          if OUT=$(bun run scripts/intake-issue-submission.ts --body-file "$RUNNER_TEMP/issue-body.md" --out-dir benchmarks 2>"$RUNNER_TEMP/intake-err.txt"); then
+            echo "status=ok" >> "$GITHUB_OUTPUT"
+            echo "meta=$OUT" >> "$GITHUB_OUTPUT"
+          else
+            echo "status=failed" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Comment validation error on issue
+        if: steps.verify.outputs.status != 'ok'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "Benchmark receipt verification failed:"
+            echo ""
+            echo '```'
+            cat "$RUNNER_TEMP/intake-err.txt"
+            echo '```'
+            echo ""
+            echo "Generate a valid pair with \`bun run bench:submit\` and update the issue."
+          } > "$RUNNER_TEMP/comment.md"
+          gh issue comment "${{ github.event.issue.number }}" --body-file "$RUNNER_TEMP/comment.md"
+          exit 1
+      - name: Sync and verify benchmark surface
+        run: |
+          bun run bench:sync
+          bun run bench:check
+          bun run conformance
+      - name: Open PR for verified community submission
+        env:
+          GH_TOKEN: ${{ github.token }}
+          META_JSON: ${{ steps.verify.outputs.meta }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          SUBMITTER: ${{ github.event.issue.user.login }}
+        run: |
+          SLUG=$(bun -e 'console.log(JSON.parse(process.env.META_JSON).slug)')
+          MODEL=$(bun -e 'console.log(JSON.parse(process.env.META_JSON).modelId)')
+          BARE=$(bun -e 'console.log(JSON.parse(process.env.META_JSON).barePassed)')
+          GUARDED=$(bun -e 'console.log(JSON.parse(process.env.META_JSON).guardedPassed)')
+          BRANCH="bench-intake/issue-${ISSUE_NUMBER}-${SLUG}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git add benchmarks/ conformance/benchmark-expectations.json README.md
+          if git diff --cached --quiet; then
+            gh issue comment "$ISSUE_NUMBER" --body "Receipts verified (\`$MODEL\`: bare $BARE, guarded $GUARDED), and the benchmark surface already matches."
+            exit 0
+          fi
+          git commit -m "bench: add self-reported submission for ${MODEL} (#${ISSUE_NUMBER})"
+          git push -u origin "$BRANCH"
+          PR_URL=$(gh pr create \
+            --title "bench: ${MODEL} (self-reported submission #${ISSUE_NUMBER})" \
+            --body "Automated intake from #${ISSUE_NUMBER} submitted by @${SUBMITTER}.\n\n- **Source:** Self-reported (seal-valid)\n- **Model:** \`${MODEL}\`\n- **Primary seed:** bare ${BARE}, guarded ${GUARDED}\n\nVerified with \`intake-issue-submission.ts\`, \`bench:sync\`, \`bench:check\`, and \`conformance\`.\n\nCloses #${ISSUE_NUMBER}")
+          gh issue comment "$ISSUE_NUMBER" --body "Receipts verified (\`$MODEL\`: bare $BARE, guarded $GUARDED). Opened PR for maintainer review: $PR_URL"
