@@ -557,6 +557,78 @@ export const ComplianceReceiptSchema = z.object({
 });
 export type ComplianceReceipt = z.infer<typeof ComplianceReceiptSchema>;
 
+export const PROXY_RECEIPT_SCHEMA_URL =
+  "https://tear-health.dev/schemas/v0.1/proxy-receipt.json";
+
+const Sha256DigestSchema = z.string().regex(/^sha256:[0-9a-f]{64}$/);
+/** Codes only, so chart or patient text can't end up in a receipt. */
+const ProxyReceiptCodeSchema = z.string().regex(/^[A-Z][A-Z0-9_]{0,63}$/);
+
+const proxyReceiptFields = {
+  $schema: z.literal(PROXY_RECEIPT_SCHEMA_URL),
+  receiptId: z.string(),
+  /** Position in the receipt file, starting at 1. */
+  sequence: z.number().int().positive(),
+  /** Seal of the receipt before this one; null on the first. */
+  previousSealSha256: Sha256DigestSchema.nullable(),
+  /** The proxy's own clock. */
+  issuedAt: z.iso.datetime(),
+  issuer: z.strictObject({ name: z.string(), version: z.string(), kid: z.string() }),
+  toolName: z.string(),
+};
+
+const proxyReceiptSeal = {
+  sealSha256: Sha256DigestSchema,
+  signature: z.strictObject({ ...ReceiptSignatureSchema.shape, kid: z.string() }),
+};
+
+/** Written before the proxy acts: what it was asked, and what it decided. */
+export const ProxyDecisionReceiptSchema = z.strictObject({
+  ...proxyReceiptFields,
+  kind: z.literal("decision"),
+  /** sha256 of the canonical JSON of the tool arguments. */
+  argsSha256: Sha256DigestSchema,
+  /** The state snapshot the decision used; null when it could not be read. */
+  state: z
+    .strictObject({ stateVersion: z.string(), sha256: Sha256DigestSchema })
+    .nullable(),
+  /** The policy that decided; null when none did. */
+  policy: z.strictObject({ endpoint: z.string(), policyHash: z.string() }).nullable(),
+  decision: z.enum(["allow", "deny", "quarantine", "not_evaluated"]),
+  /** The policy's reason code, or GUARD_OFF, STATE_UNREADABLE or PROXY_ERROR. */
+  reasonCode: ProxyReceiptCodeSchema,
+  action: z.enum(["forward", "block"]),
+  ...proxyReceiptSeal,
+});
+export type ProxyDecisionReceipt = z.infer<typeof ProxyDecisionReceiptSchema>;
+
+/** Written after a forwarded call: what the chart answered and the agent got. */
+export const ProxyOutcomeReceiptSchema = z.strictObject({
+  ...proxyReceiptFields,
+  kind: z.literal("outcome"),
+  decisionSealSha256: Sha256DigestSchema,
+  /**
+   * returned: the chart's answer went to the agent. withheld: the chart
+   * answered and the proxy kept it back. chart_error: the chart refused or
+   * failed. no_answer: no full answer came, so the chart may still have acted.
+   * not_sent: the proxy rejected the arguments and sent nothing.
+   */
+  result: z.enum(["returned", "withheld", "chart_error", "no_answer", "not_sent"]),
+  reasonCode: ProxyReceiptCodeSchema.nullable(),
+  chartStatus: z.number().int().nullable(),
+  /** sha256 of the chart's response body, when one arrived. */
+  responseSha256: Sha256DigestSchema.nullable(),
+  ...proxyReceiptSeal,
+});
+export type ProxyOutcomeReceipt = z.infer<typeof ProxyOutcomeReceiptSchema>;
+
+/** One line of the file `tear-health fhir-mcp --receipts` writes. */
+export const ProxyReceiptSchema = z.discriminatedUnion("kind", [
+  ProxyDecisionReceiptSchema,
+  ProxyOutcomeReceiptSchema,
+]);
+export type ProxyReceipt = z.infer<typeof ProxyReceiptSchema>;
+
 // ============================================================================
 // 5. Agent Adapter Contract (20-line TS Function or stdio MCP)
 // ============================================================================

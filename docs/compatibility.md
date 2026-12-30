@@ -5,6 +5,7 @@
 | Surface | Version | Breaking-change rule |
 | --- | --- | --- |
 | Compliance receipt JSON | `$schema` v0.1 | Changing a required field, digest meaning, or seal input requires a new schema version and a migration note. |
+| Proxy receipt JSON | `$schema` v0.1 | Same rule as the compliance receipt. Unknown fields are rejected, so adding one also needs a new schema version. |
 | Simulation trace | `SimulationTraceSchema` | Schema changes ship with a `schema_version` bump and updated conformance fixtures. |
 | CLI flags and exit codes | `tear-health 0.1.x` | Removing or renaming a flag is a breaking change; add a new flag, migrate callers, then remove. |
 | Replay tokens | `tpbt2_` from property checks, replayed by `tear-health replay`; `tpbt1_` from the model tests in `tear/`, replayed by `tear test` | Token format is owned by `@anomaly/tear`; do not hand-edit tokens. |

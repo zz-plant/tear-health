@@ -9,6 +9,7 @@ Report vulnerabilities privately through GitHub Security Advisories for this rep
 ## Trust boundaries
 
 - Receipt seals are unkeyed SHA-256 content digests unless signed with `--sign-key` (ed25519). A seal proves integrity against accidental edits, not authenticity; verify signatures against a trusted public key out of band.
+- Proxy receipts (`fhir-mcp --sign-key --receipts`) are signed and chained. Anyone who can read the key can sign a new history, and receipts cut off the end of the file aren't noticed. Keep the key and the file where the agent can't reach them ([limits](docs/fhir-mcp-proxy.md#what-a-receipt-doesnt-show)).
 - Replay tokens (`tpbt2_`) are integrity-bound by `@anomaly/tear` but are not signatures. Use them for reproducibility, not non-repudiation.
 - The modulo guard is an in-process policy boundary, not a sandbox. Do not treat it as a network/OS security control.
 - Statutory catalog text is informational, not legal advice.

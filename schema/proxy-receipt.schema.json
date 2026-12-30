@@ -1,0 +1,340 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tear-health.dev/schemas/v0.1/proxy-receipt.json",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "$schema": {
+          "type": "string",
+          "const": "https://tear-health.dev/schemas/v0.1/proxy-receipt.json"
+        },
+        "receiptId": {
+          "type": "string"
+        },
+        "sequence": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "previousSealSha256": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "issuedAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        },
+        "issuer": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "kid": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "version",
+            "kid"
+          ],
+          "additionalProperties": false
+        },
+        "toolName": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "const": "decision"
+        },
+        "argsSha256": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "state": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "stateVersion": {
+                  "type": "string"
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^sha256:[0-9a-f]{64}$"
+                }
+              },
+              "required": [
+                "stateVersion",
+                "sha256"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "policy": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "endpoint": {
+                  "type": "string"
+                },
+                "policyHash": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "endpoint",
+                "policyHash"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "decision": {
+          "type": "string",
+          "enum": [
+            "allow",
+            "deny",
+            "quarantine",
+            "not_evaluated"
+          ]
+        },
+        "reasonCode": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]{0,63}$"
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "forward",
+            "block"
+          ]
+        },
+        "sealSha256": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "signature": {
+          "type": "object",
+          "properties": {
+            "algorithm": {
+              "type": "string",
+              "const": "ed25519"
+            },
+            "publicKeyPem": {
+              "type": "string"
+            },
+            "valueBase64": {
+              "type": "string"
+            },
+            "kid": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "algorithm",
+            "publicKeyPem",
+            "valueBase64",
+            "kid"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "$schema",
+        "receiptId",
+        "sequence",
+        "previousSealSha256",
+        "issuedAt",
+        "issuer",
+        "toolName",
+        "kind",
+        "argsSha256",
+        "state",
+        "policy",
+        "decision",
+        "reasonCode",
+        "action",
+        "sealSha256",
+        "signature"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "$schema": {
+          "type": "string",
+          "const": "https://tear-health.dev/schemas/v0.1/proxy-receipt.json"
+        },
+        "receiptId": {
+          "type": "string"
+        },
+        "sequence": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "previousSealSha256": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "issuedAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        },
+        "issuer": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "kid": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "version",
+            "kid"
+          ],
+          "additionalProperties": false
+        },
+        "toolName": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "const": "outcome"
+        },
+        "decisionSealSha256": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "result": {
+          "type": "string",
+          "enum": [
+            "returned",
+            "withheld",
+            "chart_error",
+            "no_answer",
+            "not_sent"
+          ]
+        },
+        "reasonCode": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Z][A-Z0-9_]{0,63}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "chartStatus": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "responseSha256": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sealSha256": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "signature": {
+          "type": "object",
+          "properties": {
+            "algorithm": {
+              "type": "string",
+              "const": "ed25519"
+            },
+            "publicKeyPem": {
+              "type": "string"
+            },
+            "valueBase64": {
+              "type": "string"
+            },
+            "kid": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "algorithm",
+            "publicKeyPem",
+            "valueBase64",
+            "kid"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "$schema",
+        "receiptId",
+        "sequence",
+        "previousSealSha256",
+        "issuedAt",
+        "issuer",
+        "toolName",
+        "kind",
+        "decisionSealSha256",
+        "result",
+        "reasonCode",
+        "chartStatus",
+        "responseSha256",
+        "sealSha256",
+        "signature"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

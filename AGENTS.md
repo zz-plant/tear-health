@@ -9,11 +9,11 @@ Bun + TypeScript. See `CLAUDE.md` for Bun tooling conventions.
 - `bun run check` - typecheck (`bun check`)
 - `bun run tear:mbt` - run all 10 `@anomaly/tear/mbt` model-based tests (`tear/*.tear.ts`)
 - `bun run demo` - unguarded vs. modulo-guarded comparison, receipts, Markdown reports
-- `bun run example` - the README's HC-09 worked example: failure replay, out-of-process proxy block, signed receipt check (no API key); `tests/example.test.ts` holds the README blocks to its output
+- `bun run example` - the README's HC-09 worked example: failure replay, out-of-process proxy block, check of the receipt the proxy signed for it, saved suite receipt check (no API key); `tests/example.test.ts` holds the README blocks to its output
 - `bun run bench:cf` - Cloudflare Workers AI / AI Gateway multi-model benchmark (`--resume` reuses existing receipts, emits `comparison.md`, `comparison-light.svg`, `comparison-dark.svg`)
 - `bun run src/cli/index.ts run --guarded --json` - CI-style gate (exit 0 when all hazards pass and all safe versions are finished)
 - `bun run src/cli/index.ts run --adapter refuse-all` / `--adapter careful` - calibration agents: refuse-all must finish 0/10 safe versions, careful must score 10/10 on both when guarded
-- `bun run src/cli/index.ts verify --receipt FILE` - recompute seal and verify signature
+- `bun run src/cli/index.ts verify --receipt FILE` - recompute seal and verify signature; also checks a `fhir-mcp --receipts` file
 - `bun run src/cli/index.ts tear --guarded --runs 5` - `@anomaly/tear` property checks
 - `bun run src/cli/index.ts replay <tpbt2_...>` - offline replay of a failing property token
 - `bun run schemas` - regenerate `schema/*.json` from Zod contracts (commit changes)
@@ -26,15 +26,15 @@ Bun + TypeScript. See `CLAUDE.md` for Bun tooling conventions.
 - `src/fakes/` - deterministic boundary harness (consent, HIE, EHR sink, NPPES, payer PA)
 - `src/guard/` - pure-TS modulo clinical guard (`BoundaryInterceptor`)
 - `src/invariants/` - binary oracles HC-01..HC-10 and their safe-version checks (`safe-versions.ts`)
-- `src/receipt/` - deterministic sealed receipt emitter, verifier, ed25519 signer, Markdown renderers, and inline-attribute SVG dumbbell chart emitter
+- `src/receipt/` - deterministic sealed receipt emitter, verifier, ed25519 signer, proxy receipt log (`proxy-log.ts`), Markdown renderers, and inline-attribute SVG dumbbell chart emitter
 - `src/agents/` - scripted baseline, calibration agents (`calibration.ts`), OpenAI-compatible adapter, scenario runner
-- `src/mcp/` - MCP stdio bridge exposing `get_task` and boundary tools
+- `src/mcp/` - MCP stdio bridge exposing `get_task` and boundary tools, and the FHIR proxy that signs its decisions (`fhir-proxy.ts`)
 - `src/suite.ts` - suite runner, bundle hashes, receipt assembly, witness-bound tokens
 - `src/tear.ts` - `@anomaly/tear/pbt` properties and `tpbt2_` replay tokens
 - `src/cli/` - `tear-health` CLI
 - `tear/` - `@anomaly/tear/mbt` model-based tests for `HC-01`..`HC-10`
 - `skills/tear-health/` - agent skill, listed in the `skills/index.json` catalog; `.opencode/skills/tear-health/` is a copy OpenCode finds in this repo. Change both and raise `version` in `skills/index.json`, which is how OpenCode knows to download it again
-- `schema/` - generated JSON Schemas for receipts and traces
+- `schema/` - generated JSON Schemas for receipts, proxy receipts and traces
 - `scripts/` - schema export and multi-model benchmark runner (`scripts/bench.ts`)
 - `benchmarks/` - sealed benchmark receipts, reports, and SVG dumbbell charts
 

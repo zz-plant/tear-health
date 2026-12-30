@@ -1,10 +1,4 @@
-import {
-  createPrivateKey,
-  createPublicKey,
-  generateKeyPairSync,
-  sign,
-  verify,
-} from "node:crypto";
+import { generateKeyPairSync } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
@@ -26,6 +20,7 @@ import {
   type BuildReceiptBindingInput,
   type ReceiptBindingVerification,
 } from "./binding.ts";
+import { checkSealSignature, loadSigningKey, signSeal } from "./signature.ts";
 
 /** Deterministic default timestamp so receipts/seals are reproducible by default. */
 export const DEFAULT_RECEIPT_TIMESTAMP = "1970-01-01T00:00:00.000Z";
@@ -246,38 +241,15 @@ export function verifyComplianceReceipt(
   let signatureKidMatches = true;
   if (receipt.signature) {
     signaturePresent = true;
-    try {
-      const publicKey = createPublicKey(receipt.signature.publicKeyPem);
-      signatureValid = verify(
-        null,
-        Buffer.from(receipt.sealSha256, "utf8"),
-        publicKey,
-        Buffer.from(receipt.signature.valueBase64, "base64"),
-      );
-      if (!signatureValid) errors.push("ed25519 signature is invalid");
-      const expectedKid = deriveKid(receipt.signature.publicKeyPem);
-      if (receipt.signature.kid) {
-        signatureKid = receipt.signature.kid;
-        if (receipt.signature.kid !== expectedKid) {
-          signatureKidMatches = false;
-          errors.push("signature kid does not match embedded public key");
-        }
-        if (options.trustedKids && !options.trustedKids.includes(receipt.signature.kid)) {
-          errors.push(`signature kid is not trusted (unknown kid: ${receipt.signature.kid})`);
-        }
-      } else {
-        signatureKid = expectedKid;
-        if (options.trustedKids && !options.trustedKids.includes(expectedKid)) {
-          errors.push(`signature kid is not trusted (unknown kid: ${expectedKid})`);
-        }
-      }
-    } catch (error) {
-      signatureValid = false;
-      signatureKidMatches = false;
-      errors.push(
-        `signature: ${error instanceof Error ? error.message : String(error)}`,
-      );
-    }
+    const check = checkSealSignature(
+      receipt.sealSha256,
+      receipt.signature,
+      options.trustedKids,
+    );
+    signatureValid = check.valid;
+    signatureKid = check.kid;
+    signatureKidMatches = check.kidMatches;
+    errors.push(...check.errors);
   }
 
   const kidTrusted =
@@ -319,10 +291,8 @@ export function signComplianceReceipt(
   privateKeyPem: string,
   options: SignReceiptOptions = {},
 ): ComplianceReceipt {
-  const privateKey = createPrivateKey(privateKeyPem);
-  const publicKey = createPublicKey(privateKey);
-  const publicKeyPem = publicKey.export({ type: "spki", format: "pem" }).toString();
-  const kid = options.kid ?? deriveKid(publicKeyPem);
+  const key = loadSigningKey(privateKeyPem);
+  const kid = options.kid ?? key.kid;
 
   // When a binding exists, record the signing key id and re-seal so the seal
   // and signature cover the issuer metadata.
@@ -349,15 +319,9 @@ export function signComplianceReceipt(
     });
   }
 
-  const value = sign(null, Buffer.from(sealed.sealSha256, "utf8"), privateKey);
   return ComplianceReceiptSchema.parse({
     ...sealed,
-    signature: {
-      algorithm: "ed25519" as const,
-      publicKeyPem,
-      valueBase64: value.toString("base64"),
-      kid,
-    },
+    signature: signSeal(sealed.sealSha256, key, kid),
   });
 }
 

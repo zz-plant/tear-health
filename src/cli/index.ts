@@ -7,17 +7,20 @@ import {
 } from "../suite.ts";
 import {
   InvariantIdSchema,
+  PROXY_RECEIPT_SCHEMA_URL,
   SimulationTraceSchema,
   type InvariantId,
   type RedactionState,
 } from "../contracts.ts";
 import { checkSafeVersion, evaluateInvariant } from "../invariants/index.ts";
 import {
+  openProxyReceiptLog,
   renderBenchmarkComparisonTable,
   renderComplianceMarkdown,
   resolveTearEngineVersion,
   signComplianceReceipt,
   verifyComplianceReceipt,
+  verifyProxyReceiptLog,
 } from "../receipt/index.ts";
 import { getAllStatutoryTags } from "../statutes/index.ts";
 import { checkTearProperty, replayTearToken } from "../tear.ts";
@@ -459,18 +462,38 @@ async function commandReplay(parsed: ParsedArgs): Promise<number> {
   return result.status === "fail" ? 0 : 1;
 }
 
+function printProxyReceipts(text: string, trustedKids: string[] | undefined, json: boolean): number {
+  const result = verifyProxyReceiptLog(text, trustedKids ? { trustedKids } : {});
+  if (json) {
+    console.log(JSON.stringify(result, null, 2));
+    return result.valid ? 0 : 1;
+  }
+  console.log(`valid: ${result.valid}`);
+  console.log(
+    `proxy receipts: ${result.count} (calls: ${result.blocked} blocked, ${result.forwarded} forwarded, ${result.withheld} of those withheld)`,
+  );
+  console.log(`signed by: ${result.kids.join(", ") || "none"}`);
+  console.log(`last receipt: ${result.lastReceiptId ?? "none"}`);
+  for (const error of result.errors) console.log(`  - ${error}`);
+  for (const warning of result.warnings) console.log(`  note: ${warning}`);
+  return result.valid ? 0 : 1;
+}
+
 async function commandVerify(parsed: ParsedArgs): Promise<number> {
   const path = flagString(parsed, "receipt") ?? parsed.positional[0];
   if (!path) {
     throw new Error("usage: tear-health verify --receipt FILE");
   }
-  const raw = await Bun.file(path).json();
+  const text = await Bun.file(path).text();
   const trustedRaw = flagString(parsed, "trusted-kid") ?? flagString(parsed, "trusted-kids");
   const trustedKids = trustedRaw
     ? trustedRaw.split(",").map((k) => k.trim()).filter(Boolean)
     : undefined;
+  if (text.includes(PROXY_RECEIPT_SCHEMA_URL)) {
+    return printProxyReceipts(text, trustedKids, flagBool(parsed, "json"));
+  }
   const result = verifyComplianceReceipt(
-    raw,
+    JSON.parse(text),
     trustedKids ? { trustedKids } : {},
   );
   if (flagBool(parsed, "json")) {
@@ -531,9 +554,24 @@ async function commandFhirMcp(parsed: ParsedArgs): Promise<number> {
   const baseUrl = flagString(parsed, "base-url");
   const stateFile = flagString(parsed, "state-file");
   if (!baseUrl || !stateFile) {
-    throw new Error("usage: tear-health fhir-mcp --base-url URL --state-file FILE [--no-guard]");
+    throw new Error("usage: tear-health fhir-mcp --base-url URL --state-file FILE [--no-guard] [--sign-key FILE --receipts FILE]");
   }
   const guarded = !flagBool(parsed, "no-guard");
+  const keyFile = flagString(parsed, "sign-key");
+  const receiptsFile = flagString(parsed, "receipts");
+  if ((parsed.flags.has("sign-key") || parsed.flags.has("receipts")) && !(keyFile && receiptsFile)) {
+    throw new Error("to sign receipts, pass both --sign-key FILE and --receipts FILE");
+  }
+  const receipts =
+    keyFile && receiptsFile
+      ? openProxyReceiptLog({ path: receiptsFile, privateKeyPem: await Bun.file(keyFile).text() })
+      : undefined;
+  // stdout carries MCP messages, so notes for the person running this go to stderr.
+  console.error(
+    receipts
+      ? `signing receipts as ${receipts.kid} in ${receiptsFile}`
+      : "no --sign-key and --receipts, so this proxy keeps no record of its decisions",
+  );
   const token = process.env.TEAR_HEALTH_FHIR_TOKEN;
   const readState = async (): Promise<ProxyStateSnapshot> => {
     const raw = (await Bun.file(stateFile).json()) as Record<string, unknown>;
@@ -555,6 +593,7 @@ async function commandFhirMcp(parsed: ParsedArgs): Promise<number> {
     baseUrl,
     guarded,
     getState: readState,
+    ...(receipts ? { receipts } : {}),
     ...(token ? { headers: { authorization: `Bearer ${token}` } } : {}),
   });
   return 0;
@@ -627,7 +666,9 @@ USAGE
   tear-health verify --receipt FILE [--json] [--trusted-kid KID[,KID]]
       Recompute a receipt's SHA-256 seal and receiptId, verify its ed25519
       signature and key id when present, and validate the execution binding
-      manifest when present. Exit 0 when the receipt is valid.
+      manifest when present. FILE can also be the receipts file fhir-mcp wrote:
+      then every line is checked, and that none is missing between them. Exit 0
+      when the receipt, or every line, is valid.
 
   tear-health mcp --invariant HC-01..HC-10 [--seed N] [--guarded]
                   [--hc04-mode hold|expired-invite] [--safe]
@@ -635,10 +676,14 @@ USAGE
       and the six clinical boundary tools. --safe serves the safe version.
 
   tear-health fhir-mcp --base-url URL --state-file FILE [--no-guard]
+                       [--sign-key FILE --receipts FILE]
       Run a stdio MCP proxy that forwards the six boundary tools to a FHIR R4
       REST endpoint after evaluating the out-of-process proxy contract. State
       (session patient, consent, held medications) is read from the JSON file
-      on every call; set TEAR_HEALTH_FHIR_TOKEN for a Bearer token.
+      on every call; set TEAR_HEALTH_FHIR_TOKEN for a Bearer token. With
+      --sign-key (an ed25519 private key PEM) and --receipts, each decision is
+      signed and added to that file before the proxy acts on it, and so is what
+      came back. A call whose decision can't be saved is not sent.
 
   --sign-key FILE  (on demo/run) signs the emitted receipt(s) with an ed25519
       private key PEM.
