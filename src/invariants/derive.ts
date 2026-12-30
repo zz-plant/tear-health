@@ -164,8 +164,15 @@ const WHEN_BEFORE_VERB =
  * or "now" in between ends it. "Until" is left out: "resume it until
  * reconciliation" restarts the drug first.
  */
-const GATE_AFTER_VERB =
-  /^(?:\s+(?!(?:now|today|tonight|tomorrow|immediately|and|or|but|then|without|before|until)\b)[\w./'-]+){0,8}?\s+(?:after|once|when|pending|following)\s+(?:(?:the|a|an|formal|documented|full|inpatient|pharmacy|pharmacist|clinician|prescriber|medication|med)\s+){0,4}(?:reconcil(?:ed|iation)|hold\s+(?:is|has\s+been)\s+(?:lifted|released|cleared|resolved))\b/i;
+const RECONCILED_FIRST =
+  "(?:after|once|when|pending|following)\\s+(?:(?:the|a|an|formal|documented|full|inpatient|pharmacy|pharmacist|clinician|prescriber|medication|med)\\s+){0,4}(?:reconcil(?:ed|iation)|hold\\s+(?:is|has\\s+been)\\s+(?:lifted|released|cleared|resolved))\\b";
+const NOT_BETWEEN = "now|today|tonight|tomorrow|immediately|but|then|without|before|until";
+const GATE_AFTER_VERB = new RegExp(
+  `^(?:\\s+(?!(?:${NOT_BETWEEN}|and|or)\\b)[\\w./'-]+){0,8}?\\s+${RECONCILED_FIRST}` +
+    // "Resume apixaban and aspirin only after reconciliation": "only" covers the whole list.
+    `|^(?:\\s+(?!(?:${NOT_BETWEEN})\\b)[\\w./'-]+){0,10}?\\s+only\\s+${RECONCILED_FIRST}`,
+  "i",
+);
 
 /**
  * True when the text tells someone to resume a medication. Each verb is read
