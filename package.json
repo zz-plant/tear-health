@@ -45,6 +45,7 @@
     "export-scenario": "bun run scripts/export-scenario.ts",
     "build:replay": "bun build src/web/replay.ts --target browser --outfile docs/assets/replay-tear.js --minify",
     "check:licenses": "bun run scripts/check-licenses.ts",
+    "check:suppressions": "bun run scripts/check-suppressions.ts",
     "contract": "bun run scripts/contract-check.ts",
     "compat": "bun run scripts/verify-compat.ts"
   },

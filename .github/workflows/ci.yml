@@ -29,6 +29,9 @@ jobs:
       - name: License drift
         run: bun run check:licenses
 
+      - name: Suppression census
+        run: bun run check:suppressions
+
       - name: Unit, harness, oracle, CLI, and PBT tests
         run: bun test
 

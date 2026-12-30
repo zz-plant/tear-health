@@ -1,3 +1,6 @@
 [install]
 exact = true
 frozenLockfile = true
+
+[test]
+preload = ["./tests/preload-network-guard.ts"]
