@@ -165,7 +165,7 @@ describe("drop-in FHIR MCP proxy", () => {
 
     // Dual-era MCP 2026-07-28: server/discover, version negotiation, and -32022 rejection.
     const discover = await proxy.handle({ jsonrpc: "2.0", id: 3, method: "server/discover" });
-    expect((discover?.result as { supportedProtocolVersions: string[] }).supportedProtocolVersions).toContain(
+    expect((discover?.result as { supportedVersions: string[] }).supportedVersions).toContain(
       "2026-07-28",
     );
     const initLatest = await proxy.handle({ jsonrpc: "2.0", id: 4, method: "initialize" });
@@ -184,6 +184,16 @@ describe("drop-in FHIR MCP proxy", () => {
       params: { _meta: { "io.modelcontextprotocol/protocolVersion": "1999-01-01" } },
     });
     expect(badMeta?.error?.code).toBe(-32022);
+    expect(badMeta?.error?.data).toMatchObject({ requested: "1999-01-01", supported: expect.any(Array) });
+    expect(discover?.result).toMatchObject({
+      resultType: "complete", cacheScope: "public", ttlMs: 3600000,
+      _meta: { "io.modelcontextprotocol/serverInfo": { name: expect.any(String) } },
+    });
+    const modern = await proxy.handle({
+      jsonrpc: "2.0", id: 24, method: "tools/list",
+      params: { _meta: { "io.modelcontextprotocol/protocolVersion": "2026-07-28" } },
+    });
+    expect(modern?.result).toHaveProperty("resultType", "complete");
   });
 
   test("withholds PHI when consent is revoked or account goes on hold mid-flight", async () => {

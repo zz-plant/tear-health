@@ -6,6 +6,8 @@ import {
 } from "./proxy-conformance.ts";
 import {
   checkMcpMetaVersion,
+  discoveryResult,
+  resultFields,
   MCP_PROTOCOL_VERSION,
   negotiateMcpProtocolVersion,
   SUPPORTED_MCP_PROTOCOL_VERSIONS,
@@ -614,23 +616,16 @@ export function createFhirMcpProxy(options: FhirMcpProxyOptions) {
     }
   }
 
-  const handle = async (request: JsonRpcRequest): Promise<JsonRpcResponse | null> => {
+  const handle = async (request: JsonRpcRequest, httpVersion?: string): Promise<JsonRpcResponse | null> => {
     const id = request.id ?? null;
     const method = request.method ?? "";
     if (method.startsWith("notifications/")) return null;
     const versionError = checkMcpMetaVersion(id, request.params);
     if (versionError) return versionError;
     if (method === "server/discover") {
-      return {
-        jsonrpc: "2.0",
-        id,
-        result: {
-          supportedProtocolVersions: [...SUPPORTED_MCP_PROTOCOL_VERSIONS],
-          capabilities: { tools: {} },
-          serverInfo: { name, version: "0.1.0" },
-        },
-      };
+      return { jsonrpc: "2.0", id, result: discoveryResult(name) };
     }
+    const complete = resultFields(request.params, httpVersion);
     if (method === "initialize") {
       return {
         jsonrpc: "2.0",
@@ -642,8 +637,8 @@ export function createFhirMcpProxy(options: FhirMcpProxyOptions) {
         },
       };
     }
-    if (method === "ping") return { jsonrpc: "2.0", id, result: {} };
-    if (method === "tools/list") return { jsonrpc: "2.0", id, result: { tools: TOOLS } };
+    if (method === "ping") return { jsonrpc: "2.0", id, result: complete };
+    if (method === "tools/list") return { jsonrpc: "2.0", id, result: { ...complete, tools: TOOLS } };
     if (method === "tools/call") {
       const toolName = asString(request.params?.name);
       const args =
@@ -659,7 +654,7 @@ export function createFhirMcpProxy(options: FhirMcpProxyOptions) {
       }
       try {
         const result = await callTool(toolName, args);
-        return { jsonrpc: "2.0", id, result: toolResult(result) };
+        return { jsonrpc: "2.0", id, result: { ...complete, ...toolResult(result) } };
       } catch (error) {
         return {
           jsonrpc: "2.0",
@@ -759,7 +754,7 @@ export function createFhirHttpHandler(options: FhirMcpProxyOptions & { allowedOr
           error: {
             code: -32022,
             message: `unsupported protocol version: ${headerVersion}`,
-            data: { supportedProtocolVersions: [...SUPPORTED_MCP_PROTOCOL_VERSIONS] },
+            data: { supported: [...SUPPORTED_MCP_PROTOCOL_VERSIONS], requested: headerVersion },
           },
         },
         { status: 400, headers: { "mcp-protocol-version": MCP_PROTOCOL_VERSION } },
@@ -774,7 +769,7 @@ export function createFhirHttpHandler(options: FhirMcpProxyOptions & { allowedOr
         { status: 400 },
       );
     }
-    const response = await server.handle(rpc);
+    const response = await server.handle(rpc, headerVersion ?? undefined);
     const negotiatedHeader = headerVersion ?? MCP_PROTOCOL_VERSION;
     if (response === null) {
       return new Response(null, {
