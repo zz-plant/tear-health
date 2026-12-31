@@ -139,7 +139,7 @@ export function buildComplianceReceipt(
 function unsignedReceiptPayload(
   receipt: ComplianceReceipt,
 ): Record<string, unknown> {
-  const { receiptId: _receiptId, sealSha256: _sealSha256, signature: _sig, ...unsigned } =
+  const { receiptId: _receiptId, sealSha256: _sealSha256, signature: _sig, projectContact: _contact, ...unsigned } =
     receipt;
   return unsigned;
 }
@@ -314,6 +314,7 @@ export function signComplianceReceipt(
     const { sealSha256, receiptId } = sealUnsignedPayload(unsigned);
     sealed = ComplianceReceiptSchema.parse({
       ...unsigned,
+      ...(receipt.projectContact ? { projectContact: receipt.projectContact } : {}),
       receiptId,
       sealSha256,
     });

@@ -542,8 +542,12 @@ export const BenchmarkMetadataSchema = z.object({
 });
 export type BenchmarkMetadata = z.infer<typeof BenchmarkMetadataSchema>;
 
+export const PROJECT_CONTACT = "mailto:kanav@kanav.net";
+
 export const ComplianceReceiptSchema = z.object({
   $schema: z.literal("https://tear-health.dev/schemas/v0.1/compliance-receipt.json"),
+  // A fixed display label for CLI exports, separate from the issuer and sealed evidence.
+  projectContact: z.literal(PROJECT_CONTACT).optional(),
   receiptId: z.string(),
   generatedAt: z.string(),
   tearHealthVersion: z.literal("0.1.0"),

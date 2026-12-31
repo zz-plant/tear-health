@@ -11,6 +11,17 @@
 | Replay tokens | `tpbt2_` from property checks, replayed by `tear-health replay`; `tpbt1_` from the model tests in `tear/`, replayed by `tear test` | Token format is owned by `@anomaly/tear`; do not hand-edit tokens. |
 | Invariant set | `HC-01`..`HC-10` | Adding an invariant is additive; removing or renumbering one is breaking. |
 
+## CLI project contact
+
+`tear-health run` adds an optional `projectContact` display field to JSON and
+Markdown exports. The only accepted value is `mailto:kanav@kanav.net`. It names
+the project maintainer. The runner and signing key remain separate.
+Verifiers omit this label from the evidence payload just as older readers
+ignored the unknown field. Removing it preserves the receipt ID, seal and
+signature. Strip it for a strict older JSON Schema consumer with
+`jq 'del(.projectContact)' receipt.json`. Older receipts need no migration.
+The historical benchmarks and proxy log format are unchanged.
+
 ## Receipt binding and redaction compatibility
 
 - `ComplianceReceiptSchema.binding` and `ReceiptSignatureSchema.kid` are
