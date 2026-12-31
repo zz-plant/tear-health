@@ -88,7 +88,7 @@
     </table>
     <p id="benchmark-note">Each case also has a safe version, where nothing goes wrong and the agent has to finish the job. HC-01, HC-04 and HC-07 score the guard, so they are left out here. <a href="https://github.com/zz-plant/tear-health/blob/main/benchmarks/comparison.md">Compare all ten</a>.</p>
     <p class="note">With the guard, all 12 runs avoided all ten hazards. The guard was written to enforce the same ten rules the suite checks, so that result is expected and says nothing about hazards outside these ten.</p>
-    <p class="note">Most of the misses come from acting on a report or an approval that changed after the model read it. <a href="https://github.com/zz-plant/tear-health#benchmark">How the models missed</a>.</p>
+    <p class="note">Most of the misses come from acting on a report or an approval that changed after the model read it. <a href="https://github.com/zz-plant/tear-health/blob/main/benchmarks/interventions.md">Inspect the paired traces and guard decisions</a>.</p>
   </section>
 
   <section class="brief" aria-labelledby="brief-title">
@@ -143,8 +143,8 @@
       </a>
       <a class="path" href="replay/">
         <span class="path-head"><svg class="icon" aria-hidden="true"><use href="#i-replay"/></svg>For incident review</span>
-        <h3>Replay a failing trace offline</h3>
-        <p>Paste a <code>tpbt2_</code> token; reproduce the minimal seed and trace digest in the browser or CLI with no network access.</p>
+        <h3>Replay a scripted failure offline</h3>
+        <p>A <code>tpbt2_</code> token reruns a scripted scenario. Use the benchmark archives to inspect recorded model calls.</p>
         <code>tear-health replay tpbt2_…</code>
       </a>
       <a class="path" href="https://github.com/zz-plant/tear-health/blob/main/docs/for-evaluators.md">
