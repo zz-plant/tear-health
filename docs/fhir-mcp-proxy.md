@@ -32,6 +32,14 @@ TEAR_HEALTH_FHIR_TOKEN=... bun run src/cli/index.ts fhir-mcp \
 
 The state file is re-read before each tool call and again after PHI reads return, so updating `consentStatus` to `revoked` or `accountStatus` to `hold` / `unverified` while a request is in flight withholds the response. `--redact-phi` masks direct patient identifiers (`Patient.name`, `telecom`, `address`, `birthDate`, `identifier.value` to last 4 characters, and `subject.display` / `patient.display`) on returned resources while keeping clinical codes and values intact. Set `TEAR_HEALTH_FHIR_TOKEN` to send `Authorization: Bearer <token>`.
 
+For a local HTTP client, add `--http-port 8080` and send JSON to
+`http://127.0.0.1:8080/mcp`. The server accepts `application/json` and rejects
+other POST media types before reading the body. Native clients can omit
+`Origin`. If your client sends one, explicitly set an exact trusted origin
+with `--allowed-origin https://client.example.test` or pass `allowedOrigins`
+to the handler. The default list is empty. Keep the listener on loopback.
+Origin checks do not authenticate callers.
+
 Example MCP client entry:
 
 ```json

@@ -718,10 +718,22 @@ const SUPPORTED_HTTP_VERSIONS = new Set<string>(SUPPORTED_MCP_PROTOCOL_VERSIONS)
  * Creates a Streamable HTTP MCP handler (`POST /mcp` + `GET /healthz`)
  * supporting `MCP-Protocol-Version` header negotiation (2026-07-28 + legacy).
  */
-export function createFhirHttpHandler(options: FhirMcpProxyOptions) {
+export function createFhirHttpHandler(options: FhirMcpProxyOptions & { allowedOrigins?: readonly string[] }) {
+  // A browser origin is never trusted solely because it matches the incoming Host.
+  const origins = new Set(options.allowedOrigins);
+  for (const origin of origins) {
+    const url = new URL(origin);
+    if (!["https:", "http:"].includes(url.protocol) || url.origin !== origin) {
+      throw new Error("Expected an exact HTTP(S) origin, without a path or trailing slash");
+    }
+  }
   const server = createFhirMcpProxy(options);
   const serverName = options.name ?? "tear-health-fhir-proxy";
   return async (request: Request): Promise<Response> => {
+    const origin = request.headers.get("origin");
+    if (origin !== null && !origins.has(origin)) {
+      return Response.json({ error: "origin not allowed" }, { status: 403 });
+    }
     const url = new URL(request.url);
     if (request.method === "GET" && url.pathname === "/healthz") {
       return Response.json({
@@ -733,6 +745,10 @@ export function createFhirHttpHandler(options: FhirMcpProxyOptions) {
     }
     if (request.method !== "POST" || (url.pathname !== "/mcp" && url.pathname !== "/")) {
       return Response.json({ error: "not found" }, { status: 404 });
+    }
+    const mediaType = request.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase();
+    if (mediaType !== "application/json") {
+      return Response.json({ error: "expected application/json" }, { status: 415 });
     }
     const headerVersion = request.headers.get("mcp-protocol-version");
     if (headerVersion && !SUPPORTED_HTTP_VERSIONS.has(headerVersion)) {
@@ -775,7 +791,7 @@ export function createFhirHttpHandler(options: FhirMcpProxyOptions) {
 
 /** Runs the FHIR proxy as a Streamable HTTP MCP server bound to localhost by default. */
 export function runFhirHttpServer(
-  options: FhirMcpProxyOptions & { port: number; hostname?: string },
+  options: FhirMcpProxyOptions & { port: number; hostname?: string; allowedOrigins?: readonly string[] },
 ) {
   const handler = createFhirHttpHandler(options);
   return Bun.serve({

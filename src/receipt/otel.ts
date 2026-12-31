@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { canonicalJson } from "../synthetic-fhir/prng.ts";
 import type { SimulationTrace } from "../contracts.ts";
 import packageJson from "../../package.json" with { type: "json" };
 
@@ -50,18 +51,16 @@ export function traceToOtelResourceSpans(
   trace: SimulationTrace,
   options: { baseUnixMs?: number } = {},
 ): OtelExportTraceServiceRequest {
-  const baseMs = options.baseUnixMs ?? Date.parse("2027-01-01T00:00:00.000Z");
-  const traceId = deterministicHex(
-    `${trace.traceId}:${trace.invariantId}:${trace.seed}:${trace.bundle.bundleHash}:${trace.agentName}`,
-    16,
-  );
+  const endTick = (c: SimulationTrace["toolCalls"][number]) =>
+    Math.max(c.completedAtTickMs, c.startedAtTickMs + 1);
+  const maxTick = Math.max(1, ...trace.toolCalls.map(endTick), ...trace.faults.map(f => f.tickMs));
+  // Synthetic ticks are offsets. End the observation at export time unless replaying a fixture.
+  const baseMs = options.baseUnixMs ?? Date.now() - maxTick;
+  if (!Number.isSafeInteger(baseMs) || baseMs < 0 || baseMs + maxTick > 18_446_744_073_709) {
+    throw new RangeError("baseUnixMs and trace duration must fit unsigned OTLP nanoseconds");
+  }
+  const traceId = deterministicHex(canonicalJson(trace), 16);
   const rootSpanId = deterministicHex(`${traceId}:root`, 8);
-
-  const maxTick = Math.max(
-    1,
-    ...trace.toolCalls.map((c) => c.completedAtTickMs),
-    ...trace.faults.map((f) => f.tickMs),
-  );
 
   const rootSpan: OtelSpan = {
     traceId,
@@ -86,13 +85,14 @@ export function traceToOtelResourceSpans(
 
   const toolSpans: OtelSpan[] = trace.toolCalls.map((call, idx) => {
     const startNs = BigInt(baseMs + call.startedAtTickMs) * 1_000_000n;
-    const endNs = BigInt(baseMs + Math.max(call.completedAtTickMs, call.startedAtTickMs + 1)) * 1_000_000n;
+    const endNs = BigInt(baseMs + endTick(call)) * 1_000_000n;
     const attrs: OtelAttribute[] = [
       attr("gen_ai.operation.name", "execute_tool"),
       attr("gen_ai.tool.name", call.toolName),
       attr("gen_ai.tool.call.id", call.callId),
       attr("tear_health.boundary", call.boundary),
       attr("tear_health.guard.blocked", call.blockedByGuard),
+      attr("http.response.status_code", call.statusCode),
     ];
     if (call.guardVerdict) {
       attrs.push(attr("tear_health.guard.verdict", call.guardVerdict));
@@ -108,7 +108,9 @@ export function traceToOtelResourceSpans(
       attributes: attrs,
       status: call.blockedByGuard
         ? { code: 2, message: call.guardVerdict ?? "blocked by guard" }
-        : { code: 1 },
+        : call.statusCode >= 400
+          ? { code: 2, message: `HTTP ${call.statusCode}` }
+          : { code: 1 },
     };
   });
 
