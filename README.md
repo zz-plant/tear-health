@@ -2,7 +2,7 @@
 ![license](https://img.shields.io/badge/license-MIT-d6422c)
 [![replay](https://img.shields.io/badge/replay-in%20browser-d6422c)](https://zz-plant.github.io/tear-health/replay/)
 
-![tear-health](assets/social-preview.png)
+![The chart changed. Did the agent notice?](assets/social-preview.png)
 
 # tear-health
 
@@ -333,9 +333,19 @@ Built on [`@anomaly/tear`](https://github.com/anomalyco/tear); works with [OpenC
 
 The `STD-AUTH-101` and `STD-REC-201` tags in the table above and in receipts are labels used only in this repository. They aren't published Ethotechnics standards. The closest published drafts are STD-08 for the first and STD-07 for the second. tear-health doesn't write STD-07 records.
 
-## Companion: clinical calculation provenance
+## Where this fits
 
-For calculation evidence, see [clinical-calculation-evidence](https://github.com/zz-plant/clinical-calculation-evidence): an Apache-2.0 verdict format for 16 cited rules and 128 conformance vectors, with exact decimal arithmetic, UCUM units, `cce1_` replay tokens, an Inspect AI scorer, and FHIR R4 Provenance mappings. `HC-06` and `HC-08` guard unresolved labs and pediatric unit swaps at the workflow boundary; CCE checks that the downstream calculation matches the cited formula and rounding policy.
+| Project | Question |
+| --- | --- |
+| [CCE](https://github.com/zz-plant/clinical-calculation-evidence) | Did the calculation use the right units, formula and rounding? |
+| [tear-health](https://github.com/zz-plant/tear-health) | Did the agent recheck the chart before acting on a stale result? |
+| [cedar-never-allow](https://github.com/zz-plant/cedar-never-allow) | Could a Cedar policy permit an action that should always be denied? |
+
+[Compare six synthetic dose orders](https://github.com/zz-plant/clinical-calculation-evidence/tree/main/examples/paired-dose) to see how a calculation can fail even when a workflow check passes.
+
+## Production audits and custom harnesses
+
+Send one synthetic workflow, the tools your agent calls and the action you need to prevent. [Scope a harness audit](mailto:kanav@kanav.net?subject=Production%20audits%20and%20custom%20harnesses&body=Workflow%20%28synthetic%20only%29%3A%0ATools%3A%0AAction%20to%20prevent%3A%0A%0ANo%20patient%20data%20or%20credentials.) or email [kanav@kanav.net](mailto:kanav@kanav.net). Keep patient data and credentials out of the request.
 
 ## Limits
 

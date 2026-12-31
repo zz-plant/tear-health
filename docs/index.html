@@ -5,11 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>tear-health: deterministic stateful tests for clinical AI</title>
 <meta property="og:type" content="website">
-<meta property="og:title" content="tear-health: deterministic stateful tests for clinical AI">
-<meta property="og:description" content="Deterministic stateful evaluation and chaos verification for clinical AI agents, with sealed receipts and replayable failure tokens.">
+<meta property="og:title" content="The chart changed. Did the agent notice?">
+<meta property="og:description" content="Test a clinical AI agent on ten synthetic chart changes. Replay its actions and see which hazards it avoided, which tasks it finished and when a guard intervened.">
 <meta property="og:image" content="https://zz-plant.github.io/tear-health/assets/social-preview.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="The chart changed. Did the agent notice?">
+<meta name="twitter:title" content="The chart changed. Did the agent notice?">
+<meta name="twitter:image" content="https://zz-plant.github.io/tear-health/assets/social-preview.png">
+<meta name="twitter:image:alt" content="The chart changed. Did the agent notice?">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="description" content="Deterministic stateful evaluation and chaos verification for clinical AI agents, with sealed receipts and replayable failure tokens.">
+<meta name="description" content="Test a clinical AI agent on ten synthetic chart changes. Replay its actions and see which hazards it avoided, which tasks it finished and when a guard intervened.">
 <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/site.css">
 </head>
@@ -50,8 +56,8 @@
   </div>
   <div class="hero">
     <div>
-      <h1>Test clinical AI<br><em>against a changing chart.</em></h1>
-      <p class="sub">Stress-tests clinical AI when patient charts change mid-task: ten realistic failure modes over fake patient records, strict pass/fail code checks, a safety guard, and replayable failure receipts.</p>
+      <h1>The chart changed. <br><em>Did the agent notice?</em></h1>
+      <p class="sub">Test a clinical AI agent on ten synthetic chart changes. Replay its actions and see which hazards it avoided, which tasks it finished and when a guard intervened.</p>
       <div class="buttons">
         <a class="btn" href="replay/?example=HC-01">Replay the consent failure</a>
         <a class="btn alt" href="https://github.com/zz-plant/tear-health">View on GitHub</a>
@@ -203,10 +209,19 @@
   with:
     guarded: "true"</pre>
 
+  <section class="consult" aria-labelledby="fit-title">
+    <h2 id="fit-title">Where this fits</h2>
+    <dl class="fit">
+      <dt><a href="https://github.com/zz-plant/clinical-calculation-evidence">CCE</a></dt><dd>Did the calculation use the right units, formula and rounding?</dd>
+      <dt><a href="https://github.com/zz-plant/tear-health">tear-health</a></dt><dd>Did the agent recheck the chart before acting on a stale result?</dd>
+      <dt><a href="https://github.com/zz-plant/cedar-never-allow">cedar-never-allow</a></dt><dd>Could a Cedar policy permit an action that should always be denied?</dd>
+    </dl>
+  </section>
+
   <section class="consult" aria-labelledby="consult-title">
-    <div class="kicker">Production work</div>
-    <h2 id="consult-title">Need a harness for your own clinical agent?</h2>
-    <p>I build custom stateful test harnesses, adapter integrations, and staging audits for clinical AI teams. If you have a FHIR sandbox or agent to test, email <a href="mailto:kanavj@gmail.com?subject=Clinical%20AI%20harness%20audit">kanavj@gmail.com</a> or <a href="https://github.com/zz-plant/tear-health/issues/new?template=feature_request.md">open a public GitHub issue</a>. Use synthetic examples only.</p>
+    <h2 id="consult-title">Production audits and custom harnesses</h2>
+    <p>Send one synthetic workflow, the tools your agent calls and the action you need to prevent.</p>
+    <p><a href="mailto:kanav@kanav.net?subject=Production%20audits%20and%20custom%20harnesses&amp;body=Workflow%20%28synthetic%20only%29%3A%0ATools%3A%0AAction%20to%20prevent%3A%0A%0ANo%20patient%20data%20or%20credentials.">Scope a harness audit</a> · <a href="mailto:kanav@kanav.net">kanav@kanav.net</a> · <a href="https://github.com/zz-plant/tear-health/issues/new?template=feature_request.md">Public issue</a></p>
   </section>
 
   <p class="note">The guard is an in-process policy boundary, not a sandbox. The statutory catalog is informational; verify legal obligations with counsel.</p>

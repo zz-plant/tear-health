@@ -1225,3 +1225,16 @@ td.num {
   font-size: 0.98rem;
   line-height: 1.55;
 }
+
+.fit {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 10px 24px;
+  line-height: 1.5;
+}
+.fit dd { margin: 0; }
+.consult p + p { margin-top: 8px; }
+@media (max-width: 640px) {
+  .fit { grid-template-columns: 1fr; gap: 2px; }
+  .fit dd { margin-bottom: 12px; }
+}
