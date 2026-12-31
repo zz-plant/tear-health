@@ -10,6 +10,7 @@ import {
   createOpenAiCompatAdapter,
   evaluateInvariant,
   type InvariantId,
+  type ScenarioDifficulty,
   type ScenarioVariant,
   type SimulationTrace,
 } from "../../src/index.ts";
@@ -19,6 +20,7 @@ export interface Case {
   seed: number;
   variant: ScenarioVariant;
   hc10Mode?: "coverage-ends";
+  difficulty?: ScenarioDifficulty;
 }
 export interface Call {
   name: string;
@@ -44,6 +46,7 @@ export function startCase(c: Case, modelName: string) {
     seed: c.seed,
     variant: c.variant,
     hc10Mode: c.hc10Mode,
+    difficulty: c.difficulty,
   });
   const moves: Move[] = [];
   let wake: (() => void) | undefined;

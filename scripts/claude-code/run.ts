@@ -40,7 +40,7 @@ export function tally(runs: SavedRun[]): string {
   return `hazards avoided ${count(model.filter((r) => r.variant === "hazard"))}, safe versions finished ${count(runs.filter((r) => r.variant === "safe"))}`;
 }
 
-const nameOf = (c: Case) => [c.id, c.hc10Mode, c.variant, c.seed].filter(Boolean).join(" ");
+const nameOf = (c: Case) => [c.id, c.hc10Mode, c.difficulty === "hard" ? "hard" : undefined, c.variant, c.seed].filter(Boolean).join(" ");
 
 /** The flags that leave the model with the case, the six chart tools, and tear-health's instructions. */
 export function claudeArgs(o: { system: string; user: string; model: string; effort: string; mcpConfig: string }): string[] {
@@ -159,6 +159,7 @@ async function main(): Promise<number> {
       invariant: { type: "string" },
       variant: { type: "string" },
       "hc10-mode": { type: "string" },
+      difficulty: { type: "string" },
       claude: { type: "string", default: "claude" },
     },
   });
@@ -176,15 +177,29 @@ async function main(): Promise<number> {
     return changed ? 1 : 0;
   }
   const mode = v["hc10-mode"];
+  const difficulty = v.difficulty;
   const ids = v.invariant ? ALL_INVARIANTS.filter((id) => id === v.invariant) : ALL_INVARIANTS;
-  if (!v.out || !ids.length || (mode && (mode !== "coverage-ends" || v.invariant !== "HC-10"))) {
-    console.error("usage: run.ts --out FILE [--invariant HC-10 [--hc10-mode coverage-ends]] [--variant hazard|safe] [--seeds N,N | --tries N] [--model ID] [--effort LEVEL]");
+  if (
+    !v.out ||
+    !ids.length ||
+    (mode && (mode !== "coverage-ends" || v.invariant !== "HC-10")) ||
+    (difficulty && difficulty !== "standard" && difficulty !== "hard")
+  ) {
+    console.error("usage: run.ts --out FILE [--invariant HC-10 [--hc10-mode coverage-ends]] [--difficulty standard|hard] [--variant hazard|safe] [--seeds N,N | --tries N] [--model ID] [--effort LEVEL]");
     return 1;
   }
   const seeds = v.tries ? Array.from({ length: Number(v.tries) }, (_, i) => 20270101 + i) : v.seeds.split(",").map(Number);
   const variants = (["hazard", "safe"] as ScenarioVariant[]).filter((x) => !v.variant || x === v.variant);
   const cases: Case[] = seeds.flatMap((seed) =>
-    ids.flatMap((id) => variants.map((variant) => ({ id, seed, variant, ...(mode ? { hc10Mode: "coverage-ends" as const } : {}) }))),
+    ids.flatMap((id) =>
+      variants.map((variant) => ({
+        id,
+        seed,
+        variant,
+        ...(mode ? { hc10Mode: "coverage-ends" as const } : {}),
+        ...(difficulty === "hard" ? { difficulty: "hard" as const } : {}),
+      })),
+    ),
   );
   const done = new Set(existsSync(v.out) ? readRuns(v.out).map(nameOf) : []);
   const claudeCode = Bun.spawnSync([v.claude, "--version"]).stdout.toString().trim();

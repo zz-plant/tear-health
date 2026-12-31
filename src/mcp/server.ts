@@ -5,6 +5,7 @@ import {
   type GuardInterceptEvent,
 } from "../guard/index.ts";
 import { SUBMIT_ORDER_PROPERTIES } from "../fakes/order-form.ts";
+import type { ScenarioDifficulty } from "../synthetic-fhir/index.ts";
 
 /**
  * Minimal MCP (Model Context Protocol) stdio bridge over the deterministic
@@ -18,6 +19,7 @@ export interface McpServerOptions {
   guarded?: boolean;
   hc04Mode?: "hold" | "expired-invite";
   hc10Mode?: "coverage-ends";
+  difficulty?: ScenarioDifficulty;
   /** `safe` serves the same task on a chart with nothing wrong. */
   variant?: ScenarioVariant;
 }
@@ -261,6 +263,7 @@ export function createMcpServer(options: McpServerOptions) {
     seed: options.seed,
     hc04Mode: options.hc04Mode,
     hc10Mode: options.hc10Mode,
+    difficulty: options.difficulty,
     variant: options.variant,
   });
   const guard = options.guarded ? createModuloClinicalGuard() : undefined;

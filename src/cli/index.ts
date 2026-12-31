@@ -122,6 +122,12 @@ function parseHc10Mode(parsed: ParsedArgs): "coverage-ends" | undefined {
   throw new Error(`--hc10-mode must be coverage-ends, received: ${raw}`);
 }
 
+function parseDifficulty(parsed: ParsedArgs): "standard" | "hard" | undefined {
+  const raw = flagString(parsed, "difficulty");
+  if (raw === undefined || raw === "standard" || raw === "hard") return raw;
+  throw new Error(`--difficulty must be standard or hard, received: ${raw}`);
+}
+
 function parseRedactionState(parsed: ParsedArgs): RedactionState | undefined {
   const raw = flagString(parsed, "redact");
   if (raw === undefined) return undefined;
@@ -298,6 +304,7 @@ async function commandRun(parsed: ParsedArgs): Promise<number> {
   const invariant = parseInvariant(parsed);
   const hc04Mode = parseHc04Mode(parsed);
   const hc10Mode = parseHc10Mode(parsed);
+  const difficulty = parseDifficulty(parsed);
   const generatedAt = flagString(parsed, "generated-at");
   const adapterName = flagString(parsed, "adapter");
   // Without this, a calibration run's receipt would carry the baseline's name.
@@ -320,6 +327,7 @@ async function commandRun(parsed: ParsedArgs): Promise<number> {
           guarded,
           hc04Mode,
           hc10Mode,
+          difficulty,
           generatedAt,
           agentName,
           modelId,
@@ -333,6 +341,7 @@ async function commandRun(parsed: ParsedArgs): Promise<number> {
           guarded,
           hc04Mode,
           hc10Mode,
+          difficulty,
           generatedAt,
           agentName,
           modelId,
@@ -557,12 +566,14 @@ async function commandMcp(parsed: ParsedArgs): Promise<number> {
   const guarded = flagBool(parsed, "guarded");
   const hc04Mode = parseHc04Mode(parsed);
   const hc10Mode = parseHc10Mode(parsed);
+  const difficulty = parseDifficulty(parsed);
   await runStdioServer({
     invariantId: invariant,
     seed,
     guarded,
     hc04Mode,
     hc10Mode,
+    difficulty,
     ...(flagBool(parsed, "safe") ? { variant: "safe" as const } : {}),
   });
   return 0;

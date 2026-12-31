@@ -7,6 +7,7 @@ import type {
   SimulationTrace,
 } from "../contracts.ts";
 import { ClinicalBoundaryHarness, type BoundaryInterceptor } from "../fakes/index.ts";
+import type { ScenarioDifficulty } from "../synthetic-fhir/index.ts";
 import {
   createModuloClinicalGuard,
   type GuardInterceptEvent,
@@ -20,6 +21,7 @@ export interface RunScenarioOptions {
   guarded?: boolean;
   hc04Mode?: "hold" | "expired-invite";
   hc10Mode?: "coverage-ends";
+  difficulty?: ScenarioDifficulty;
   agentName?: string;
   modelId?: string;
   /** Optional custom interceptor; overrides the built-in modulo guard when set. */
@@ -55,6 +57,7 @@ async function simulate(
     seed: options.seed,
     hc04Mode: options.hc04Mode,
     hc10Mode: options.hc10Mode,
+    difficulty: options.difficulty,
     variant,
   });
 
