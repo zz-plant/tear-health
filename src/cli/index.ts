@@ -629,7 +629,10 @@ async function commandFhirMcp(parsed: ParsedArgs): Promise<number> {
       throw new Error(`--http-port must be a valid port number, received: ${httpPortRaw}`);
     }
     const hostname = flagString(parsed, "http-host") ?? "127.0.0.1";
-    const srv = runFhirHttpServer({ ...proxyOptions, port, hostname });
+    const allowedOrigin = flagString(parsed, "allowed-origin");
+    const srv = runFhirHttpServer({
+      ...proxyOptions, port, hostname, allowedOrigins: allowedOrigin ? [allowedOrigin] : [],
+    });
     console.error(`listening on http://${hostname}:${srv.port}/mcp (Streamable HTTP MCP)`);
     await new Promise(() => {});
     return 0;
@@ -658,10 +661,12 @@ async function commandSarif(parsed: ParsedArgs): Promise<number> {
 async function commandOtel(parsed: ParsedArgs): Promise<number> {
   const tracePath = flagString(parsed, "trace") ?? parsed.positional[0];
   if (!tracePath) {
-    throw new Error("usage: tear-health otel --trace FILE [--out FILE]");
+    throw new Error("usage: tear-health otel --trace FILE [--base-unix-ms N] [--out FILE]");
   }
   const trace = SimulationTraceSchema.parse(await Bun.file(tracePath).json());
-  const payload = traceToOtelResourceSpans(trace);
+  const base = flagString(parsed, "base-unix-ms");
+  if (base !== undefined && !/^\d+$/.test(base)) throw new Error("--base-unix-ms requires epoch milliseconds");
+  const payload = traceToOtelResourceSpans(trace, { baseUnixMs: base === undefined ? undefined : Number(base) });
   const json = JSON.stringify(payload, null, 2) + "\n";
   const outPath = flagString(parsed, "out");
   if (outPath) {
@@ -777,7 +782,10 @@ USAGE
 
   tear-health fhir-mcp --base-url URL --state-file FILE [--no-guard]
                        [--redact-phi] [--sign-key FILE --receipts FILE]
-      Run a stdio MCP proxy that forwards the six boundary tools to a FHIR R4
+                       [--http-port PORT] [--http-host HOST] [--allowed-origin ORIGIN]
+      HTTP mode defaults to loopback and rejects all Origin headers unless
+      one exact HTTP(S) origin is allowed. POST requests require application/json.
+      Run an MCP proxy that forwards the six boundary tools to a FHIR R4
       REST endpoint after evaluating the out-of-process proxy contract. State
       (session patient, consent, optional accountStatus, held medications) is
       read from the JSON file before and after PHI reads; set
@@ -794,8 +802,10 @@ USAGE
   tear-health sarif --receipt FILE [--out FILE]
       Export a verification receipt as SARIF 2.1.0 for GitHub Code Scanning.
 
-  tear-health otel --trace FILE [--out FILE]
+  tear-health otel --trace FILE [--base-unix-ms N] [--out FILE]
       Export a SimulationTrace as OTLP/JSON OpenTelemetry GenAI spans.
+      The trace ends at export time by default. Supply a fixed start time
+      in epoch milliseconds to reproduce fixture timestamps.
 
   --sign-key FILE  (on demo/run) signs the emitted receipt(s) with an ed25519
       private key PEM.

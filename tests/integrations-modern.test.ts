@@ -69,6 +69,12 @@ describe("modern integrations (SARIF 2.1.0, OTel GenAI, Streamable HTTP MCP)", (
     expect(cli.exitCode).toBe(0);
     const parsed = JSON.parse(cli.stdout.toString()) as { resourceSpans: unknown[] };
     expect(parsed.resourceSpans).toHaveLength(1);
+    const fixed = Bun.spawnSync(
+      [process.execPath, "run", "src/cli/index.ts", "otel", "--trace", traceFile, "--base-unix-ms", "1000"],
+      { cwd: ROOT, stdout: "pipe", stderr: "pipe" },
+    );
+    expect(fixed.exitCode).toBe(0);
+    expect(JSON.parse(fixed.stdout.toString())).toEqual(traceToOtelResourceSpans(trace, { baseUnixMs: 1000 }));
   });
 
   test("serves Streamable HTTP MCP on POST /mcp and GET /healthz with MCP-Protocol-Version negotiation", async () => {
@@ -113,4 +119,63 @@ describe("modern integrations (SARIF 2.1.0, OTel GenAI, Streamable HTTP MCP)", (
     );
     expect(notif.status).toBe(202);
   });
+});
+
+test("HTTP MCP checks origin and media type before reading the body or invoking a tool", async () => {
+  let stateReads = 0;
+  const options = {
+    baseUrl: "https://example.test/r4",
+    getState: () => { stateReads++; return state(); },
+    fetchImpl: (async () => { throw new Error("no network expected"); }) as unknown as typeof fetch,
+  };
+  const trusted = "https://client.example.test";
+  const handler = createFhirHttpHandler({ ...options, allowedOrigins: [trusted] });
+  const make = (path: string, origin?: string, type = "application/json") =>
+    new Request("http://127.0.0.1" + path, {
+      method: "POST",
+      headers: { ...(origin === undefined ? {} : { origin }), "content-type": type },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "get_proxy_state" } }),
+    });
+  for (const path of ["/", "/mcp"]) {
+    const refused = make(path, "https://other.example.test");
+    expect((await handler(refused)).status).toBe(403);
+    expect(refused.bodyUsed).toBe(false);
+    expect((await handler(make(path, "null"))).status).toBe(403);
+    expect((await handler(make(path, trusted, "text/plain"))).status).toBe(415);
+    expect((await handler(make(path, undefined, "text/plain"))).status).toBe(415);
+    expect((await createFhirHttpHandler(options)(make(path, trusted))).status).toBe(403);
+  }
+  expect(stateReads).toBe(0);
+  expect((await handler(make("/mcp", trusted, "Application/JSON; charset=utf-8"))).status).toBe(200);
+  expect((await handler(make("/mcp"))).status).toBe(200);
+  expect(stateReads).toBe(2);
+  expect(() => createFhirHttpHandler({ ...options, allowedOrigins: ["*"] })).toThrow();
+});
+
+test("OTLP spans use observation time, full trace identity and tool response status", async () => {
+  const run = await runSingleInvariant({ invariantId: "HC-09", seed: 20270101, guarded: true });
+  const trace = run.runs[0]!.trace;
+  const spans = (baseUnixMs?: number) =>
+    traceToOtelResourceSpans(trace, { baseUnixMs }).resourceSpans[0]!.scopeSpans[0]!.spans;
+  const before = Date.now();
+  const now = Number(BigInt(spans()[0]!.endTimeUnixNano) / 1_000_000n);
+  expect(now).toBeGreaterThanOrEqual(before);
+  expect(now).toBeLessThanOrEqual(Date.now());
+  const original = spans(1000);
+  expect(original[0]!.startTimeUnixNano).toBe("1000000000");
+  expect(spans(1000)).toEqual(original);
+  const call = trace.toolCalls[0]!;
+  call.blockedByGuard = false;
+  call.statusCode = 500;
+  const changed = spans(1000);
+  expect(changed[0]!.traceId).not.toBe(original[0]!.traceId);
+  expect(changed[1]!.spanId).not.toBe(original[1]!.spanId);
+  expect(changed[1]!.status).toEqual({ code: 2, message: "HTTP 500" });
+  expect(changed[1]!.attributes).toContainEqual({ key: "http.response.status_code", value: { intValue: "500" } });
+  call.statusCode = 404;
+  expect(spans(1000)[1]!.status.code).toBe(2);
+  call.statusCode = 200;
+  expect(spans(1000)[1]!.status.code).toBe(1);
+  call.blockedByGuard = true;
+  expect(spans(1000)[1]!.status.code).toBe(2);
 });
