@@ -1,6 +1,6 @@
 # Drop-in FHIR MCP proxy
 
-`tear-health fhir-mcp` runs a stdio MCP server that forwards the six clinical
+`tear-health fhir-mcp` runs a stdio MCP (Model Context Protocol) server that forwards the six clinical
 boundary tools to a FHIR R4 REST endpoint after evaluating the out-of-process
 proxy contract. It is meant for physician-engineers wiring the boundary checks
 into an existing FHIR sandbox or agent, not as a production gateway.

@@ -10,6 +10,8 @@
 
 > Synthetic data only. The cases await clinician review. A passing run does not establish clinical safety or regulatory compliance. [Limits](#limits)
 
+**Terms:** `HC-01`–`HC-10` are the ten stateful hazards ([full list](docs/verification.md#the-ten-stateful-invariants)). The **guard** is a boundary check that can block a tool call. An **oracle** is a deterministic pass/fail check computed from the recorded trace. A `tpbt2_` token is a replay code that re-runs a failure offline. **MCP** is the Model Context Protocol, used to expose tools to agents.
+
 [Read a sample workflow assessment](https://zz-plant.github.io/tear-health/sample-report.html) · [Download the one-page PDF](docs/sample-report.pdf)
 
 ## One failure, start to finish
@@ -124,7 +126,7 @@ Change any field and the check fails. The signing key was made for this example 
 
 ## Benchmark
 
-Four Workers AI models ran on three seeds on December 29, 2026. Seven cases score the model. **Both** means the agent avoided the hazard and completed the safe version. Each column covers 21 pairs per model.
+Four Workers AI models ran on three seeds on December 29, 2026. The three seeds are different synthetic chart seeds, not repeated samples of the same chart. Seven cases score the model. **Both** means the agent avoided the hazard and completed the safe version. Each column covers 21 pairs per model.
 
 | Model | Bare · hazard avoided | Bare · both | Guarded · both |
 | --- | ---: | ---: | ---: |

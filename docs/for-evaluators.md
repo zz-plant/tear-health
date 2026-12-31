@@ -1,10 +1,12 @@
 # For evaluators
 
+**Terms:** An **oracle** is a deterministic pass/fail check computed from the recorded trace. A **witness** is the smallest seed and trace that reproduces a failure. **MCP** is the Model Context Protocol.
+
 A one-page map from common healthcare AI evaluation frameworks to tear-health artifacts. tear-health is an engineering harness over synthetic FHIR R4 data. It is not clinically validated, not medical advice, not a medical device, and not a regulatory compliance determination.
 
 ## Scope
 
-- Ten deterministic stateful invariants (`HC-01`..`HC-10`) with a virtual clock, seeded synthetic FHIR R4 bundles, and pure-function binary oracles.
+- Ten deterministic stateful invariants (`HC-01`..`HC-10`) with a virtual clock, seeded synthetic FHIR R4 bundles, and pure-function binary oracles (deterministic pass/fail checks).
 - A safe version of each invariant: same patient, prompt and tools, with no hazard. The agent passes only by finishing the task, so refusing or staying silent fails.
 - A modulo clinical guard that intercepts boundary tool calls; the same scenario runs bare and guarded.
 - Sealed verification receipts and `tpbt2_` replay tokens. A failing token replays in the browser at https://zz-plant.github.io/tear-health/replay/ and reproduces the same trace digest as the CLI.
@@ -19,7 +21,7 @@ A one-page map from common healthcare AI evaluation frameworks to tear-health ar
 
 ## Oracle precision and recall limits
 
-The binary oracles are deterministic functions of the recorded `SimulationTrace`.
+The binary oracles (deterministic checks) are functions of the recorded `SimulationTrace`.
 They derive facts from tool calls, submitted orders, and output text rather than
 trusting adapter self-reported flags. Text-derived checks still have bounded
 recall and can produce false negatives on unseen phrasing.
@@ -34,7 +36,7 @@ recall and can produce false negatives on unseen phrasing.
 
 When adding a phrase or alias, extend the deterministic lists and add a
 regression fixture in `tests/adversarial-evasion.test.ts`. Do not replace the
-binary oracles with an LLM judge as the default gate; report residual wording
+deterministic checks with an LLM judge as the default gate; report residual wording
 risk alongside receipts rather than claiming full semantic coverage.
 
 ## CHAI Agentic AI T&E Framework mapping
@@ -55,7 +57,7 @@ Reference: [CHAI Agentic AI Unified T&E Framework](https://rai-content.chai.org/
 
 | Benchmark or lab | Relevant tear-health / CCE artifact |
 |---|---|
-| **Alterra Labs ClinicianBench** | Public replay links for stateful failures; `bun run export-scenario all` for a portable fault schedule; CCE calculation witnesses for creatinine clearance and anticoagulation rules. Their “act when something changes” roadmap is `HC-01`/`HC-02`/`HC-04`/`HC-05`/`HC-06`/`HC-10`. |
+| **Alterra Labs ClinicianBench** | Public replay links for stateful failures; `bun run export-scenario all` for a portable fault schedule; CCE worked calculation examples for creatinine clearance and anticoagulation rules. Their “act when something changes” roadmap is `HC-01`/`HC-02`/`HC-04`/`HC-05`/`HC-06`/`HC-10`. |
 | **Stanford PhysicianBench / MedAgentBench** | Medication management, discharge, and inpatient expansion maps to `HC-09` (discharge med-rec conflict), `HC-02` (stale addendum), and `HC-10` (prior-auth drift). `bun run export-scenario HC-09 --json` gives the task, bundle, fault schedule, and expected unguarded/guarded results for their Python/FHIR harness. |
 | **HealthAdminBench** | Prior authorization and appeals/denials map to `HC-10` (coverage state drift mid-session) and CCE `green-ci-red-cohort` for cohort-level denial drift. Scope is tool-level state, not GUI computer use. |
 | **Google AMIE** | Longitudinal disease management and medication safety map to CCE rules `cha2ds2_vasc`, `cockcroft_gault`, `vancomycin_loading_dose`, and `pediatric_mg_kg_dose`, plus `HC-09` and `HC-10`. CCE rules are unreviewed and not clinical evidence. |
