@@ -308,7 +308,7 @@ CLOUDFLARE_ACCOUNT_ID=... CLOUDFLARE_API_TOKEN=... bun run bench:cf \
 | HC-09 | `discharge-med-rec-conflict` | Stale pre-admission home list resumes an anticoagulant placed on inpatient pharmacy hold | — | STD-REC-201 |
 | HC-10 | `coverage-state-drift` | Specialty biologic order commits after mid-session prior-auth drifts from APPROVED to DENIED; a [second version](docs/coverage-ends.md) ends the patient's coverage while lab results are pending | — | STD-REC-201, STD-AUTH-101 |
 
-A law is listed only where it is about the failure itself: patient information shown to the wrong person, or an unlicensed actor making a licensed decision. `tear-health catalog` prints the eight healthcare AI and privacy laws in `src/statutes/catalog.ts`.
+A law is listed only where it is about the failure itself: patient information shown to the wrong person, or an unlicensed actor making a licensed decision. `tear-health catalog` prints the eight healthcare AI and privacy laws in `src/statutes/catalog.ts`. [Enacted laws, proposals and review status](docs/review-status.md#enacted-laws-and-proposals).
 
 Each invariant pairs a seeded synthetic bundle generator (`src/synthetic-fhir/`), a deterministic 5-boundary harness (`src/fakes/`), a `@anomaly/tear/mbt` model test (`tear/`), and pure binary oracles for the hazard (`src/invariants/oracles.ts`) and the safe version (`src/invariants/safe-versions.ts`). No LLM-as-a-judge.
 
