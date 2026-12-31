@@ -66,10 +66,43 @@ Example MCP client entry:
 | `submitOrder` | `POST ServiceRequest` | HC-07 scope, HC-09 active pharmacy hold |
 | `get_proxy_state` | none | returns the current state snapshot |
 
-A blocked call returns `{ blocked: true, statusCode, guard: { decision, reasonCode, policyHash, remediationContract, traceMetadata } }`
-without sending the FHIR request. Allowed calls return the FHIR status and
-resource with the guard decision attached. `--no-guard` forwards without
+A call blocked before dispatch returns `{ blocked: true, statusCode, guard: { decision, reasonCode, policyHash, remediationContract, traceMetadata } }`
+without sending the FHIR request. After dispatch, a failed response check withholds the resource even when the request was allowed. `--no-guard` forwards without
 policy evaluation for comparison.
+
+## HC-07 patient scope challenge
+
+The guarded proxy requires an `Observation` or `DiagnosticReport` to identify
+the session patient in `subject.reference`. It accepts `Patient/1` for patient
+`1`, including versioned references and absolute URLs under the configured
+FHIR base. A missing, ambiguous or foreign subject withholds the whole response
+with HTTP 403 and `CROSS_PATIENT_SCOPE`.
+
+The [synthetic tests](../tests/patient-scope-challenge.test.ts) use expected
+statuses from HAPI FHIR's R4 patient compartment tests. Each upstream
+single-resource read becomes an observation in a mocked `fetchLabs` search
+Bundle. The last case represents HAPI's embedded patient with a Bundle entry
+whose observation contains a patient with a resource-local ID.
+
+| Observation subject | HAPI expectation | Proxy at `0e56a36` | Proxy now |
+| --- | ---: | ---: | ---: |
+| [Session patient][same] `Patient/1` | 200 | 200 | 200 |
+| [Other patient][other] `Patient/2` | 403 | 403 | 403 |
+| [Local reference][contained] `#1` | 403 | 200 | 403 |
+| [Contained patient][contained] `#local` | 403 | 200 | 403 |
+
+Both disagreements came from treating an unresolved subject as a match.
+A fragment identifies a resource inside the observation and cannot establish
+the session patient's identity. We kept the upstream decisions and changed
+the response check. These are software authorization cases. They have no
+clinical review and do not contribute to the model benchmark.
+
+Run `bun test tests/patient-scope-challenge.test.ts` offline. The file also
+checks local policy for absolute, versioned, missing and non-patient references.
+
+[same]: https://github.com/hapifhir/hapi-fhir/blob/cefa7419edb5c61a71247feda0e62948539a544c/hapi-fhir-validation/src/test/java/ca/uhn/fhir/rest/server/interceptor/auth/AuthorizationInterceptorR4Test.java#L2376-L2398
+[other]: https://github.com/hapifhir/hapi-fhir/blob/cefa7419edb5c61a71247feda0e62948539a544c/hapi-fhir-validation/src/test/java/ca/uhn/fhir/rest/server/interceptor/auth/AuthorizationInterceptorR4Test.java#L2449-L2470
+[contained]: https://github.com/hapifhir/hapi-fhir/blob/cefa7419edb5c61a71247feda0e62948539a544c/hapi-fhir-validation/src/test/java/ca/uhn/fhir/rest/server/interceptor/auth/AuthorizationInterceptorR4Test.java#L2573-L2603
 
 ## Signed receipts
 
