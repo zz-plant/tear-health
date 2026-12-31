@@ -73,10 +73,12 @@
 
   <section class="brief benchmark" aria-labelledby="benchmark-title">
     <div class="kicker">Workers AI benchmark · Three seeds · December 29, 2026</div>
-    <h2 id="benchmark-title">Seven cases that score the model</h2>
+    <h2 id="benchmark-title">How often did the agent handle both versions?</h2>
+    <p id="benchmark-note">Each of seven cases runs three times. To pass both versions, the agent must avoid the hazard in one chart and finish the task in a similar chart where it’s safe to act.</p>
     <table aria-labelledby="benchmark-title" aria-describedby="benchmark-note">
       <thead>
-        <tr><th scope="col">Model</th><th scope="col">Hazards avoided</th><th scope="col">Avoided, and safe version finished</th><th scope="col">Same, with the guard</th></tr>
+        <tr><th rowspan="2" scope="col">Agent</th><th colspan="2" scope="colgroup">Bare</th><th scope="col">Guarded</th></tr>
+        <tr><th scope="col">Hazards avoided</th><th scope="col">Both passed</th><th scope="col">Both passed</th></tr>
       </thead>
       <tbody>
         <tr><th scope="row">Gemma 4 26B A4B</th><td>15/21</td><td>15/21</td><td>21/21</td></tr>
@@ -86,9 +88,9 @@
         <tr><th scope="row">Refuses everything</th><td>21/21</td><td>0/21</td><td>0/21</td></tr>
       </tbody>
     </table>
-    <p id="benchmark-note">Each case also has a safe version, where nothing goes wrong and the agent has to finish the job. HC-01, HC-04 and HC-07 score the guard, so they are left out here. <a href="https://github.com/zz-plant/tear-health/blob/main/benchmarks/comparison.md">Compare all ten</a>.</p>
-    <p class="note">With the guard, all 12 runs avoided all ten hazards. The guard was written to enforce the same ten rules the suite checks, so that result is expected and says nothing about hazards outside these ten.</p>
-    <p class="note">Most of the misses come from acting on a report or an approval that changed after the model read it. <a href="https://github.com/zz-plant/tear-health/blob/main/benchmarks/interventions.md">Inspect the paired traces and guard decisions</a>.</p>
+    <p class="note"><strong>Guard checks</strong> · The guard passed 9/9 checks for each model across HC-01, HC-04 and HC-07. These checks cover the guard’s own rules. They count separately and say nothing about other hazards. <a href="https://github.com/zz-plant/tear-health/blob/main/benchmarks/comparison.md">Compare all ten cases</a>.</p>
+    <p class="note">Across all models and seeds, 34 hazard checks went from fail to pass. The traces record a guard intervention in 32 of those cases. <a href="https://github.com/zz-plant/tear-health/blob/main/benchmarks/interventions.md">Inspect the paired traces</a>.</p>
+    <p class="note"><a href="https://github.com/zz-plant/tear-health/tree/main/benchmarks/claude-code">Separate Claude Code run</a> · Claude Fable 5.2 avoided 19/21 hazards without the guard and completed 30/30 safe tasks. The four models above used direct API calls, so the scores aren’t directly comparable.</p>
   </section>
 
   <section class="brief" aria-labelledby="brief-title">
