@@ -5,6 +5,7 @@
  * adding receipts; CI runs `bun run bench:check`.
  */
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { interventionReport } from "./interventions.ts";
 import { join } from "node:path";
 import {
   renderBenchmarkComparisonTable,
@@ -44,6 +45,7 @@ function buildExpected() {
     (JSON.parse(readFileSync(maintainerRunsPath, "utf8")) as { seals: string[] }).seals,
   );
   const receipts: ComplianceReceipt[] = [];
+  const maintained = new Map<string, ComplianceReceipt>();
   const expectations: Expectation[] = [];
   const reportTargets: Array<{ path: string; next: string; label: string }> = [];
   let seed: number | undefined;
@@ -60,6 +62,7 @@ function buildExpected() {
     }
     if (seed === undefined) seed = receipt.seed;
     if (receipt.seed !== seed) fail(`receipt seed mismatch: ${rel} has ${receipt.seed}, expected ${seed}`);
+    if (receipt.benchmark?.source !== "self-reported") maintained.set(name, receipt);
     receipts.push(receipt);
     reportTargets.push({
       path: join(benchDir, name.replace(/\.receipt\.json$/, ".report.md")),
@@ -87,6 +90,7 @@ function buildExpected() {
   )}\n`;
 
   return {
+    interventions: interventionReport(benchDir, maintained),
     expectationsJson,
     comparisonMd: `${table}\n`,
     lightSvg,
@@ -122,6 +126,7 @@ function sync(write: boolean): void {
       ...target,
       current: readIfExists(target.path),
     })),
+    { path: join(benchDir, "interventions.md"), current: readIfExists(join(benchDir, "interventions.md")), next: expected.interventions, label: "benchmarks/interventions.md" },
     { path: expectationsPath, current: readIfExists(expectationsPath), next: expected.expectationsJson, label: "conformance/benchmark-expectations.json" },
     { path: join(benchDir, "comparison.md"), current: readIfExists(join(benchDir, "comparison.md")), next: expected.comparisonMd, label: "benchmarks/comparison.md" },
     { path: join(benchDir, "comparison.svg"), current: readIfExists(join(benchDir, "comparison.svg")), next: expected.lightSvg, label: "benchmarks/comparison.svg" },

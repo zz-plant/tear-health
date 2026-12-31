@@ -213,6 +213,8 @@ Totals over three seeds, on the seven cases that score the model:
 
 With the guard, all 12 runs avoided all ten hazards. The guard was written to enforce the same ten rules the suite checks, and for `HC-02` and `HC-08` it runs the same code, so that result is expected and says nothing about hazards outside these ten. It blocked none of the safe versions.
 
+[Inspect the paired traces](benchmarks/interventions.md). Of 34 model-scored hazards that failed bare and passed with the guard, 32 show an intervention. In two HC-02 runs the guarded agent placed no order and the trace shows no intervention.
+
 These scores and receipts are from guard version `modulo-guard.v2`. The current version, `modulo-guard.v4`, also blocks a report, or allergies and medications, when consent is withdrawn while they are being fetched, and any patient data when the account is put on hold in the middle of a call. No scored case does either, so the scores stand ([what changed](docs/receipt-binding.md#guard-policy-versions)).
 
 The misses without the guard fall into three groups:
