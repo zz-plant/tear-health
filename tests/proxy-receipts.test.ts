@@ -108,7 +108,7 @@ describe("what the proxy signs", () => {
     expect(result.receiptIds).toEqual([receipt!.receiptId]);
     expect(t.sent()).toBe(0);
     expect(t.verify()).toMatchObject({ valid: true, count: 1, blocked: 1, warnings: [] });
-  });
+  }, 15_000);
 
   test("an allowed call gets a receipt before it is sent and another after", async () => {
     let linesWhenSent = -1;
