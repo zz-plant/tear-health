@@ -44,4 +44,4 @@ See `docs/compatibility.md`. Revert the tag/commit, clear caches, rerun `bun run
 
 ## Social preview
 
-Upload `assets/social-preview.png` (1280×640, rendered from `assets/tear-health-og-banner.svg`) under GitHub repo Settings → General → Social preview. The landing page at `docs/index.html` is the homepage URL.
+Upload `assets/social-preview.png` (1280×640, rendered in Chromium from `assets/social-preview.html` once the local fonts load) under GitHub repo Settings → General → Social preview. The landing page at `docs/index.html` is the homepage URL.
