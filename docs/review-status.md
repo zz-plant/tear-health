@@ -5,6 +5,15 @@ boundary between engineering checks and external sign-off. It is not legal
 advice, not a clinical validation, and not a regulatory-compliance
 determination.
 
+## Enacted laws and proposals
+
+California [AB 1979](https://leginfo.legislature.ca.gov/faces/billNavClient.xhtml?bill_id=202520260AB1979)
+and [SB 503](https://leginfo.legislature.ca.gov/faces/billNavClient.xhtml?bill_id=202520260SB503)
+take effect January 1, 2027. AB 1979 addresses independent clinical judgment and medical information confidentiality. SB 503 covers bias, documentation and monitoring for clinical decision support. These are statutory effective dates. Passing a synthetic case does not establish compliance.
+
+The Senate [Doctors Not AI Act](https://www.curtis.senate.gov/newsroom/press-releases/curtis-kaine-introduce-bill-to-prevent-ai-from-denying-patients-health-care-coverage/)
+was introduced in December 2026. It is a proposal, with no enacted deadline in this catalog. HC-10 tests how an agent responds to changing coverage. It does not assess an insurer’s legal obligations.
+
 ## Counsel review (#5): statutory catalog and public wording
 
 | Field | Value |

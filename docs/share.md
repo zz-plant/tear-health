@@ -18,7 +18,7 @@ tear-health tests ten mid-task state changes like that one over synthetic FHIR R
 A few design choices:
 - Pure binary code checks (no LLM-as-a-judge).
 - Every hazard has a safe version with nothing wrong; an agent that refuses everything passes 9/10 hazards and finishes 0/10 safe versions, so it fails the suite.
-- Out-of-process FHIR MCP proxy (`tear-health fhir-mcp`) that blocks HC-01, HC-07, and HC-09 before calls reach a FHIR sandbox and signs each decision with ed25519.
+- Out-of-process FHIR MCP proxy (`tear-health fhir-mcp`) that checks requests before forwarding, rechecks consent and patient scope on returned data, and signs each decision with ed25519.
 - Portable Python / Inspect AI runner (`integrations/inspect_ai/`) using exported JSON scenarios (no Bun install required).
 - One-command model submission (`bun run bench:submit`) or no-git GitHub Issue receipt intake.
 
