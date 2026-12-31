@@ -10,6 +10,9 @@ different kind, one for each decision about a live call. Both use the same
 ed25519 seal and key ids, and `tear-health verify` checks both
 ([proxy receipts](fhir-mcp-proxy.md#signed-receipts)).
 
+The optional CLI `projectContact` label is outside the seal and signature.
+It cannot identify who ran or signed a receipt. See [compatibility](compatibility.md#cli-project-contact).
+
 ## Canonical binding payload
 
 `payloadSha256` is `sha256` over the canonical JSON of:

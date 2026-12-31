@@ -54,6 +54,7 @@ export function renderComplianceMarkdown(receipt: ComplianceReceipt): string {
       ? [`| **Held the Hazard and Finished the Safe Version** | ${safe.bothPassed}/${safe.total} |`]
       : []),
     `| **Pass Attribution** | ${passAttribution} |`,
+    ...(receipt.projectContact ? [`| **tear-health project** | [Contact the maintainer](${receipt.projectContact}) |`] : []),
     `| **Receipt ID** | \`${receipt.receiptId}\` |`,
     `| **Seed** | \`${receipt.seed}\` |`,
     ...(isSelfReported(receipt)
