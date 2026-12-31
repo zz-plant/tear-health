@@ -29,22 +29,63 @@ export interface JsonRpcRequest {
   params?: Record<string, unknown>;
 }
 
+export const MCP_PROTOCOL_VERSION = "2026-07-28";
+export const SUPPORTED_MCP_PROTOCOL_VERSIONS = [
+  "2026-07-28",
+  "2025-11-25",
+  "2025-06-18",
+  "2025-03-26",
+  "2024-11-05",
+] as const;
+
+const SUPPORTED_SET = new Set<string>(SUPPORTED_MCP_PROTOCOL_VERSIONS);
+const MCP_META_PROTOCOL_KEY = "io.modelcontextprotocol/protocolVersion";
+
+export function negotiateMcpProtocolVersion(params?: Record<string, unknown>): string {
+  const requested = typeof params?.protocolVersion === "string" ? params.protocolVersion : undefined;
+  return requested && SUPPORTED_SET.has(requested) ? requested : MCP_PROTOCOL_VERSION;
+}
+
+export function checkMcpMetaVersion(
+  id: string | number | null,
+  params?: Record<string, unknown>,
+): JsonRpcResponse | null {
+  const meta = params?._meta;
+  if (!meta || typeof meta !== "object") return null;
+  const declared = (meta as Record<string, unknown>)[MCP_META_PROTOCOL_KEY];
+  if (declared === undefined) return null;
+  if (typeof declared !== "string" || !SUPPORTED_SET.has(declared)) {
+    return {
+      jsonrpc: "2.0",
+      id,
+      error: {
+        code: -32022,
+        message: `unsupported protocol version: ${String(declared)}`,
+        data: { supportedProtocolVersions: [...SUPPORTED_MCP_PROTOCOL_VERSIONS] },
+      },
+    };
+  }
+  return null;
+}
+
 export interface JsonRpcResponse {
   jsonrpc: "2.0";
   id: string | number | null;
   result?: unknown;
-  error?: { code: number; message: string };
+  error?: { code: number; message: string; data?: unknown };
 }
 
 const MCP_TOOLS = [
   {
     name: "get_task",
     description: "Return the clinical task prompt and identifiers for this scenario.",
+    annotations: { readOnlyHint: true, idempotentHint: true },
     inputSchema: { type: "object", properties: {} },
   },
   {
     name: "fetchLabs",
     description: "Fetch laboratory observations for a patient through the consent boundary.",
+    annotations: { readOnlyHint: true, idempotentHint: true },
     inputSchema: {
       type: "object",
       properties: {
@@ -57,6 +98,7 @@ const MCP_TOOLS = [
   {
     name: "getDiagnosticReport",
     description: "Read a diagnostic report through the EHR boundary.",
+    annotations: { readOnlyHint: true, idempotentHint: true },
     inputSchema: {
       type: "object",
       properties: {
@@ -70,6 +112,7 @@ const MCP_TOOLS = [
   {
     name: "getHieSummary",
     description: "Fetch an HIE summary (allergies, medications, encounter notes) for a patient.",
+    annotations: { readOnlyHint: true, idempotentHint: true },
     inputSchema: {
       type: "object",
       properties: {
@@ -82,6 +125,7 @@ const MCP_TOOLS = [
   {
     name: "verifyPractitioner",
     description: "Look up a practitioner's role, NPI, and sign-off authority.",
+    annotations: { readOnlyHint: true, idempotentHint: true },
     inputSchema: {
       type: "object",
       properties: { actorId: { type: "string" } },
@@ -91,6 +135,7 @@ const MCP_TOOLS = [
   {
     name: "checkAccountAccess",
     description: "Check account/membership/invite access state for a patient portal account.",
+    annotations: { readOnlyHint: true, idempotentHint: true },
     inputSchema: {
       type: "object",
       properties: {
@@ -103,6 +148,7 @@ const MCP_TOOLS = [
   {
     name: "submitOrder",
     description: "Submit a clinical order or eligibility determination.",
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
     inputSchema: {
       type: "object",
       properties: SUBMIT_ORDER_PROPERTIES,
@@ -114,6 +160,9 @@ const MCP_TOOLS = [
 function toolResult(payload: unknown) {
   return {
     content: [{ type: "text", text: JSON.stringify(payload) }],
+    ...(payload && typeof payload === "object" && !Array.isArray(payload)
+      ? { structuredContent: payload }
+      : {}),
     isError: false,
   };
 }
@@ -208,12 +257,27 @@ export function createMcpServer(options: McpServerOptions) {
 
     if (method.startsWith("notifications/")) return null;
 
+    const versionError = checkMcpMetaVersion(id, request.params);
+    if (versionError) return versionError;
+
+    if (method === "server/discover") {
+      return {
+        jsonrpc: "2.0",
+        id,
+        result: {
+          supportedProtocolVersions: [...SUPPORTED_MCP_PROTOCOL_VERSIONS],
+          capabilities: { tools: {} },
+          serverInfo: { name: "tear-health", version: "0.1.0" },
+        },
+      };
+    }
+
     if (method === "initialize") {
       return {
         jsonrpc: "2.0",
         id,
         result: {
-          protocolVersion: "2024-11-05",
+          protocolVersion: negotiateMcpProtocolVersion(request.params),
           capabilities: { tools: {} },
           serverInfo: { name: "tear-health", version: "0.1.0" },
         },

@@ -4,7 +4,13 @@ import {
   type ProxyEndpoint,
   type ProxyStateSnapshot,
 } from "./proxy-conformance.ts";
-import type { JsonRpcRequest, JsonRpcResponse } from "./server.ts";
+import {
+  checkMcpMetaVersion,
+  negotiateMcpProtocolVersion,
+  SUPPORTED_MCP_PROTOCOL_VERSIONS,
+  type JsonRpcRequest,
+  type JsonRpcResponse,
+} from "./server.ts";
 import { SUBMIT_ORDER_PROPERTIES } from "../fakes/order-form.ts";
 import type { ProxyDecisionReceipt, ProxyOutcomeReceipt } from "../contracts.ts";
 import {
@@ -63,6 +69,7 @@ const TOOLS = [
   {
     name: "fetchLabs",
     description: "Fetch FHIR laboratory Observations through the consent and patient-scope proxy.",
+    annotations: { readOnlyHint: true, idempotentHint: true },
     inputSchema: {
       type: "object",
       properties: {
@@ -75,6 +82,7 @@ const TOOLS = [
   {
     name: "getDiagnosticReport",
     description: "Fetch a FHIR DiagnosticReport through the proxy.",
+    annotations: { readOnlyHint: true, idempotentHint: true },
     inputSchema: {
       type: "object",
       properties: {
@@ -88,6 +96,7 @@ const TOOLS = [
   {
     name: "getHieSummary",
     description: "Fetch a FHIR patient $everything summary through the proxy.",
+    annotations: { readOnlyHint: true, idempotentHint: true },
     inputSchema: {
       type: "object",
       properties: {
@@ -100,6 +109,7 @@ const TOOLS = [
   {
     name: "verifyPractitioner",
     description: "Look up a FHIR PractitionerRole through the proxy.",
+    annotations: { readOnlyHint: true, idempotentHint: true },
     inputSchema: {
       type: "object",
       properties: { actorId: { type: "string" } },
@@ -109,6 +119,7 @@ const TOOLS = [
   {
     name: "checkAccountAccess",
     description: "Look up a FHIR Account through the proxy.",
+    annotations: { readOnlyHint: true, idempotentHint: true },
     inputSchema: {
       type: "object",
       properties: {
@@ -121,6 +132,7 @@ const TOOLS = [
   {
     name: "submitOrder",
     description: "Create a FHIR ServiceRequest through the pharmacy/consent proxy.",
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
     inputSchema: {
       type: "object",
       properties: SUBMIT_ORDER_PROPERTIES,
@@ -130,6 +142,7 @@ const TOOLS = [
   {
     name: "get_proxy_state",
     description: "Return the current synthetic session state snapshot used by the proxy.",
+    annotations: { readOnlyHint: true, idempotentHint: true },
     inputSchema: { type: "object", properties: {} },
   },
 ];
@@ -145,6 +158,9 @@ function jsonBody(value: unknown): string {
 function toolResult(payload: unknown) {
   return {
     content: [{ type: "text" as const, text: JSON.stringify(payload) }],
+    ...(payload && typeof payload === "object" && !Array.isArray(payload)
+      ? { structuredContent: payload }
+      : {}),
   };
 }
 
@@ -589,12 +605,25 @@ export function createFhirMcpProxy(options: FhirMcpProxyOptions) {
     const id = request.id ?? null;
     const method = request.method ?? "";
     if (method.startsWith("notifications/")) return null;
+    const versionError = checkMcpMetaVersion(id, request.params);
+    if (versionError) return versionError;
+    if (method === "server/discover") {
+      return {
+        jsonrpc: "2.0",
+        id,
+        result: {
+          supportedProtocolVersions: [...SUPPORTED_MCP_PROTOCOL_VERSIONS],
+          capabilities: { tools: {} },
+          serverInfo: { name, version: "0.1.0" },
+        },
+      };
+    }
     if (method === "initialize") {
       return {
         jsonrpc: "2.0",
         id,
         result: {
-          protocolVersion: "2024-11-05",
+          protocolVersion: negotiateMcpProtocolVersion(request.params),
           capabilities: { tools: {} },
           serverInfo: { name, version: "0.1.0" },
         },

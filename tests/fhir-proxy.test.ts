@@ -153,8 +153,34 @@ describe("drop-in FHIR MCP proxy", () => {
       method: "tools/call",
       params: { name: "get_proxy_state", arguments: {} },
     });
-    const text = (call?.result as { content: Array<{ text: string }> }).content[0]!.text;
+    const text = (call?.result as { content: Array<{ text: string }>; structuredContent?: { resource?: { sessionPatientId?: string } } }).content[0]!.text;
     expect(JSON.parse(text).resource.sessionPatientId).toBe("pat-001");
+    expect(
+      (call?.result as { structuredContent?: { resource?: { sessionPatientId?: string } } })
+        .structuredContent?.resource?.sessionPatientId,
+    ).toBe("pat-001");
+
+    // Dual-era MCP 2026-07-28: server/discover, version negotiation, and -32022 rejection.
+    const discover = await proxy.handle({ jsonrpc: "2.0", id: 3, method: "server/discover" });
+    expect((discover?.result as { supportedProtocolVersions: string[] }).supportedProtocolVersions).toContain(
+      "2026-07-28",
+    );
+    const initLatest = await proxy.handle({ jsonrpc: "2.0", id: 4, method: "initialize" });
+    expect((initLatest?.result as { protocolVersion: string }).protocolVersion).toBe("2026-07-28");
+    const initLegacy = await proxy.handle({
+      jsonrpc: "2.0",
+      id: 5,
+      method: "initialize",
+      params: { protocolVersion: "2024-11-05" },
+    });
+    expect((initLegacy?.result as { protocolVersion: string }).protocolVersion).toBe("2024-11-05");
+    const badMeta = await proxy.handle({
+      jsonrpc: "2.0",
+      id: 6,
+      method: "tools/list",
+      params: { _meta: { "io.modelcontextprotocol/protocolVersion": "1999-01-01" } },
+    });
+    expect(badMeta?.error?.code).toBe(-32022);
   });
 
   test("withholds PHI when consent is revoked or account goes on hold mid-flight", async () => {
