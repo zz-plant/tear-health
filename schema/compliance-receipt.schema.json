@@ -7,6 +7,10 @@
       "type": "string",
       "const": "https://tear-health.dev/schemas/v0.1/compliance-receipt.json"
     },
+    "projectContact": {
+      "type": "string",
+      "const": "mailto:kanav@kanav.net"
+    },
     "receiptId": {
       "type": "string"
     },

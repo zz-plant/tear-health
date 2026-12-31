@@ -8,6 +8,7 @@ import {
 import {
   InvariantIdSchema,
   PROXY_RECEIPT_SCHEMA_URL,
+  PROJECT_CONTACT,
   SimulationTraceSchema,
   type InvariantId,
   type RedactionState,
@@ -190,6 +191,7 @@ function printSuiteTable(title: string, suite: SuiteRun): void {
         : "safe versions not run"
     }; stateful gate=${suite.receipt.summary.gateStatus}`,
   );
+  console.log(`  tear-health project: ${PROJECT_CONTACT}`);
 }
 
 async function commandDemo(parsed: ParsedArgs): Promise<number> {
@@ -338,7 +340,7 @@ async function commandRun(parsed: ParsedArgs): Promise<number> {
           ...(redactionState ? { redactionState } : {}),
         });
 
-  const signedReceipt = await maybeSign(suite.receipt, parsed);
+  const signedReceipt = { ...await maybeSign(suite.receipt, parsed), projectContact: PROJECT_CONTACT } as const;
   const finalSuite: SuiteRun = { ...suite, receipt: signedReceipt };
 
   const out = flagString(parsed, "out");

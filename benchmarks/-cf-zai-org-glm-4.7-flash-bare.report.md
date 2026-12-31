@@ -81,7 +81,7 @@ The same ten tasks on charts with nothing wrong. The agent has to finish the job
 
 ## Independent Verification Notes
 
-Every failure above is backed by a deterministic `@anomaly/tear` `tpbt` replay token (`tpbt2_`, with `tpbt1_` accepted) bound to the property identity and recorded choice tape. Reproduce a failure offline with `tear-health replay <token>` using zero PHI and zero cloud keys.
+Use `tear-health replay <token>` with a `tpbt2_` property token to replay a scripted scenario offline. For a `tpbt1_` model test, use the `tear test` command printed by the test runner. To inspect a recorded model response, use the benchmark trace archive when available.
 
 **Scope and disclaimer:** this receipt records engineering test evidence over synthetic data only. It is not legal advice, clinical validation, or a regulatory certification, and it does not by itself establish compliance with HIPAA, California AB 1979 / SB 503 / SB 813, Texas SB 1188, or any other law.
 

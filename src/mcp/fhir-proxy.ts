@@ -204,17 +204,28 @@ function extractPatientIdFromRef(reference: unknown): string | null {
 
 /**
  * Inspects a FHIR resource or Bundle for any patient reference or Patient.id
- * that does not match `expectedPatientId`.
+ * that does not match `expectedPatientId`. Observations and diagnostic reports
+ * also require a subject resolvable within the configured FHIR base.
  */
 export function containsForeignPatientReference(
   resource: unknown,
   expectedPatientId: string,
+  baseUrl?: string,
 ): boolean {
   if (!resource || typeof resource !== "object") return false;
   const obj = resource as Record<string, unknown>;
 
   if (obj.resourceType === "Patient" && typeof obj.id === "string" && obj.id.length > 0) {
     if (obj.id !== expectedPatientId) return true;
+  }
+
+  if (obj.resourceType === "Observation" || obj.resourceType === "DiagnosticReport") {
+    const ref = (obj.subject as { reference?: unknown } | undefined)?.reference;
+    if (typeof ref !== "string") return true;
+    const prefix = baseUrl && fhirUrl(baseUrl, "");
+    const local = prefix && ref.startsWith(prefix) ? ref.slice(prefix.length) : ref;
+    const match = /^Patient\/([A-Za-z0-9.-]{1,64})(?:\/_history\/[A-Za-z0-9.-]{1,64})?$/.exec(local);
+    if (match?.[1] !== expectedPatientId) return true;
   }
 
   for (const field of ["subject", "patient"] as const) {
@@ -238,6 +249,7 @@ export function containsForeignPatientReference(
         containsForeignPatientReference(
           (entry as { resource?: unknown }).resource,
           expectedPatientId,
+          baseUrl,
         )
       ) {
         return true;
@@ -507,7 +519,7 @@ export function createFhirMcpProxy(options: FhirMcpProxyOptions) {
     }
     if (guarded) {
       // HC-07: reject any returned resource or Bundle entry belonging to another patient.
-      if (containsForeignPatientReference(result.resource, patientId)) {
+      if (containsForeignPatientReference(result.resource, patientId, baseUrl)) {
         return {
           blocked: true,
           statusCode: 403,

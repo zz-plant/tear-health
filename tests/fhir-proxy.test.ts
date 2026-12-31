@@ -34,7 +34,10 @@ function mockFetch() {
       ...(typeof init?.body === "string" ? { body: init.body } : {}),
     });
     if (url.includes("/Observation")) {
-      return Response.json({ resourceType: "Bundle", entry: [{ resource: { resourceType: "Observation" } }] });
+      return Response.json({
+        resourceType: "Bundle",
+        entry: [{ resource: { resourceType: "Observation", subject: { reference: "Patient/pat-001" } } }],
+      });
     }
     if (url.includes("/ServiceRequest")) {
       return Response.json({ resourceType: "ServiceRequest", id: "sr-1" }, { status: 201 });

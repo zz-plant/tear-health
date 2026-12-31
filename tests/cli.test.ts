@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runScenario } from "../src/index.ts";
@@ -165,4 +165,28 @@ describe("tear-health CLI", () => {
     expect(replayed.status).toBe("fail");
     expect(replayed.token).toBe(token);
   });
+});
+
+test("run exports a fixed project contact without changing evidence or issuer", () => {
+  const dir = mkdtempSync(join(tmpdir(), "tear-health-contact-"));
+  try {
+    const out = join(dir, "tear-health-receipt.json");
+    const markdown = join(dir, "report.md");
+    const command = ["run", "--guarded", "--out", out, "--markdown", markdown];
+    const contact = "mailto:kanav@kanav.net";
+    expect(runCli(command).stdout).toContain(contact);
+    const receipt = JSON.parse(readFileSync(out, "utf8"));
+    expect(receipt.projectContact).toBe(contact);
+    expect(JSON.parse(runCli([...command, "--json"]).stdout)).toEqual(receipt);
+    expect(readFileSync(markdown, "utf8")).toContain(contact);
+    const verify = () => runCli(["verify", "--receipt", out]).code;
+    expect(verify()).toBe(0);
+    writeFileSync(out, JSON.stringify({ ...receipt, projectContact: "mailto:other@example.test" }));
+    expect(verify()).not.toBe(0);
+    delete receipt.projectContact;
+    writeFileSync(out, JSON.stringify(receipt));
+    expect(verify()).toBe(0);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
