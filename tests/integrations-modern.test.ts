@@ -97,8 +97,8 @@ describe("modern integrations (SARIF 2.1.0, OTel GenAI, Streamable HTTP MCP)", (
     );
     expect(discover.status).toBe(200);
     expect(discover.headers.get("mcp-protocol-version")).toBe(MCP_PROTOCOL_VERSION);
-    const discBody = (await discover.json()) as { result: { supportedProtocolVersions: string[] } };
-    expect(discBody.result.supportedProtocolVersions).toContain("2026-07-28");
+    const discBody = (await discover.json()) as { result: { supportedVersions: string[] } };
+    expect(discBody.result.supportedVersions).toContain("2026-07-28");
 
     const badVer = await handler(
       new Request("http://127.0.0.1/mcp", {

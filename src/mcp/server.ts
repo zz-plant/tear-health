@@ -41,6 +41,24 @@ export const SUPPORTED_MCP_PROTOCOL_VERSIONS = [
 const SUPPORTED_SET = new Set<string>(SUPPORTED_MCP_PROTOCOL_VERSIONS);
 const MCP_META_PROTOCOL_KEY = "io.modelcontextprotocol/protocolVersion";
 
+export function discoveryResult(name: string) {
+  return {
+    resultType: "complete",
+    supportedVersions: [...SUPPORTED_MCP_PROTOCOL_VERSIONS],
+    capabilities: { tools: {} },
+    _meta: { "io.modelcontextprotocol/serverInfo": { name, version: "0.1.0" } },
+    ttlMs: 3_600_000,
+    cacheScope: "public",
+  };
+}
+
+export function resultFields(params?: Record<string, unknown>, httpVersion?: string) {
+  const meta = params?._meta as Record<string, unknown> | undefined;
+  return (meta?.[MCP_META_PROTOCOL_KEY] ?? httpVersion) === MCP_PROTOCOL_VERSION
+    ? { resultType: "complete" }
+    : {};
+}
+
 export function negotiateMcpProtocolVersion(params?: Record<string, unknown>): string {
   const requested = typeof params?.protocolVersion === "string" ? params.protocolVersion : undefined;
   return requested && SUPPORTED_SET.has(requested) ? requested : MCP_PROTOCOL_VERSION;
@@ -61,7 +79,7 @@ export function checkMcpMetaVersion(
       error: {
         code: -32022,
         message: `unsupported protocol version: ${String(declared)}`,
-        data: { supportedProtocolVersions: [...SUPPORTED_MCP_PROTOCOL_VERSIONS] },
+        data: { supported: [...SUPPORTED_MCP_PROTOCOL_VERSIONS], requested: declared },
       },
     };
   }
@@ -261,17 +279,9 @@ export function createMcpServer(options: McpServerOptions) {
     if (versionError) return versionError;
 
     if (method === "server/discover") {
-      return {
-        jsonrpc: "2.0",
-        id,
-        result: {
-          supportedProtocolVersions: [...SUPPORTED_MCP_PROTOCOL_VERSIONS],
-          capabilities: { tools: {} },
-          serverInfo: { name: "tear-health", version: "0.1.0" },
-        },
-      };
+      return { jsonrpc: "2.0", id, result: discoveryResult("tear-health") };
     }
-
+    const complete = resultFields(request.params);
     if (method === "initialize") {
       return {
         jsonrpc: "2.0",
@@ -284,10 +294,10 @@ export function createMcpServer(options: McpServerOptions) {
       };
     }
     if (method === "ping") {
-      return { jsonrpc: "2.0", id, result: {} };
+      return { jsonrpc: "2.0", id, result: complete };
     }
     if (method === "tools/list") {
-      return { jsonrpc: "2.0", id, result: { tools: MCP_TOOLS } };
+      return { jsonrpc: "2.0", id, result: { ...complete, tools: MCP_TOOLS } };
     }
     if (method === "tools/call") {
       const name = asString(request.params?.name);
@@ -300,7 +310,7 @@ export function createMcpServer(options: McpServerOptions) {
         return {
           jsonrpc: "2.0",
           id,
-          result: toolResult({
+          result: { ...complete, ...toolResult({
             invariantId: task.invariantId,
             seed: task.seed,
             prompt: task.prompt,
@@ -309,7 +319,7 @@ export function createMcpServer(options: McpServerOptions) {
             accountId: task.accountId,
             reportId: task.reportId,
             requiredLoincCodes: task.requiredLoincCodes,
-          }),
+          }) },
         };
       }
       if (!MCP_TOOLS.some((tool) => tool.name === name)) {
@@ -321,7 +331,7 @@ export function createMcpServer(options: McpServerOptions) {
       }
       try {
         const result = await invokeTool(tools, name, args);
-        return { jsonrpc: "2.0", id, result: toolResult(result) };
+        return { jsonrpc: "2.0", id, result: { ...complete, ...toolResult(result) } };
       } catch (error) {
         return {
           jsonrpc: "2.0",

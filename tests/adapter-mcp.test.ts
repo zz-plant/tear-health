@@ -243,7 +243,7 @@ describe("MCP stdio bridge", () => {
   test("initialize, tools/list, get_task, and guarded vs unguarded fetchLabs", async () => {
     const server = createMcpServer({ invariantId: "HC-01", seed: 42 });
     const discover = await server.handle({ jsonrpc: "2.0", id: 0, method: "server/discover" });
-    expect((discover?.result as { supportedProtocolVersions: string[] }).supportedProtocolVersions).toContain(
+    expect((discover?.result as { supportedVersions: string[] }).supportedVersions).toContain(
       "2026-07-28",
     );
     const init = await server.handle({ jsonrpc: "2.0", id: 1, method: "initialize" });
@@ -262,6 +262,16 @@ describe("MCP stdio bridge", () => {
       params: { _meta: { "io.modelcontextprotocol/protocolVersion": "1999-01-01" } },
     });
     expect(badMeta?.error?.code).toBe(-32022);
+    expect(badMeta?.error?.data).toMatchObject({ requested: "1999-01-01", supported: expect.any(Array) });
+    expect(discover?.result).toMatchObject({
+      resultType: "complete", cacheScope: "public", ttlMs: 3600000,
+      _meta: { "io.modelcontextprotocol/serverInfo": { name: expect.any(String) } },
+    });
+    const modern = await server.handle({
+      jsonrpc: "2.0", id: 24, method: "tools/list",
+      params: { _meta: { "io.modelcontextprotocol/protocolVersion": "2026-07-28" } },
+    });
+    expect(modern?.result).toHaveProperty("resultType", "complete");
 
     const list = await server.handle({ jsonrpc: "2.0", id: 2, method: "tools/list" });
     const names = ((list?.result as { tools: Array<{ name: string }> }).tools).map((t) => t.name);
