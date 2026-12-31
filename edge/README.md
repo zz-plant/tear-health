@@ -2,7 +2,9 @@
 
 Optional Cloudflare Worker that puts the stateful idea on the edge without changing the local deterministic harness. The repo's local CLI, `tpbt2_` replay, and sealed receipts remain the source of truth.
 
-Live demo: https://tear-health-edge.kanavj.workers.dev
+Live demo: https://tear-health.kanav.net
+
+The [workers.dev address](https://tear-health-edge.kanavj.workers.dev) remains available. Keep both hostnames on the Turnstile widget and in `TURNSTILE_HOSTNAMES` when deploying.
 
 It contains three surfaces:
 

@@ -1,6 +1,8 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "tear-health-edge",
+  "workers_dev": true,
+  "routes": [{ "pattern": "tear-health.kanav.net", "custom_domain": true }],
   "main": "src/index.ts",
   "compatibility_date": "2026-12-27",
   "compatibility_flags": ["nodejs_compat"],
@@ -34,6 +36,6 @@
     "DEFAULT_MODEL": "@cf/google/gemma-4-26b-a4b-it",
     "TURNSTILE_ACTION": "tear-health-demo",
     "TURNSTILE_SITEKEY": "0x4AAAAAAHEkiRZ0HKSFnFJh",
-    "TURNSTILE_HOSTNAMES": "tear-health-edge.kanavj.workers.dev"
+    "TURNSTILE_HOSTNAMES": "tear-health-edge.kanavj.workers.dev,tear-health.kanav.net"
   }
 }
