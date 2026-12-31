@@ -12,6 +12,7 @@ import {
   type StatutoryTag,
 } from "../contracts.ts";
 import { canonicalJson, sha256Hex } from "../synthetic-fhir/prng.ts";
+import packageJson from "../../package.json" with { type: "json" };
 import {
   buildReceiptBinding,
   computeBindingPayloadSha256,
@@ -103,7 +104,7 @@ export function buildComplianceReceipt(
   const unsignedPayload = {
     $schema: "https://tear-health.dev/schemas/v0.1/compliance-receipt.json" as const,
     generatedAt,
-    tearHealthVersion: "0.1.0" as const,
+    tearHealthVersion: packageJson.version,
     tearEngineVersion,
     seed: input.seed,
     agentName: input.agentName,

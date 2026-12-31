@@ -550,7 +550,7 @@ export const ComplianceReceiptSchema = z.object({
   projectContact: z.literal(PROJECT_CONTACT).optional(),
   receiptId: z.string(),
   generatedAt: z.string(),
-  tearHealthVersion: z.literal("0.1.0"),
+  tearHealthVersion: z.string().min(1),
   tearEngineVersion: z.string(),
   seed: z.number().int(),
   agentName: z.string(),

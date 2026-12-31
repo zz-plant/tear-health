@@ -19,7 +19,7 @@
     },
     "tearHealthVersion": {
       "type": "string",
-      "const": "0.1.0"
+      "minLength": 1
     },
     "tearEngineVersion": {
       "type": "string"

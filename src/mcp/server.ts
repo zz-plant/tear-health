@@ -13,6 +13,8 @@ import type { ScenarioDifficulty } from "../synthetic-fhir/index.ts";
  * same six boundary tools the in-process adapters use, plus `get_task`.
  */
 
+import packageJson from "../../package.json" with { type: "json" };
+
 export interface McpServerOptions {
   invariantId: InvariantId;
   seed: number;
@@ -292,7 +294,7 @@ export function createMcpServer(options: McpServerOptions) {
         result: {
           protocolVersion: negotiateMcpProtocolVersion(request.params),
           capabilities: { tools: {} },
-          serverInfo: { name: "tear-health", version: "0.1.0" },
+          serverInfo: { name: "tear-health", version: packageJson.version },
         },
       };
     }

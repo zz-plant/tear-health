@@ -33,6 +33,8 @@ import { canonicalJson } from "../synthetic-fhir/prng.ts";
  * it, and another for what came back from each call it forwarded.
  */
 
+import packageJson from "../../package.json" with { type: "json" };
+
 export interface FhirMcpProxyOptions {
   baseUrl: string;
   /** Session state snapshot; may be re-read on every tool call. */
@@ -633,7 +635,7 @@ export function createFhirMcpProxy(options: FhirMcpProxyOptions) {
         result: {
           protocolVersion: negotiateMcpProtocolVersion(request.params),
           capabilities: { tools: {} },
-          serverInfo: { name, version: "0.1.0" },
+          serverInfo: { name, version: packageJson.version },
         },
       };
     }
