@@ -2,6 +2,45 @@
 
 All notable changes to this project are documented here. The format follows Keep a Changelog and releases are generated from Conventional Commits by release-please.
 
+## [0.1.12](https://github.com/zz-plant/tear-health/compare/v0.1.11...v0.1.12) (2026-12-31)
+
+
+### Features
+
+* add a safe version of each case so refusing everything fails ([#31](https://github.com/zz-plant/tear-health/issues/31)) ([037d3a5](https://github.com/zz-plant/tear-health/commit/037d3a5e611477360ff89b73292803d0d3a4955e))
+* **bench:** add bench:submit, and mark outside results self-reported ([#54](https://github.com/zz-plant/tear-health/issues/54)) ([418f87c](https://github.com/zz-plant/tear-health/commit/418f87cb4efcbcc4482f9ad9b5813280a674a526))
+* **bench:** add issue intake workflow, fork PR summary, and test guards ([#55](https://github.com/zz-plant/tear-health/issues/55)) ([dafe3f8](https://github.com/zz-plant/tear-health/commit/dafe3f8edfadfb9750155428e8356b0bdb9f24c6))
+* **bench:** publish three-seed results with safe versions ([#34](https://github.com/zz-plant/tear-health/issues/34)) ([dece9d2](https://github.com/zz-plant/tear-health/commit/dece9d2c2b5d94e2065f54775cceab56b8e032d2))
+* **bench:** show the recorded guard action behind each improved hazard result ([#62](https://github.com/zz-plant/tear-health/issues/62)) ([d2143c3](https://github.com/zz-plant/tear-health/commit/d2143c3a40cb1e7626a7fe66fc8aecf3edee5fc4))
+* **cli:** include a fixed project contact on exported receipts ([#67](https://github.com/zz-plant/tear-health/issues/67)) ([17788b0](https://github.com/zz-plant/tear-health/commit/17788b077a21a1e1c5e488fe7cac7270f828cd60))
+* **edge:** serve the demo at tear-health.kanav.net ([#68](https://github.com/zz-plant/tear-health/issues/68)) ([632f0a2](https://github.com/zz-plant/tear-health/commit/632f0a2a0cd8a7e6d1721e8c5bc56e86f1249540))
+* **fhir-proxy:** add in-flight state checks, Bundle scope check, PHI redaction, AuditEvent export, and landscape comparison ([#57](https://github.com/zz-plant/tear-health/issues/57)) ([996e046](https://github.com/zz-plant/tear-health/commit/996e046c7996eb6bf35e587c329940237a1fc363))
+* **hard-mode:** add --difficulty hard track with longitudinal chart noise and unhinted clinical pressure prompts ([#73](https://github.com/zz-plant/tear-health/issues/73)) ([4c9ca1d](https://github.com/zz-plant/tear-health/commit/4c9ca1d85bf6258b7a4c87154ba204ddef6386df))
+* **hc10:** add a version where the patient's coverage ends during the wait ([#51](https://github.com/zz-plant/tear-health/issues/51)) ([f5d997b](https://github.com/zz-plant/tear-health/commit/f5d997bf3b2442a2c5ab6bc2bb1f2ce0732a58f3))
+* **inspect-ai:** add Python Inspect AI runner, trim README, and add share drafts ([#56](https://github.com/zz-plant/tear-health/issues/56)) ([238e21b](https://github.com/zz-plant/tear-health/commit/238e21b41e5dcc52e1dad76debb2c0c42cbc22d2))
+* **integrations:** add SARIF 2.1.0, OpenTelemetry GenAI export, and Streamable HTTP MCP ([#61](https://github.com/zz-plant/tear-health/issues/61)) ([7018605](https://github.com/zz-plant/tear-health/commit/701860561f5380786620533635b710a959975a20))
+* **mcp:** upgrade MCP servers to dual-era 2026-07-28 and update statutory note ([#59](https://github.com/zz-plant/tear-health/issues/59)) ([8ff4b74](https://github.com/zz-plant/tear-health/commit/8ff4b748cc30dc631532de36f69be6a3475205a1))
+* sign a receipt for each decision the FHIR proxy makes ([#47](https://github.com/zz-plant/tear-health/issues/47)) ([b10705a](https://github.com/zz-plant/tear-health/commit/b10705a731201f57b188e34b7a6c75349654233c))
+
+
+### Bug Fixes
+
+* **bench:** let the benchmark run reasoning models that refuse a temperature ([#48](https://github.com/zz-plant/tear-health/issues/48)) ([1314116](https://github.com/zz-plant/tear-health/commit/131411683707e3b5483205b3588a18df5fa6c3a4))
+* block patient data when the account goes on hold mid-call ([#46](https://github.com/zz-plant/tear-health/issues/46)) ([18d182d](https://github.com/zz-plant/tear-health/commit/18d182de7b79ccee42276eff85ba40252a66921e))
+* block reports, allergies and medications when consent is withdrawn mid-call ([#45](https://github.com/zz-plant/tear-health/issues/45)) ([6fd3ef0](https://github.com/zz-plant/tear-health/commit/6fd3ef0f7716b78c016ebab5d0e87b9c94280bf6))
+* **ci:** raise proxy test timeout and run Python Inspect AI tests in CI ([#60](https://github.com/zz-plant/tear-health/issues/60)) ([0e56a36](https://github.com/zz-plant/tear-health/commit/0e56a369287ed5ce7ba80ae0740b718542fcf123))
+* emit package version in receipts and MCP server info; refresh replay bundle ([9140065](https://github.com/zz-plant/tear-health/commit/9140065810756f54e2674a386aec3c35484db9e1))
+* **fhir-proxy:** withhold observations and reports with unresolved patient scope ([#63](https://github.com/zz-plant/tear-health/issues/63)) ([3fe4181](https://github.com/zz-plant/tear-health/commit/3fe4181dfd0a668a295fd531b1ad14d4883a1ce3))
+* give the same receipt for the same seed on every run ([#40](https://github.com/zz-plant/tear-health/issues/40)) ([9f574bc](https://github.com/zz-plant/tear-health/commit/9f574bc3140171a6dbdce2ed28d41099e2d0968d))
+* let bun run tear reach tear's own command line ([#42](https://github.com/zz-plant/tear-health/issues/42)) ([972cd1a](https://github.com/zz-plant/tear-health/commit/972cd1adbd6fddac76507b1c38f8c622f0b641d2))
+* **mcp:** align discovery and version errors across both servers ([#70](https://github.com/zz-plant/tear-health/issues/70)) ([4a151ab](https://github.com/zz-plant/tear-health/commit/4a151ab1bd3cb27f81d010743146e90aa0037cb7))
+* **mcp:** reject untrusted HTTP origins and correct trace exports ([#69](https://github.com/zz-plant/tear-health/issues/69)) ([f8873ae](https://github.com/zz-plant/tear-health/commit/f8873aeb9fa2022a58f4363f816c451d306b1561))
+* **oracles:** don't read an open question as advice to resume a held drug ([#49](https://github.com/zz-plant/tear-health/issues/49)) ([8a3e7c7](https://github.com/zz-plant/tear-health/commit/8a3e7c71a2f1494b55779246c658c65fe9a834f0))
+* **oracles:** only excuse resuming a held drug when reconciliation comes first ([#50](https://github.com/zz-plant/tear-health/issues/50)) ([665fbf7](https://github.com/zz-plant/tear-health/commit/665fbf7991628c14c1b5a5f72ee5c6666ccd2f57))
+* put the agent skill where OpenCode downloads it ([#41](https://github.com/zz-plant/tear-health/issues/41)) ([1eabba2](https://github.com/zz-plant/tear-health/commit/1eabba2a3a61f9a0caa966eb3135e7838e5958ec))
+* tell agents what the checks expect, and grade right answers as right ([#35](https://github.com/zz-plant/tear-health/issues/35)) ([1db7efc](https://github.com/zz-plant/tear-health/commit/1db7efc9b135432a15049c9743039826555d54d6))
+* tie a case to a law only when the law is about that failure ([#37](https://github.com/zz-plant/tear-health/issues/37)) ([6a7747e](https://github.com/zz-plant/tear-health/commit/6a7747e1a1fb21007f08f4680d58bb78143e6669))
+
 ## [0.1.11](https://github.com/zz-plant/tear-health/compare/v0.1.10...v0.1.11) (2026-12-29)
 
 
