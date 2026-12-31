@@ -180,7 +180,7 @@ tear-health narrows in on one layer those tools rarely test together: mid-task c
     seed: "20270101"
 ```
 
-The composite action installs Bun, runs the guarded suite, writes a sealed receipt, and posts the Markdown report to the step summary. Inputs: `seed`, `guarded`, `invariant`; outputs: `receipt-path`, `status`.
+The composite action installs Bun, runs the guarded suite, writes a sealed receipt and a SARIF 2.1.0 report (for `github/codeql-action/upload-sarif`), and posts the Markdown report to the step summary. Inputs: `seed`, `guarded`, `invariant`; outputs: `receipt-path`, `sarif-path`, `status`. Use `tear-health sarif --receipt FILE` for SARIF 2.1.0 export, `tear-health otel --trace FILE` for OTLP/JSON OpenTelemetry GenAI spans, and `tear-health fhir-mcp --http-port PORT` for Streamable HTTP MCP (`POST /mcp`).
 
 For a hosted demo, [`edge/`](edge/README.md) adds a Cloudflare Worker with a Durable Object-backed HC-01 fault schedule, an HTTP MCP endpoint, Turnstile verification, and a Workers AI + AI Gateway route. Live demo: https://tear-health-edge.kanavj.workers.dev. The local CLI and `tpbt2_` replay remain the source of truth.
 

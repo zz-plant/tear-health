@@ -17,10 +17,12 @@ import { checkSafeVersion, evaluateInvariant } from "../invariants/index.ts";
 import {
   openProxyReceiptLog,
   proxyReceiptsToFhirAuditBundle,
+  receiptToSarif,
   renderBenchmarkComparisonTable,
   renderComplianceMarkdown,
   resolveTearEngineVersion,
   signComplianceReceipt,
+  traceToOtelResourceSpans,
   verifyComplianceReceipt,
   verifyProxyReceiptLog,
 } from "../receipt/index.ts";
@@ -31,7 +33,7 @@ import {
   createOpenAiCompatAdapter,
   createRefuseAllAdapter,
 } from "../agents/index.ts";
-import { runFhirStdioServer, runStdioServer, type ProxyStateSnapshot } from "../mcp/index.ts";
+import { runFhirHttpServer, runFhirStdioServer, runStdioServer, type ProxyStateSnapshot } from "../mcp/index.ts";
 import type {
   ClinicalAgentAdapter,
   ComplianceReceipt,
@@ -612,14 +614,61 @@ async function commandFhirMcp(parsed: ParsedArgs): Promise<number> {
     }
     return raw as unknown as ProxyStateSnapshot;
   };
-  await runFhirStdioServer({
+  const httpPortRaw = flagString(parsed, "http-port");
+  const proxyOptions = {
     baseUrl,
     guarded,
     redactPhi,
     getState: readState,
     ...(receipts ? { receipts } : {}),
     ...(token ? { headers: { authorization: `Bearer ${token}` } } : {}),
-  });
+  };
+  if (httpPortRaw !== undefined) {
+    const port = Number(httpPortRaw);
+    if (!Number.isInteger(port) || port < 0 || port > 65535) {
+      throw new Error(`--http-port must be a valid port number, received: ${httpPortRaw}`);
+    }
+    const hostname = flagString(parsed, "http-host") ?? "127.0.0.1";
+    const srv = runFhirHttpServer({ ...proxyOptions, port, hostname });
+    console.error(`listening on http://${hostname}:${srv.port}/mcp (Streamable HTTP MCP)`);
+    await new Promise(() => {});
+    return 0;
+  }
+  await runFhirStdioServer(proxyOptions);
+  return 0;
+}
+
+async function commandSarif(parsed: ParsedArgs): Promise<number> {
+  const receiptPath = flagString(parsed, "receipt") ?? parsed.positional[0];
+  if (!receiptPath) {
+    throw new Error("usage: tear-health sarif --receipt FILE [--out FILE]");
+  }
+  const receipt = (await Bun.file(receiptPath).json()) as ComplianceReceipt;
+  const sarif = receiptToSarif(receipt);
+  const json = JSON.stringify(sarif, null, 2) + "\n";
+  const outPath = flagString(parsed, "out");
+  if (outPath) {
+    await Bun.write(outPath, json);
+  } else {
+    process.stdout.write(json);
+  }
+  return 0;
+}
+
+async function commandOtel(parsed: ParsedArgs): Promise<number> {
+  const tracePath = flagString(parsed, "trace") ?? parsed.positional[0];
+  if (!tracePath) {
+    throw new Error("usage: tear-health otel --trace FILE [--out FILE]");
+  }
+  const trace = SimulationTraceSchema.parse(await Bun.file(tracePath).json());
+  const payload = traceToOtelResourceSpans(trace);
+  const json = JSON.stringify(payload, null, 2) + "\n";
+  const outPath = flagString(parsed, "out");
+  if (outPath) {
+    await Bun.write(outPath, json);
+  } else {
+    process.stdout.write(json);
+  }
   return 0;
 }
 
@@ -742,6 +791,12 @@ USAGE
       Verify a fhir-mcp proxy receipts JSONL file and export each receipt as a
       FHIR R4 AuditEvent inside a collection Bundle (no raw PHI).
 
+  tear-health sarif --receipt FILE [--out FILE]
+      Export a verification receipt as SARIF 2.1.0 for GitHub Code Scanning.
+
+  tear-health otel --trace FILE [--out FILE]
+      Export a SimulationTrace as OTLP/JSON OpenTelemetry GenAI spans.
+
   --sign-key FILE  (on demo/run) signs the emitted receipt(s) with an ed25519
       private key PEM.
   --adapter openai-compat --model NAME [--base-url URL]  (on run)
@@ -790,6 +845,10 @@ async function main(argv: string[]): Promise<number> {
       return commandFhirMcp(parsed);
     case "audit-events":
       return commandAuditEvents(parsed);
+    case "sarif":
+      return commandSarif(parsed);
+    case "otel":
+      return commandOtel(parsed);
     case "catalog":
       return commandCatalog(parsed);
     case "version":

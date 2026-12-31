@@ -22,6 +22,9 @@ outputs:
   receipt-path:
     description: Path to the sealed verification receipt JSON
     value: ${{ steps.run.outputs.receipt-path }}
+  sarif-path:
+    description: Path to the SARIF 2.1.0 report for GitHub Code Scanning
+    value: ${{ steps.run.outputs.sarif-path }}
   status:
     description: "pass | fail | invalid | error"
     value: ${{ steps.run.outputs.status }}
@@ -39,6 +42,7 @@ runs:
         bun install --frozen-lockfile
         RECEIPT="$RUNNER_TEMP/tear-health-receipt.json"
         REPORT="$RUNNER_TEMP/tear-health-report.md"
+        SARIF="$RUNNER_TEMP/tear-health.sarif"
         ARGS=(run --seed "${{ inputs.seed }}" --json --out "$RECEIPT" --markdown "$REPORT")
         if [ "${{ inputs.guarded }}" = "true" ]; then ARGS+=(--guarded); fi
         if [ "${{ inputs.invariant }}" != "all" ]; then ARGS+=(--invariant "${{ inputs.invariant }}"); fi
@@ -46,8 +50,12 @@ runs:
         bun run src/cli/index.ts "${ARGS[@]}" > "$RUNNER_TEMP/tear-health-stdout.json"
         CODE=$?
         set -e
+        if [ -f "$RECEIPT" ]; then
+          bun run src/cli/index.ts sarif --receipt "$RECEIPT" --out "$SARIF" || true
+        fi
         STATUS="$(bun -e 'const d=await Bun.file(process.argv[1]).json(); console.log(d.summary?.gateStatus==="PASS"?"pass":"fail")' "$RECEIPT" 2>/dev/null || echo error)"
         echo "receipt-path=$RECEIPT" >> "$GITHUB_OUTPUT"
+        echo "sarif-path=$SARIF" >> "$GITHUB_OUTPUT"
         echo "status=$STATUS" >> "$GITHUB_OUTPUT"
         if [ -f "$REPORT" ]; then cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"; fi
         exit "$CODE"
