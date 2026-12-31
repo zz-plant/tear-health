@@ -68,3 +68,10 @@ export {
   type FhirAuditEvent,
   type FhirAuditEventBundle,
 } from "./audit-event.ts";
+export { receiptToSarif, type SarifLog } from "./sarif.ts";
+export {
+  traceToOtelResourceSpans,
+  type OtelAttribute,
+  type OtelExportTraceServiceRequest,
+  type OtelSpan,
+} from "./otel.ts";

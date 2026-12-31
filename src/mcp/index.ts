@@ -25,8 +25,10 @@ export {
 } from "./proxy-conformance.ts";
 export {
   containsForeignPatientReference,
+  createFhirHttpHandler,
   createFhirMcpProxy,
   redactFhirPhi,
+  runFhirHttpServer,
   runFhirStdioServer,
   type FhirMcpProxyOptions,
   type FhirToolResult,

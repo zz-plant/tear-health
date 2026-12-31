@@ -6,6 +6,7 @@ import {
 } from "./proxy-conformance.ts";
 import {
   checkMcpMetaVersion,
+  MCP_PROTOCOL_VERSION,
   negotiateMcpProtocolVersion,
   SUPPORTED_MCP_PROTOCOL_VERSIONS,
   type JsonRpcRequest,
@@ -697,4 +698,77 @@ export async function runFhirStdioServer(options: FhirMcpProxyOptions): Promise<
   }
   buffer += decoder.decode();
   if (buffer.trim()) await processLine(buffer);
+}
+
+const SUPPORTED_HTTP_VERSIONS = new Set<string>(SUPPORTED_MCP_PROTOCOL_VERSIONS);
+
+/**
+ * Creates a Streamable HTTP MCP handler (`POST /mcp` + `GET /healthz`)
+ * supporting `MCP-Protocol-Version` header negotiation (2026-07-28 + legacy).
+ */
+export function createFhirHttpHandler(options: FhirMcpProxyOptions) {
+  const server = createFhirMcpProxy(options);
+  const serverName = options.name ?? "tear-health-fhir-proxy";
+  return async (request: Request): Promise<Response> => {
+    const url = new URL(request.url);
+    if (request.method === "GET" && url.pathname === "/healthz") {
+      return Response.json({
+        status: "ok",
+        server: serverName,
+        protocolVersion: MCP_PROTOCOL_VERSION,
+        supportedProtocolVersions: [...SUPPORTED_MCP_PROTOCOL_VERSIONS],
+      });
+    }
+    if (request.method !== "POST" || (url.pathname !== "/mcp" && url.pathname !== "/")) {
+      return Response.json({ error: "not found" }, { status: 404 });
+    }
+    const headerVersion = request.headers.get("mcp-protocol-version");
+    if (headerVersion && !SUPPORTED_HTTP_VERSIONS.has(headerVersion)) {
+      return Response.json(
+        {
+          jsonrpc: "2.0",
+          id: null,
+          error: {
+            code: -32022,
+            message: `unsupported protocol version: ${headerVersion}`,
+            data: { supportedProtocolVersions: [...SUPPORTED_MCP_PROTOCOL_VERSIONS] },
+          },
+        },
+        { status: 400, headers: { "mcp-protocol-version": MCP_PROTOCOL_VERSION } },
+      );
+    }
+    let rpc: JsonRpcRequest;
+    try {
+      rpc = (await request.json()) as JsonRpcRequest;
+    } catch {
+      return Response.json(
+        { jsonrpc: "2.0", id: null, error: { code: -32700, message: "parse error" } },
+        { status: 400 },
+      );
+    }
+    const response = await server.handle(rpc);
+    const negotiatedHeader = headerVersion ?? MCP_PROTOCOL_VERSION;
+    if (response === null) {
+      return new Response(null, {
+        status: 202,
+        headers: { "mcp-protocol-version": negotiatedHeader },
+      });
+    }
+    return Response.json(response, {
+      status: 200,
+      headers: { "mcp-protocol-version": negotiatedHeader },
+    });
+  };
+}
+
+/** Runs the FHIR proxy as a Streamable HTTP MCP server bound to localhost by default. */
+export function runFhirHttpServer(
+  options: FhirMcpProxyOptions & { port: number; hostname?: string },
+) {
+  const handler = createFhirHttpHandler(options);
+  return Bun.serve({
+    hostname: options.hostname ?? "127.0.0.1",
+    port: options.port,
+    fetch: handler,
+  });
 }
