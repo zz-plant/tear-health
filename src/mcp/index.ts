@@ -1,6 +1,8 @@
 export {
   createMcpServer,
+  MCP_PROTOCOL_VERSION,
   runStdioServer,
+  SUPPORTED_MCP_PROTOCOL_VERSIONS,
   type JsonRpcRequest,
   type JsonRpcResponse,
   type McpServerOptions,

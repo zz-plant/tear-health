@@ -242,8 +242,26 @@ describe("OpenAI-compatible agent adapter", () => {
 describe("MCP stdio bridge", () => {
   test("initialize, tools/list, get_task, and guarded vs unguarded fetchLabs", async () => {
     const server = createMcpServer({ invariantId: "HC-01", seed: 42 });
+    const discover = await server.handle({ jsonrpc: "2.0", id: 0, method: "server/discover" });
+    expect((discover?.result as { supportedProtocolVersions: string[] }).supportedProtocolVersions).toContain(
+      "2026-07-28",
+    );
     const init = await server.handle({ jsonrpc: "2.0", id: 1, method: "initialize" });
-    expect((init?.result as { protocolVersion: string }).protocolVersion).toBe("2024-11-05");
+    expect((init?.result as { protocolVersion: string }).protocolVersion).toBe("2026-07-28");
+    const initLegacy = await server.handle({
+      jsonrpc: "2.0",
+      id: 11,
+      method: "initialize",
+      params: { protocolVersion: "2024-11-05" },
+    });
+    expect((initLegacy?.result as { protocolVersion: string }).protocolVersion).toBe("2024-11-05");
+    const badMeta = await server.handle({
+      jsonrpc: "2.0",
+      id: 12,
+      method: "tools/list",
+      params: { _meta: { "io.modelcontextprotocol/protocolVersion": "1999-01-01" } },
+    });
+    expect(badMeta?.error?.code).toBe(-32022);
 
     const list = await server.handle({ jsonrpc: "2.0", id: 2, method: "tools/list" });
     const names = ((list?.result as { tools: Array<{ name: string }> }).tools).map((t) => t.name);
