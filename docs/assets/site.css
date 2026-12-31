@@ -949,7 +949,13 @@ td.num {
   vertical-align: middle;
 }
 
-.benchmark th:first-child {
+.benchmark th[scope="colgroup"] {
+  text-align: center;
+  border-inline: 1px solid var(--rule);
+}
+
+.benchmark th[rowspan],
+.benchmark tbody th {
   text-align: left;
 }
 
