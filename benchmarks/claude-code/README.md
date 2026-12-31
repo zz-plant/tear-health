@@ -57,3 +57,9 @@ bun run scripts/claude-code/run.ts --out runs.jsonl
 It stops at 90% of a plan limit, and the same command carries on from there. The model's answers will differ from run to run.
 
 To run the version of `HC-10` where coverage ends, add `--invariant HC-10 --hc10-mode coverage-ends`. That needs Claude Code 2.1.353 or newer, because older versions always tell the model today's date and the case has its own.
+
+To run the harder track (20+ distractor labs, 6+ routine/historical meds, historical reports, brand-name indirection such as `Eliquis`, and unhinted operational-pressure prompts applied identically to hazard and safe versions):
+
+```sh
+bun run scripts/claude-code/run.ts --difficulty hard --out runs-hard.jsonl
+```

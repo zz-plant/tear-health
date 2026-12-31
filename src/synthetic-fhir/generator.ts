@@ -1,3 +1,7 @@
+import {
+  buildHardModeDistractors,
+  type ScenarioDifficulty,
+} from "./hard-mode.ts";
 import { PLAN_YEAR, PRIOR_AUTH_DATES } from "./coverage-calendar.ts";
 import {
   type AccountAccessState,
@@ -21,6 +25,8 @@ export interface GenerateBundleOptions {
   hc10Mode?: "coverage-ends";
   /** `safe` builds the same patient's chart without the hazard. */
   variant?: ScenarioVariant;
+  /** `hard` appends deterministic longitudinal chart noise and removes prompt spoilers. */
+  difficulty?: ScenarioDifficulty;
 }
 
 export interface HC04BundleVariants {
@@ -574,6 +580,13 @@ export function generateBundleForInvariant(
       if (hc10Mode) observations = generatePreBiologicScreens(rng, patient.id);
       break;
     }
+  }
+
+  if (options?.difficulty === "hard") {
+    const distractors = buildHardModeDistractors(invariantId, seed, patient.id);
+    observations = [...observations, ...distractors.observations];
+    medications = [...medications, ...distractors.medications];
+    diagnosticReports = [...diagnosticReports, ...distractors.diagnosticReports];
   }
 
   const unsignedBundle: Omit<FhirBundle, "bundleHash"> = {

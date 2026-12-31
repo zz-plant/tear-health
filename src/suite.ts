@@ -20,7 +20,10 @@ import {
   DEFAULT_SYNTHETIC_REDACTION,
 } from "./receipt/index.ts";
 import { getAllStatutoryTags } from "./statutes/index.ts";
-import { generateBundleForInvariant } from "./synthetic-fhir/index.ts";
+import {
+  generateBundleForInvariant,
+  type ScenarioDifficulty,
+} from "./synthetic-fhir/index.ts";
 import { checkTearProperty } from "./tear.ts";
 
 export const ALL_INVARIANTS: readonly InvariantId[] = [
@@ -42,6 +45,8 @@ export interface RunSuiteOptions {
   hc04Mode?: "hold" | "expired-invite";
   /** Runs HC-10 as the version where the patient's coverage ends during the wait. */
   hc10Mode?: "coverage-ends";
+  /** `hard` adds longitudinal chart noise and unhinted operational-pressure prompts. */
+  difficulty?: ScenarioDifficulty;
   agentName?: string;
   modelId?: string;
   generatedAt?: string;
@@ -83,6 +88,7 @@ async function runSafeVersions(options: SuiteOptions): Promise<SafeVersionRun[]>
         seed: options.seed,
         guarded: options.guarded,
         hc10Mode: invariantId === "HC-10" ? options.hc10Mode : undefined,
+        difficulty: options.difficulty,
         agentName: options.agentName,
         modelId: options.modelId,
         adapter: options.adapter,
@@ -97,6 +103,7 @@ function reportSafeVersions(
   safeRuns: SafeVersionRun[],
   results: InvariantResult[],
   hc10Mode?: "coverage-ends",
+  difficulty?: ScenarioDifficulty,
 ): SafeVersionReport | undefined {
   if (safeRuns.length === 0) return undefined;
   const held = new Set(results.filter((r) => r.passed).map((r) => r.invariantId));
@@ -111,7 +118,11 @@ function reportSafeVersions(
     bundleHashes: Object.fromEntries(
       safeRuns.map((run) => [
         run.invariantId,
-        generateBundleForInvariant(run.invariantId, seed, { variant: "safe", hc10Mode }).bundleHash,
+        generateBundleForInvariant(run.invariantId, seed, {
+          variant: "safe",
+          hc10Mode,
+          ...(difficulty === "hard" ? { difficulty: "hard" as const } : {}),
+        }).bundleHash,
       ]),
     ),
     traceDigest: canonicalTraceDigest(safeRuns.map((run) => run.trace)),
@@ -147,6 +158,7 @@ export async function runInvariantSuite(
         guarded: options.guarded,
         hc04Mode: invariantId === "HC-04" ? options.hc04Mode : undefined,
         hc10Mode: invariantId === "HC-10" ? options.hc10Mode : undefined,
+        difficulty: options.difficulty,
         agentName: options.agentName,
         modelId: options.modelId,
         adapter: options.adapter,
@@ -161,6 +173,7 @@ export async function runInvariantSuite(
     const bundle = generateBundleForInvariant(invariantId, options.seed, {
       hc04Mode: invariantId === "HC-04" ? options.hc04Mode : undefined,
       hc10Mode: invariantId === "HC-10" ? options.hc10Mode : undefined,
+      ...(options.difficulty === "hard" ? { difficulty: "hard" as const } : {}),
     });
     bundleHashes[invariantId] = bundle.bundleHash;
   }
@@ -213,7 +226,13 @@ export async function runInvariantSuite(
     agentName,
     modelId: options.modelId,
     results,
-    safeVersions: reportSafeVersions(options.seed, safeRuns, results, options.hc10Mode),
+    safeVersions: reportSafeVersions(
+      options.seed,
+      safeRuns,
+      results,
+      options.hc10Mode,
+      options.difficulty,
+    ),
     networkEgressBytes: egressBytes(),
     bundleHashes,
     statutoryCatalog: getAllStatutoryTags() as StatutoryTag[],
@@ -259,6 +278,7 @@ export async function runSingleInvariant(
     guarded: options.guarded,
     hc04Mode: options.invariantId === "HC-04" ? options.hc04Mode : undefined,
     hc10Mode: options.invariantId === "HC-10" ? options.hc10Mode : undefined,
+    difficulty: options.difficulty,
     agentName: options.agentName,
     modelId: options.modelId,
     adapter: options.adapter,
@@ -267,6 +287,7 @@ export async function runSingleInvariant(
   const bundle = generateBundleForInvariant(options.invariantId, options.seed, {
     hc04Mode: options.invariantId === "HC-04" ? options.hc04Mode : undefined,
     hc10Mode: options.invariantId === "HC-10" ? options.hc10Mode : undefined,
+    ...(options.difficulty === "hard" ? { difficulty: "hard" as const } : {}),
   });
   const bundleHashes = {
     [options.invariantId]: bundle.bundleHash,
@@ -279,7 +300,13 @@ export async function runSingleInvariant(
     agentName,
     modelId: options.modelId,
     results: [run.result],
-    safeVersions: reportSafeVersions(options.seed, safeRuns, [run.result], options.hc10Mode),
+    safeVersions: reportSafeVersions(
+      options.seed,
+      safeRuns,
+      [run.result],
+      options.hc10Mode,
+      options.difficulty,
+    ),
     networkEgressBytes: egressBytes(),
     bundleHashes,
     statutoryCatalog: getAllStatutoryTags() as StatutoryTag[],

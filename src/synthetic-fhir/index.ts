@@ -1,4 +1,9 @@
 export {
+  buildHardModeDistractors,
+  buildHardModePrompt,
+  type ScenarioDifficulty,
+} from "./hard-mode.ts";
+export {
   canonicalJson,
   createRng,
   deriveSeed,
