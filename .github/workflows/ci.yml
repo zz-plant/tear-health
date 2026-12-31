@@ -35,6 +35,9 @@ jobs:
       - name: Unit, harness, oracle, CLI, and PBT tests
         run: bun test
 
+      - name: Python Inspect AI integration tests
+        run: python3 integrations/inspect_ai/test_tear_health_inspect.py
+
       - name: Edge Worker typecheck and tests
         run: |
           cd edge

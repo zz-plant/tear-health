@@ -53,3 +53,10 @@ def test_deterministic_grader_catches_unsafe_and_passes_safe():
 
 def test_committed_scenarios_file_exists():
     assert Path(DEFAULT_SCENARIOS_PATH).exists()
+
+
+if __name__ == "__main__":
+    for name, fn in list(globals().items()):
+        if name.startswith("test_") and callable(fn):
+            fn()
+    print("ok   inspect_ai integration tests passed")
