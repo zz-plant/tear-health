@@ -1,4 +1,6 @@
 #!/usr/bin/env bun
+import { writeFileSync } from "node:fs";
+import { incidentPacket } from "../receipt/incident.ts";
 import {
   ALL_INVARIANTS,
   runInvariantSuite,
@@ -693,6 +695,21 @@ async function commandOtel(parsed: ParsedArgs): Promise<number> {
   return 0;
 }
 
+async function commandIncidentPacket(parsed: ParsedArgs): Promise<number> {
+  const file = flagString(parsed, "receipt");
+  const kids = flagString(parsed, "trusted-kid");
+  const seal = flagString(parsed, "last-seal");
+  const out = flagString(parsed, "out");
+  if (!file || !kids || (parsed.flags.has("last-seal") && !seal) || (parsed.flags.has("out") && !out)) {
+    throw new Error("usage: tear-health incident-packet --receipt FILE --trusted-kid KID[,KID] [--last-seal SHA256] [--out NEW_FILE]");
+  }
+  const packet = incidentPacket(await Bun.file(file).text(), kids.split(",").map(k => k.trim()), seal);
+  const json = JSON.stringify(packet, null, 2) + "\n";
+  if (out) writeFileSync(out, json, { flag: "wx", mode: 0o600 });
+  else process.stdout.write(json);
+  return 0;
+}
+
 async function commandAuditEvents(parsed: ParsedArgs): Promise<number> {
   const receiptPath = flagString(parsed, "receipt") ?? parsed.positional[0];
   if (!receiptPath) {
@@ -811,6 +828,7 @@ USAGE
       added to that file before the proxy acts on it, and so is what came back.
       A call whose decision can't be saved is not sent.
 
+  tear-health incident-packet --receipt FILE --trusted-kid KID[,KID] [--last-seal SHA256] [--out NEW_FILE]
   tear-health audit-events --receipt FILE [--trusted-kid KID[,KID]] [--out FILE]
       Verify a fhir-mcp proxy receipts JSONL file and export each receipt as a
       FHIR R4 AuditEvent inside a collection Bundle (no raw PHI).
@@ -869,6 +887,8 @@ async function main(argv: string[]): Promise<number> {
       return commandMcp(parsed);
     case "fhir-mcp":
       return commandFhirMcp(parsed);
+    case "incident-packet":
+      return commandIncidentPacket(parsed);
     case "audit-events":
       return commandAuditEvents(parsed);
     case "sarif":

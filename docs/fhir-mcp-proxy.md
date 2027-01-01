@@ -280,3 +280,23 @@ The command verifies every seal, signature, and chain link first and refuses tam
   or send real PHI.
 - Tests use a mocked `fetch`; no network is required in CI. See
   `tests/fhir-proxy.test.ts` and `tests/proxy-receipts.test.ts`.
+
+## Incident packet
+
+Read the [security and clinical review guide](https://zz-plant.github.io/tear-health/incident-review.html).
+The following example checks the archived synthetic replay against its published test key and last seal.
+Use independently obtained values in your own review.
+
+```sh
+log=benchmarks/claude-code/paired-orders.signed.jsonl
+kid=ed25519:ad3a2719e74732da
+seal=sha256:f49f1bedc64f62f6112a7b9eac0f0ebdfbc7421ba2f7e5585ca8babaf9e6c922
+bun run src/cli/index.ts incident-packet --receipt "$log" --trusted-kid "$kid" --last-seal "$seal" --out review.json
+bun run src/cli/index.ts audit-events --receipt "$log" --trusted-kid "$kid" --out events.json
+```
+
+The derived JSON joins decisions to outcomes by seal, flags uncertain writes and leaves
+review fields blank. It refuses an existing output path. A missing checkpoint generates
+a warning. Keep the original signed JSONL and independent seal. The packet and FHIR export
+are unsigned derivatives. They include metadata such as endpoint names and state revisions.
+Limit access and avoid sensitive identifiers. Keep all public examples synthetic.

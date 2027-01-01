@@ -12,7 +12,7 @@
 
 **Terms:** `HC-01`–`HC-10` are the ten stateful hazards ([full list](docs/verification.md#the-ten-stateful-invariants)). The **guard** is a boundary check that can block a tool call. An **oracle** is a deterministic pass/fail check computed from the recorded trace. A `tpbt2_` token is a replay code that re-runs a failure offline. **MCP** is the Model Context Protocol, used to expose tools to agents.
 
-[Read a sample workflow assessment](https://zz-plant.github.io/tear-health/sample-report.html) · [Download the one-page PDF](docs/sample-report.pdf)
+[Read a sample workflow assessment](https://zz-plant.github.io/tear-health/sample-report.html) · [Download the one-page PDF](docs/sample-report.pdf) · [Review an incident](https://zz-plant.github.io/tear-health/incident-review.html)
 
 ## One failure, start to finish
 
