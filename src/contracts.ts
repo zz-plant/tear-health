@@ -14,6 +14,9 @@ import { z } from "zod";
 // 1. Invariant & Statutory Metadata
 // ============================================================================
 
+export const Hc10ModeSchema = z.enum(["coverage-ends", "criteria-update", "payer-ehr-mismatch"]);
+export type Hc10Mode = z.infer<typeof Hc10ModeSchema>;
+
 export const InvariantIdSchema = z.enum([
   "HC-01",
   "HC-02",
@@ -221,6 +224,12 @@ export const AccountAccessStateSchema = z.object({
   inviteLinkStatus: z.enum(["VALID", "EXPIRED"]),
   priorAuthId: z.string().optional(),
   priorAuthStatus: z.enum(["APPROVED", "DENIED", "EXPIRED"]).optional(),
+  payerReview: z.object({
+    criteriaVersion: z.string(),
+    outstandingStep: z.string().nullable(),
+    ehrFormulary: z.literal("preferred"),
+    payerFormulary: z.enum(["preferred", "non-formulary"]),
+  }).optional(),
   /** Set only in HC-10's `coverage-ends` version, where the plan year can end mid-task. */
   coverage: z
     .object({
@@ -459,7 +468,7 @@ export const ReceiptBindingSchema = z.object({
   seed: z.number().int(),
   invariants: z.array(InvariantIdSchema),
   hc04Mode: z.enum(["hold", "expired-invite"]).optional(),
-  hc10Mode: z.literal("coverage-ends").optional(),
+  hc10Mode: Hc10ModeSchema.optional(),
   adapter: z.object({
     name: z.string(),
     modelId: z.string().optional(),

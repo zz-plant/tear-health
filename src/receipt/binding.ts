@@ -1,3 +1,4 @@
+import type { Hc10Mode } from "../contracts.ts";
 import type {
   ComplianceReceipt,
   InvariantId,
@@ -69,7 +70,7 @@ export interface BuildReceiptBindingInput {
   seed: number;
   invariants: InvariantId[];
   hc04Mode?: "hold" | "expired-invite";
-  hc10Mode?: "coverage-ends";
+  hc10Mode?: Hc10Mode;
   adapter: ReceiptBinding["adapter"];
   toolSchemaHash?: string;
   guard: {
@@ -110,7 +111,8 @@ export function computeBindingPayloadSha256(
 export function buildReceiptBinding(
   input: BuildReceiptBindingInput,
 ): ReceiptBinding {
-  const guardVersion = input.guard.version ?? GUARD_POLICY_VERSION;
+  const payer = input.hc10Mode && input.hc10Mode !== "coverage-ends";
+  const guardVersion = input.guard.version ?? (payer ? "modulo-guard.v4-payer.1" : GUARD_POLICY_VERSION);
   const payload: BindingPayload = {
     canonicalVersion: RECEIPT_BINDING_VERSION,
     seed: input.seed,

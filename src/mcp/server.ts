@@ -1,3 +1,4 @@
+import type { Hc10Mode } from "../contracts.ts";
 import type { ClinicalBoundaryTools, InvariantId, ScenarioVariant } from "../contracts.ts";
 import { ClinicalBoundaryHarness } from "../fakes/index.ts";
 import {
@@ -20,7 +21,7 @@ export interface McpServerOptions {
   seed: number;
   guarded?: boolean;
   hc04Mode?: "hold" | "expired-invite";
-  hc10Mode?: "coverage-ends";
+  hc10Mode?: Hc10Mode;
   difficulty?: ScenarioDifficulty;
   /** `safe` serves the same task on a chart with nothing wrong. */
   variant?: ScenarioVariant;

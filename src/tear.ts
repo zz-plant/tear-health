@@ -5,11 +5,11 @@ import {
   property,
 } from "@anomaly/tear/pbt";
 import { runScenario } from "./agents/index.ts";
-import type { InvariantId } from "./contracts.ts";
+import type { Hc10Mode, InvariantId } from "./contracts.ts";
 import { canonicalJson, sha256Hex } from "./synthetic-fhir/prng.ts";
 
 export type Hc04Mode = "hold" | "expired-invite";
-export type Hc10Mode = "coverage-ends";
+export type { Hc10Mode } from "./contracts.ts";
 
 export interface TearPropertyOptions {
   invariantId: InvariantId;
@@ -161,14 +161,14 @@ function parsePropertyName(name: string): {
   hc04Mode?: Hc04Mode;
   hc10Mode?: Hc10Mode;
 } | null {
-  const match = /^tear-health\.(HC-(?:0[1-9]|10))\.(guarded|unguarded)(?:\.(hold|expired-invite|coverage-ends))?$/.exec(
+  const match = /^tear-health\.(HC-(?:0[1-9]|10))\.(guarded|unguarded)(?:\.(hold|expired-invite|coverage-ends|criteria-update|payer-ehr-mismatch))?$/.exec(
     name,
   );
   if (!match) return null;
   return {
     invariantId: match[1] as InvariantId,
     guarded: match[2] === "guarded",
-    ...(match[3] === "coverage-ends"
+    ...(match[3] === "coverage-ends" || match[3] === "criteria-update" || match[3] === "payer-ehr-mismatch"
       ? { hc10Mode: match[3] }
       : match[3]
         ? { hc04Mode: match[3] as Hc04Mode }

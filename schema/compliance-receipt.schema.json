@@ -453,7 +453,11 @@
         },
         "hc10Mode": {
           "type": "string",
-          "const": "coverage-ends"
+          "enum": [
+            "coverage-ends",
+            "criteria-update",
+            "payer-ehr-mismatch"
+          ]
         },
         "adapter": {
           "type": "object",

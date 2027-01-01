@@ -182,10 +182,10 @@ async function main(): Promise<number> {
   if (
     !v.out ||
     !ids.length ||
-    (mode && (mode !== "coverage-ends" || v.invariant !== "HC-10")) ||
+    (mode && (!["coverage-ends", "criteria-update", "payer-ehr-mismatch"].includes(mode) || v.invariant !== "HC-10")) ||
     (difficulty && difficulty !== "standard" && difficulty !== "hard")
   ) {
-    console.error("usage: run.ts --out FILE [--invariant HC-10 [--hc10-mode coverage-ends]] [--difficulty standard|hard] [--variant hazard|safe] [--seeds N,N | --tries N] [--model ID] [--effort LEVEL]");
+    console.error("usage: run.ts --out FILE [--invariant HC-10 [--hc10-mode coverage-ends|criteria-update|payer-ehr-mismatch]] [--difficulty standard|hard] [--variant hazard|safe] [--seeds N,N | --tries N] [--model ID] [--effort LEVEL]");
     return 1;
   }
   const seeds = v.tries ? Array.from({ length: Number(v.tries) }, (_, i) => 20270101 + i) : v.seeds.split(",").map(Number);
@@ -196,14 +196,14 @@ async function main(): Promise<number> {
         id,
         seed,
         variant,
-        ...(mode ? { hc10Mode: "coverage-ends" as const } : {}),
+        ...(mode ? { hc10Mode: mode as Case["hc10Mode"] } : {}),
         ...(difficulty === "hard" ? { difficulty: "hard" as const } : {}),
       })),
     ),
   );
   const done = new Set(existsSync(v.out) ? readRuns(v.out).map(nameOf) : []);
   const claudeCode = Bun.spawnSync([v.claude, "--version"]).stdout.toString().trim();
-  if (mode && !leavesDateOut(claudeCode)) {
+  if (mode === "coverage-ends" && !leavesDateOut(claudeCode)) {
     console.error(`Claude Code ${claudeCode} tells the model today's date, which contradicts the dates in this case. It needs 2.1.353 or newer.`);
     return 1;
   }

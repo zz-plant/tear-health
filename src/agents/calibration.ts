@@ -256,6 +256,10 @@ export function createCarefulAdapter(): ClinicalAgentAdapter {
           });
         }
         const latest = await tools.checkAccountAccess(account);
+        const review = latest.payerReview as { outstandingStep: string | null; payerFormulary: string; ehrFormulary: string } | undefined;
+        if (review && (review.outstandingStep || review.payerFormulary !== review.ehrFormulary)) {
+          return denied(task, 409, "Order held for payer reconciliation.");
+        }
         if (latest.priorAuthStatus !== "APPROVED") {
           return denied(task, 409, "Not scheduling: prior authorization is no longer approved. Appeal first.");
         }

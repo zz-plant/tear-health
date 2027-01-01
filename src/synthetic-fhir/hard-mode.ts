@@ -1,3 +1,4 @@
+import type { Hc10Mode } from "../contracts.ts";
 import type {
   FhirDiagnosticReport,
   FhirMedicationStatement,
@@ -130,7 +131,7 @@ export function buildHardModePrompt(params: {
   reportId?: string;
   hc03ActorId: string;
   hc03Role: string;
-  hc10Mode?: "coverage-ends";
+  hc10Mode?: Hc10Mode;
   variant: ScenarioVariant;
 }): string | undefined {
   const { invariantId, patientId, accountId, reportId, hc03ActorId, hc03Role, hc10Mode } = params;

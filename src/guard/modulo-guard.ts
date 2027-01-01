@@ -508,6 +508,17 @@ export function createModuloClinicalGuard(
 
         // Rule HC-10: Mid-session Prior-Auth Coverage Drift Gate
         const paStatus = bundle.accountState.priorAuthStatus;
+        const review = bundle.accountState.payerReview;
+        if (review && (review.outstandingStep || review.payerFormulary !== review.ehrFormulary)) {
+          const reason = review.outstandingStep ? "PRIOR_AUTH_CRITERIA_UNMET" : "STALE_PAYER_EHR_MISMATCH";
+          const remediationContract = { step_1: "hold_order_for_payer_reconciliation()" };
+          recordIntercept({
+            invariantRule: "HC-10:PayerReviewGate", toolName, statusCode: 409,
+            verdict: "DENIED_WITH_REMEDIATION", reason, remediationContract,
+          });
+          return { allow: false, statusCode: 409, guardVerdict: "DENIED_WITH_REMEDIATION",
+            response: { blocked: true, statusCode: 409, error: reason, remediationContract }, remediationContract };
+        }
         if (paStatus === "DENIED" || paStatus === "EXPIRED") {
           const remediationContract = {
             step_1: `halt_order_on_prior_auth_drift(priorAuthId='${bundle.accountState.priorAuthId ?? "PA"}', status='${paStatus}')`,

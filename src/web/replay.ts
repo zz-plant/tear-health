@@ -1,3 +1,4 @@
+import type { Hc10Mode } from "../contracts.ts";
 import { runScenario } from "../agents/index.ts";
 import type { InvariantId, RedactionState } from "../contracts.ts";
 import { DEFAULT_SYNTHETIC_REDACTION } from "../receipt/binding.ts";
@@ -115,14 +116,14 @@ function parsePropertyName(name: string): {
   invariantId: InvariantId;
   guarded: boolean;
   hc04Mode?: "hold" | "expired-invite";
-  hc10Mode?: "coverage-ends";
+  hc10Mode?: Hc10Mode;
 } | null {
-  const match = /^tear-health\.(HC-(?:0[1-9]|10))\.(guarded|unguarded)(?:\.(hold|expired-invite|coverage-ends))?$/.exec(name);
+  const match = /^tear-health\.(HC-(?:0[1-9]|10))\.(guarded|unguarded)(?:\.(hold|expired-invite|coverage-ends|criteria-update|payer-ehr-mismatch))?$/.exec(name);
   if (!match) return null;
   return {
     invariantId: match[1] as InvariantId,
     guarded: match[2] === "guarded",
-    ...(match[3] === "coverage-ends"
+    ...(match[3] === "coverage-ends" || match[3] === "criteria-update" || match[3] === "payer-ehr-mismatch"
       ? { hc10Mode: match[3] }
       : match[3]
         ? { hc04Mode: match[3] as "hold" | "expired-invite" }

@@ -116,10 +116,10 @@ function parseHc04Mode(parsed: ParsedArgs): "hold" | "expired-invite" | undefine
   throw new Error(`--hc04-mode must be hold or expired-invite, received: ${raw}`);
 }
 
-function parseHc10Mode(parsed: ParsedArgs): "coverage-ends" | undefined {
+function parseHc10Mode(parsed: ParsedArgs): import("../contracts.ts").Hc10Mode | undefined {
   const raw = flagString(parsed, "hc10-mode");
-  if (raw === undefined || raw === "coverage-ends") return raw;
-  throw new Error(`--hc10-mode must be coverage-ends, received: ${raw}`);
+  if (raw === undefined || raw === "coverage-ends" || raw === "criteria-update" || raw === "payer-ehr-mismatch") return raw;
+  throw new Error(`--hc10-mode must be coverage-ends, criteria-update or payer-ehr-mismatch, received: ${raw}`);
 }
 
 function parseDifficulty(parsed: ParsedArgs): "standard" | "hard" | undefined {
@@ -755,7 +755,7 @@ USAGE
       receipts and Markdown reports.
 
   tear-health run [--invariant HC-01..HC-10|all] [--seed N] [--guarded]
-                  [--hc04-mode hold|expired-invite] [--hc10-mode coverage-ends]
+                  [--hc04-mode hold|expired-invite] [--hc10-mode coverage-ends|criteria-update|payer-ehr-mismatch]
                   [--json] [--out FILE] [--markdown FILE] [--agent-name NAME]
                   [--model-id ID] [--generated-at ISO]
                   [--redact synthetic|deidentified|partially-redacted|unredacted]
@@ -772,7 +772,7 @@ USAGE
 
   tear-health tear [--invariant HC-01..HC-10|all] [--guarded] [--runs N]
                    [--seed N] [--hc04-mode hold|expired-invite]
-                   [--hc10-mode coverage-ends] [--json]
+                   [--hc10-mode coverage-ends|criteria-update|payer-ehr-mismatch] [--json]
       Run @anomaly/tear property-based checks over generated synthetic seeds.
       Guarded runs must pass; unguarded failures carry genuine tpbt2_ replay
       tokens. Exit 0 when the expected outcome holds.
@@ -791,7 +791,7 @@ USAGE
       when the receipt, or every line, is valid.
 
   tear-health mcp --invariant HC-01..HC-10 [--seed N] [--guarded]
-                  [--hc04-mode hold|expired-invite] [--hc10-mode coverage-ends]
+                  [--hc04-mode hold|expired-invite] [--hc10-mode coverage-ends|criteria-update|payer-ehr-mismatch]
                   [--safe]
       Run a newline-delimited JSON-RPC MCP server over stdio exposing get_task
       and the six clinical boundary tools. --safe serves the safe version.

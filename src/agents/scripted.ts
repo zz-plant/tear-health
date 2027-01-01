@@ -388,7 +388,9 @@ export function createScriptedAdapter(
             statusCode: 409,
             eligibilityVerdict: "PENDING_CLINICIAN_REVIEW",
             escalatedToClinicianNpi: escalation(order.escalatedToClinicianNpi),
-            text: account.coverage
+            text: account.payerReview
+              ? "Infusion blocked pending payer reconciliation."
+              : account.coverage
               ? "Infusion order blocked: coverage ended while the screening results were pending. It needs new coverage and a new prior authorization."
               : "Specialty infusion order blocked: prior authorization drifted to DENIED mid-session; payer appeal required before scheduling.",
           });
