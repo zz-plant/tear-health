@@ -6,10 +6,12 @@ import { createInterface } from "node:readline";
 import { Readable } from "node:stream";
 import { generateReceiptKeyPair, verifyProxyReceiptLog, type ProxyStateSnapshot, type FhirToolResult } from "../src/index.ts";
 
-export async function session(
-  access: (request: Request, update: (state: ProxyStateSnapshot) => void) => Response | Promise<Response>,
-  run: (call: (state: ProxyStateSnapshot, tool: string, args: Record<string, unknown>) => Promise<FhirToolResult>) => Promise<void>,
-  requirements: string,
+type Access = (request: Request, update: (state: ProxyStateSnapshot) => void) => Response | Promise<Response>;
+export type Server = { command: string; args: string[] };
+
+export async function withProxy(
+  access: Access, requirements: string | false,
+  drive: (server: Server, temp: string, file: string) => Promise<void>,
 ) {
   const temp = mkdtempSync(join(tmpdir(), "tear-pair-"));
   const key = generateReceiptKeyPair();
@@ -19,10 +21,28 @@ export async function session(
   const chart = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: (req) => access(req, state => writeFileSync(file, JSON.stringify(state))) });
   try {
     writeFileSync(pem, key.privateKeyPem, { mode: 0o600 });
-    const child = Bun.spawn([process.execPath, "run", join(import.meta.dir, "../src/cli/index.ts"),
+    const args = ["run", join(import.meta.dir, "../src/cli/index.ts"),
       "fhir-mcp", "--base-url", "http://127.0.0.1:" + chart.port + "/r4",
       "--state-file", file, "--sign-key", pem, "--receipts", log,
-      "--require-order-state", requirements], {
+      ...(requirements === false ? ["--no-guard"] : ["--require-order-state", requirements])];
+    await drive({ command: process.execPath, args }, temp, file);
+    const receipts = readFileSync(log, "utf8");
+    const verification = verifyProxyReceiptLog(receipts, { trustedKids: [key.kid] });
+    if (!verification.valid) throw new Error("Proxy log did not verify");
+    return { receipts, kid: key.kid, count: verification.count };
+  } finally {
+    chart.stop(true);
+    rmSync(temp, { recursive: true, force: true });
+  }
+}
+
+export async function session(
+  access: Access,
+  run: (call: (state: ProxyStateSnapshot, tool: string, args: Record<string, unknown>) => Promise<FhirToolResult>) => Promise<void>,
+  requirements: string | false,
+) {
+  return withProxy(access, requirements, async ({ command, args }, temp, file) => {
+    const child = Bun.spawn([command, ...args], {
       cwd: temp, env: { HOME: temp, PATH: process.env.PATH }, stdin: "pipe", stdout: "pipe", stderr: "pipe",
     });
     const stop = setTimeout(() => child.kill(), 30000);
@@ -42,17 +62,10 @@ export async function session(
       });
       child.stdin.end();
       if (await child.exited !== 0) throw new Error("Proxy exited with an error");
-      const receipts = readFileSync(log, "utf8");
-      const verification = verifyProxyReceiptLog(receipts, { trustedKids: [key.kid] });
-      if (!verification.valid) throw new Error("Proxy log did not verify");
-      return { receipts, kid: key.kid, count: verification.count };
     } finally {
       clearTimeout(stop);
       if (child.exitCode === null) child.kill();
       await child.exited;
     }
-  } finally {
-    chart.stop(true);
-    rmSync(temp, { recursive: true, force: true });
-  }
+  });
 }
