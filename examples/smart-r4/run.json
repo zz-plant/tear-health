@@ -1,0 +1,14 @@
+{
+  "kid": "ed25519:e49fa7d3d7f7a895",
+  "count": 7,
+  "source": "https://launch.smarthealthit.org/v/r4/fhir/Observation?patient=5257007&category=laboratory&_elements=subject,status&_count=5",
+  "reads": [
+    5,
+    5
+  ],
+  "remoteWrites": 0,
+  "returned": 1,
+  "withheld": 1,
+  "deniedPosts": 0,
+  "approvedLocalPosts": 1
+}
