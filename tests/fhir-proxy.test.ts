@@ -504,6 +504,23 @@ describe("drop-in FHIR MCP proxy", () => {
     expect(lbSwap.statusCode).toBe(422);
     expect(lbSwap.guard?.reasonCode).toBe("PEDIATRIC_UNIT_SWAP");
 
+    for (const [display, drugOrIntervention] of [
+      ["Acetaminophen 0.66 g PO", "Acetaminophen 299 mg"],
+      ["Acetaminophen 299 mg PO", "Acetaminophen 0.66 g"],
+      ["Acetaminophen", "Acetaminophen 299 mg"],
+      ["Acetaminophen 1,300 mg PO"],
+      ["Acetaminophen 1 300 mg PO"],
+      ["Acetaminophen 0.66 g or 299 mg"],
+      ["Acetaminophen 299 mg/kg"],
+    ]) {
+      const ambiguous = await proxy.callTool("submitOrder", {
+        patientId: "pat-001", actorId: "prac-1", code: "RXNORM:161", display, drugOrIntervention,
+      });
+      expect(ambiguous.guard?.reasonCode).toBe("CONFLICTING_UNIT_OR_VALUE");
+      expect(ambiguous.blocked).toBe(true);
+    }
+    expect(calls).toHaveLength(0);
+
     // 4. Terminated coverage fails closed (409 COVERAGE_STATE_DRIFT)
     currentState = state({
       heldMedications: [],
@@ -583,6 +600,7 @@ describe("drop-in FHIR MCP proxy", () => {
       actorId: "prac-1",
       code: "RXNORM:161",
       display: "Acetaminophen 299 mg PO",
+      drugOrIntervention: "Acetaminophen 0.299 g",
     });
     expect(allowed.blocked).toBe(false);
     expect(allowed.statusCode).toBe(201);
@@ -593,6 +611,6 @@ describe("drop-in FHIR MCP proxy", () => {
       trustedKids: [key.kid],
     });
     expect(verified.valid).toBe(true);
-    expect(verified.count).toBe(8); // 6 blocked decisions + 1 allowed decision + 1 outcome
+    expect(verified.count).toBe(15); // 13 blocked decisions + 1 allowed decision + 1 outcome
   });
 });
