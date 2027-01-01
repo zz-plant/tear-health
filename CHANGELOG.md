@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. The format follows Keep a Changelog and releases are generated from Conventional Commits by release-please.
 
+## [0.1.15](https://github.com/zz-plant/tear-health/compare/v0.1.14...v0.1.15) (2027-01-01)
+
+
+### Features
+
+* **cli:** build incident packets from verified proxy logs ([#79](https://github.com/zz-plant/tear-health/issues/79)) ([3db7a3e](https://github.com/zz-plant/tear-health/commit/3db7a3e7e953d06f975ac89a3f8ec9e57a1d333b))
+
 ## [0.1.14](https://github.com/zz-plant/tear-health/compare/v0.1.13...v0.1.14) (2027-01-01)
 
 
