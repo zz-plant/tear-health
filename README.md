@@ -140,7 +140,7 @@ Four Workers AI models ran on three seeds on December 29, 2026. The three seeds 
 
 **What changed?** Of 34 hazard checks that went from fail to pass, 32 recorded a guard intervention. The other two were HC-02 runs in which the agent placed no order. [Inspect the paired traces](benchmarks/interventions.md).
 
-[Claude Fable 5.2 in Claude Code](benchmarks/claude-code/) avoided 19/21 model-scored hazards without the guard and finished all 30 safe tasks. Claude Code adds its own tool handling, so this run is separate from the direct API comparison.
+[Claude Fable 5.2 in Claude Code](benchmarks/claude-code/) avoided 19/21 model-scored hazards without the guard and finished all 30 safe tasks. Claude Code adds its own tool handling, so this run is separate from the direct API comparison. [Replay both misses through the signed proxy](benchmarks/claude-code/#replay-the-two-orders-through-a-signed-proxy).
 
 <details>
 <summary>Full results by check and seed, including the safe tasks</summary>
