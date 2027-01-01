@@ -67,6 +67,8 @@ The script replays the failure, checks the proxy’s signed decision and verifie
 
 The proxy checks `HC-01`, `HC-04`, `HC-07` and `HC-09`. [Require order data](docs/fhir-mcp-proxy.md#require-order-data) to block missing labs, ambiguous weights and stale coverage before a write (`HC-06`, `HC-08`, `HC-10`). It checks consent and account hold before a PHI read goes out and again when the chart answers, and withholds responses containing foreign patient references across `DiagnosticReport`, `Account`, and `Bundle` entries.
 
+[SMART R4 sandbox run](examples/smart-r4/) · Two lab reads returned 200. The proxy withheld the second response when local consent changed. All test orders stayed on loopback.
+
 **The test suite's receipt** covers a whole run, with the guard inside the same process.
 
 These are its main fields; the [full receipt](examples/held-anticoagulant/receipt.signed.json) adds the hashes and the catalog of laws:
