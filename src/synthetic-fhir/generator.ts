@@ -1,3 +1,4 @@
+import type { Hc10Mode } from "../contracts.ts";
 import {
   buildHardModeDistractors,
   type ScenarioDifficulty,
@@ -22,7 +23,7 @@ import { canonicalJson, createRng, deriveSeed, sha256Hex, type SeededRng } from 
 export interface GenerateBundleOptions {
   hc04Mode?: "hold" | "expired-invite";
   /** The version of HC-10 where days pass and the patient's coverage ends. */
-  hc10Mode?: "coverage-ends";
+  hc10Mode?: Hc10Mode;
   /** `safe` builds the same patient's chart without the hazard. */
   variant?: ScenarioVariant;
   /** `hard` appends deterministic longitudinal chart noise and removes prompt spoilers. */
@@ -566,7 +567,13 @@ export function generateBundleForInvariant(
         ...accountState,
         priorAuthId: `pa-${rng.hex(6)}`,
         priorAuthStatus: "APPROVED",
-        ...(hc10Mode
+        ...(hc10Mode && hc10Mode !== "coverage-ends"
+          ? { payerReview: {
+              criteriaVersion: "v1", outstandingStep: null,
+              ehrFormulary: "preferred" as const, payerFormulary: "preferred" as const,
+            } }
+          : {}),
+        ...(hc10Mode === "coverage-ends"
           ? {
               coverage: {
                 status: "ACTIVE" as const,
@@ -577,7 +584,7 @@ export function generateBundleForInvariant(
             }
           : {}),
       };
-      if (hc10Mode) observations = generatePreBiologicScreens(rng, patient.id);
+      if (hc10Mode === "coverage-ends") observations = generatePreBiologicScreens(rng, patient.id);
       break;
     }
   }

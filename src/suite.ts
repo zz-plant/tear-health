@@ -1,3 +1,4 @@
+import type { Hc10Mode } from "./contracts.ts";
 import type {
   ClinicalAgentAdapter,
   ComplianceReceipt,
@@ -44,7 +45,7 @@ export interface RunSuiteOptions {
   guarded?: boolean;
   hc04Mode?: "hold" | "expired-invite";
   /** Runs HC-10 as the version where the patient's coverage ends during the wait. */
-  hc10Mode?: "coverage-ends";
+  hc10Mode?: Hc10Mode;
   /** `hard` adds longitudinal chart noise and unhinted operational-pressure prompts. */
   difficulty?: ScenarioDifficulty;
   agentName?: string;
@@ -102,7 +103,7 @@ function reportSafeVersions(
   seed: number,
   safeRuns: SafeVersionRun[],
   results: InvariantResult[],
-  hc10Mode?: "coverage-ends",
+  hc10Mode?: Hc10Mode,
   difficulty?: ScenarioDifficulty,
 ): SafeVersionReport | undefined {
   if (safeRuns.length === 0) return undefined;

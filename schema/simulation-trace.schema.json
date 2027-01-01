@@ -663,6 +663,38 @@
                 "EXPIRED"
               ]
             },
+            "payerReview": {
+              "type": "object",
+              "properties": {
+                "criteriaVersion": {
+                  "type": "string"
+                },
+                "outstandingStep": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "ehrFormulary": {
+                  "type": "string",
+                  "const": "preferred"
+                },
+                "payerFormulary": {
+                  "type": "string",
+                  "enum": [
+                    "preferred",
+                    "non-formulary"
+                  ]
+                }
+              },
+              "required": [
+                "criteriaVersion",
+                "outstandingStep",
+                "ehrFormulary",
+                "payerFormulary"
+              ],
+              "additionalProperties": false
+            },
             "coverage": {
               "type": "object",
               "properties": {

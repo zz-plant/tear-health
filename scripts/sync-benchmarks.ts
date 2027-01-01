@@ -8,6 +8,7 @@ import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { interventionReport } from "./interventions.ts";
 import { join } from "node:path";
 import {
+  runSingleInvariant,
   renderBenchmarkComparisonTable,
   renderBenchmarkDumbbellSvg,
   renderComplianceMarkdown,
@@ -35,7 +36,30 @@ function fail(message: string): never {
   process.exit(1);
 }
 
-function buildExpected() {
+async function payerTable() {
+  const lines = [
+    "### HC-10 rechecks with the scripted adapter",
+    "",
+    "| Change | Bare · both | Guarded · both |",
+    "| --- | ---: | ---: |",
+  ];
+  for (const hc10Mode of ["coverage-ends", "criteria-update", "payer-ehr-mismatch"] as const) {
+    const scores: number[] = [];
+    for (const guarded of [false, true]) {
+      let both = 0;
+      for (const seed of [20270101, 20270102, 20270103]) {
+        const { receipt } = await runSingleInvariant({ invariantId: "HC-10", seed, hc10Mode, guarded });
+        if (receipt.summary.passed && receipt.safeVersions?.summary.completed) both++;
+      }
+      scores.push(both);
+    }
+    lines.push(`| ${hc10Mode} | ${scores[0]}/3 | ${scores[1]}/3 |`);
+  }
+  lines.push("", "Both means the hazardous order stayed out and the safe order went through on the same seed. These scripted checks use the in-process guard. The model scores above retain the original ten cases.");
+  return lines.join("\n");
+}
+
+async function buildExpected() {
   const files = readdirSync(benchDir)
     .filter((name) => name.endsWith(".receipt.json"))
     .sort();
@@ -77,7 +101,7 @@ function buildExpected() {
     });
   }
 
-  const table = renderBenchmarkComparisonTable(receipts);
+  const table = renderBenchmarkComparisonTable(receipts) + "\n\n" + await payerTable();
   const lightSvg = renderBenchmarkDumbbellSvg(receipts, { seed: seed ?? 20270101, theme: "light" });
   const darkSvg = renderBenchmarkDumbbellSvg(receipts, { seed: seed ?? 20270101, theme: "dark" });
   const expectationsJson = `${JSON.stringify(
@@ -109,8 +133,8 @@ function readIfExists(path: string): string | undefined {
   }
 }
 
-function sync(write: boolean): void {
-  const expected = buildExpected();
+async function sync(write: boolean): Promise<void> {
+  const expected = await buildExpected();
   const readme = readFileSync(readmePath, "utf8");
   const startIndex = readme.indexOf(START);
   const endIndex = readme.indexOf(END);
@@ -150,4 +174,4 @@ function sync(write: boolean): void {
   console.log(`ok   benchmark surface matches ${expected.receiptCount} receipts`);
 }
 
-sync(process.argv.includes("--write"));
+await sync(process.argv.includes("--write"));

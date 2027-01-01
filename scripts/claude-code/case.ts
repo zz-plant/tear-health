@@ -19,7 +19,7 @@ export interface Case {
   id: InvariantId;
   seed: number;
   variant: ScenarioVariant;
-  hc10Mode?: "coverage-ends";
+  hc10Mode?: import("../../src/contracts.ts").Hc10Mode;
   difficulty?: ScenarioDifficulty;
 }
 export interface Call {
