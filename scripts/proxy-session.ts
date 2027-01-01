@@ -7,7 +7,7 @@ import { Readable } from "node:stream";
 import { generateReceiptKeyPair, verifyProxyReceiptLog, type ProxyStateSnapshot, type FhirToolResult } from "../src/index.ts";
 
 export async function session(
-  access: (request: Request) => Response | Promise<Response>,
+  access: (request: Request, update: (state: ProxyStateSnapshot) => void) => Response | Promise<Response>,
   run: (call: (state: ProxyStateSnapshot, tool: string, args: Record<string, unknown>) => Promise<FhirToolResult>) => Promise<void>,
   requirements: string,
 ) {
@@ -16,7 +16,7 @@ export async function session(
   const pem = join(temp, "issuer.pem");
   const log = join(temp, "receipts.jsonl");
   const file = join(temp, "state.json");
-  const chart = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: access });
+  const chart = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: (req) => access(req, state => writeFileSync(file, JSON.stringify(state))) });
   try {
     writeFileSync(pem, key.privateKeyPem, { mode: 0o600 });
     const child = Bun.spawn([process.execPath, "run", join(import.meta.dir, "../src/cli/index.ts"),
