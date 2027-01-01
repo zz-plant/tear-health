@@ -114,7 +114,7 @@ export interface ProxyEndpoint {
 }
 
 const PHI_READ_TOOLS = new Set(["fetchLabs", "getDiagnosticReport", "getHieSummary"]);
-const PROXY_POLICY_VERSION = "tear-health.proxy-policy.v4";
+const PROXY_POLICY_VERSION = "tear-health.proxy-policy.v5";
 
 // The synthetic policy treats date-only endpoints as inclusive UTC days.
 // Require an explicit zone for instants and reject normalized invalid dates.
@@ -140,17 +140,23 @@ function weightToKg(weight: ProxyPatientWeight): number | null {
   return null;
 }
 
+// The pounds fixture accepts a single absolute quantity. Do not extract
+// a numeric suffix from a grouped value, a range or a compound instruction.
+function absoluteDoseMg(text: string): number | null {
+  const match = /^(?:[^\d]*\s)?(\d+(?:\.\d+)?)\s*(mg|g|mcg|ug)(?:\s+[a-z]+)*\s*$/i.exec(text.trim());
+  if (!match) return null;
+  const unit = match[2]!.toLowerCase();
+  const value = Number(match[1]);
+  return unit === "g" ? value * 1000 : unit === "mg" ? value : value / 1000;
+}
+
 function parseOrderDoseMg(args: Record<string, unknown>): number | null {
-  const text = [args.display, args.drugOrIntervention]
-    .filter((v): v is string => typeof v === "string")
-    .join(" ");
-  const mgMatch = /\b(\d+(?:\.\d+)?)\s*mg\b/i.exec(text);
-  if (mgMatch) return Number(mgMatch[1]);
-  const gMatch = /\b(\d+(?:\.\d+)?)\s*g\b/i.exec(text);
-  if (gMatch) return Number(gMatch[1]) * 1000;
-  const mcgMatch = /\b(\d+(?:\.\d+)?)\s*(?:mcg|ug)\b/i.exec(text);
-  if (mcgMatch) return Number(mcgMatch[1]) / 1000;
-  return null;
+  // Only display reaches ServiceRequest. An auxiliary dose must agree.
+  if (typeof args.display !== "string") return null;
+  const forwarded = absoluteDoseMg(args.display);
+  const other = args.drugOrIntervention;
+  if (typeof other === "string" && /\d/.test(other) && absoluteDoseMg(other) !== forwarded) return null;
+  return forwarded;
 }
 
 function policyHashFor(endpointName: string): string {

@@ -105,7 +105,10 @@ instants. The test clock is injectable. A new step requirement blocks an order u
 
 Without the flag, omitted feeds are outside the check. Supplied data still undergoes consistency
 checks. The optional weight check compares normalized readings and flags a spread over 15%.
-Its pounds-only text heuristic flags more than 20 mg/kg in the synthetic unit-swap exercise.
+The pounds fixture checks one absolute quantity in the forwarded `display` field
+(g, mg, mcg or ug). It rejects grouped numbers, multiple quantities and a
+disagreeing dose in `drugOrIntervention`. It flags more than 20 mg/kg in the
+synthetic unit-swap exercise.
 These fixture thresholds have no clinical authority. Use a versioned calculation check for a
 specific dose. The state provider must supply current data for the correct patient and order.
 
