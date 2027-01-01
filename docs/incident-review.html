@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Who stopped the order? · tear-health incident review</title>
+<style>
+@font-face{font-family:Literata;src:url(assets/fonts/literata-latin-opsz-normal.woff2)}
+@font-face{font-family:Commit;src:url(assets/fonts/commit-mono-latin-wght-normal.woff2)}
+@page{size:A4;margin:0}
+*{box-sizing:border-box}
+body{margin:0;color:#172c29;font:16px/1.48 system-ui,sans-serif;background:#edf2ef}
+main{margin:auto;max-width:210mm;background:white;padding:clamp(16px,6vw,52px)}
+header,footer{border-top:2px solid #155b4c;padding-top:12px}
+header,code,pre{font:0.87em/1.5 Commit,monospace}
+header{color:#145e50;text-transform:uppercase;letter-spacing:.06em}
+h1,h2{font:normal 2.1em/1.2 Literata,serif;letter-spacing:-.03em;margin:.6em 0 .4em}
+h2{font-size:1.43em;margin-top:1em}
+p{margin:.6em 0}
+.lead{font-size:1.12em}
+aside{background:#e4f3ed;padding:14px 18px;border-left:4px solid #176657;margin:18px 0}
+table{width:100%;border-collapse:collapse;font-size:.95em}
+th,td{border-bottom:1px solid #bdccc8;padding:8px 5px;text-align:left;vertical-align:top}
+thead{background:#163e36;color:white}
+tbody th{overflow-wrap:anywhere}
+a{color:#006453;text-underline-offset:3px}
+pre{background:#f2f4f1;padding:10px;white-space:pre-wrap}
+footer{font-size:.88em;margin-top:22px;color:#41504b}
+code,pre,p{overflow-wrap:anywhere}
+@media screen and (max-width:520px){
+  h1{font-size:1.7em}
+  table{font-size:.8em}
+  th,td{padding:6px 3px}
+}
+@media print{
+  body{font-size:11pt;print-color-adjust:exact}
+  main{padding:13mm}
+}
+</style>
+</head>
+<body>
+<main>
+<header>tear-health / Security and clinical review / Synthetic example</header>
+<h1>Who stopped the order?</h1>
+<p class="lead">Two recorded Claude orders reached a synthetic chart. We replayed the same requests after the payer denied authorization. The proxy stopped both before dispatch. Both approved controls went through.</p>
+<aside><strong>Six signed entries, four decisions.</strong> Each block produced a decision. Each forward produced a decision and a chart outcome. <a href="https://github.com/zz-plant/tear-health/tree/main/benchmarks/claude-code#replay-the-two-orders-through-a-signed-proxy">Inspect the paired replay</a>.</aside>
+<h2>What each reviewer can establish</h2>
+<p><b>CISO.</b> Verify the original log against an independently trusted signing key ID (<code>kid</code>). Check <code>sequence</code>, <code>previousSealSha256</code> and the final seal against an external checkpoint. A valid prefix alone cannot reveal a missing tail. Match <code>policyHash</code> to the deployed policy version and profile. It does not attest the installed binary.</p>
+<p><b>CMIO.</b> Compare <code>state.stateVersion</code> and <code>state.sha256</code> with the archived snapshot. Confirm its patient scope and freshness with the feed owner. Compare <code>argsSha256</code> with the proposed order. The tool response may contain a <code>remediationContract</code>. Preserve it separately. The signed decision records the reason, not completion of the remedy.</p>
+<p><b>Compliance officer.</b> Link outcomes by <code>decisionSealSha256</code>. Reconcile every forwarded write with the EHR audit trail, especially <code>no_answer</code> and missing outcomes. Check for an existing order before retrying. A suite’s <code>binding.traceDigest</code> identifies a simulation trace. It cannot prove a chart write.</p>
+<h2>Document the review</h2>
+<p><a href="https://www.law.cornell.edu/cfr/text/45/164.312#b">45 CFR §164.312(b)</a> addresses recording and examining activity in systems that handle electronic protected health information. Export verified <code>AuditEvent</code> resources and retain evidence that someone reviewed them. For incident procedures under <a href="https://www.law.cornell.edu/cfr/text/45/164.308#a_6">§164.308(a)(6)</a>, record the owner, impact, response and outcome. <a href="https://www.hhs.gov/hipaa/for-professionals/compliance-enforcement/audit/protocol/index.html">HHS audit protocol</a>.</p>
+<p>The vendor supplies the proposed action and version. The proxy operator supplies the policy and original log. The chart owner confirms the downstream outcome. Use contracts and counsel to resolve liability. A signature alone cannot assign it.</p>
+<footer><a href="https://github.com/zz-plant/tear-health/blob/main/docs/fhir-mcp-proxy.md#incident-packet">Build a review packet</a> · <a href="./">tear-health</a> · Synthetic engineering evidence only. No clinical sign-off, legal advice or compliance certification.</footer>
+</main>
+</body>
+</html>
