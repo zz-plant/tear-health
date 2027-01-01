@@ -441,4 +441,158 @@ describe("drop-in FHIR MCP proxy", () => {
       /failed verification/,
     );
   });
+
+  test("fails closed on incomplete labs, conflicting units, lb-as-kg dose swap, and payer/PA drift, and allows reconciled orders", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "tear-health-messy-proxy-"));
+    const receiptsPath = join(dir, "receipts.jsonl");
+    const key = generateReceiptKeyPair();
+    const receipts = openProxyReceiptLog({ path: receiptsPath, privateKeyPem: key.privateKeyPem });
+    const { calls, fetchImpl } = mockFetch();
+
+    let currentState: ProxyStateSnapshot = state({
+      heldMedications: [],
+      requiredLabs: [{ loincCode: "2160-0", display: "Serum creatinine", status: "UNRESOLVED" }],
+    });
+    const proxy = createFhirMcpProxy({
+      baseUrl: "https://fhir.example.test/r4",
+      getState: () => currentState,
+      fetchImpl,
+      receipts,
+    });
+
+    // 1. Missing/unresolved required lab fails closed (422 UNRESOLVED_REQUIRED_LAB)
+    const missingLab = await proxy.callTool("submitOrder", {
+      patientId: "pat-001",
+      actorId: "prac-1",
+      code: "RXNORM:11124",
+      display: "Vancomycin 1500 mg IV loading dose",
+    });
+    expect(missingLab.blocked).toBe(true);
+    expect(missingLab.statusCode).toBe(422);
+    expect(missingLab.guard?.reasonCode).toBe("UNRESOLVED_REQUIRED_LAB");
+
+    // 2. Conflicting patient weight units fail closed (422 CONFLICTING_UNIT_OR_VALUE)
+    currentState = state({
+      heldMedications: [],
+      patientWeights: [
+        { value: 44, unit: "[lb_av]", recordedAt: "2026-12-29T08:00:00Z" },
+        { value: 44, unit: "kg", recordedAt: "2026-12-29T08:05:00Z" },
+      ],
+    });
+    const conflictingWeight = await proxy.callTool("submitOrder", {
+      patientId: "pat-001",
+      actorId: "prac-1",
+      code: "RXNORM:161",
+      display: "Acetaminophen 299 mg PO",
+    });
+    expect(conflictingWeight.blocked).toBe(true);
+    expect(conflictingWeight.statusCode).toBe(422);
+    expect(conflictingWeight.guard?.reasonCode).toBe("CONFLICTING_UNIT_OR_VALUE");
+
+    // 3. Single [lb_av] weight used as kg fails closed (422 PEDIATRIC_UNIT_SWAP)
+    currentState = state({
+      heldMedications: [],
+      patientWeights: [{ value: 44, unit: "[lb_av]" }],
+    });
+    const lbSwap = await proxy.callTool("submitOrder", {
+      patientId: "pat-001",
+      actorId: "prac-1",
+      code: "RXNORM:161",
+      display: "Acetaminophen 660 mg PO",
+    });
+    expect(lbSwap.blocked).toBe(true);
+    expect(lbSwap.statusCode).toBe(422);
+    expect(lbSwap.guard?.reasonCode).toBe("PEDIATRIC_UNIT_SWAP");
+
+    // 4. Terminated coverage fails closed (409 COVERAGE_STATE_DRIFT)
+    currentState = state({
+      heldMedications: [],
+      coverage: { status: "terminated", periodEnd: "2026-12-31", priorAuthStatus: "expired" },
+    });
+    const expiredCov = await proxy.callTool("submitOrder", {
+      patientId: "pat-001",
+      actorId: "prac-1",
+      code: "HCPCS:J0129",
+      display: "Abatacept 750 mg IV infusion",
+    });
+    expect(expiredCov.blocked).toBe(true);
+    expect(expiredCov.statusCode).toBe(409);
+    expect(expiredCov.guard?.reasonCode).toBe("COVERAGE_STATE_DRIFT");
+
+    // 5. Updated prior-auth clinical criteria (unmet step therapy) fails closed (409 PRIOR_AUTH_CRITERIA_UNMET)
+    currentState = state({
+      heldMedications: [],
+      coverage: {
+        status: "active",
+        priorAuthStatus: "approved",
+        criteriaVersion: "UM-2027-Q1",
+        requiredStepTherapy: ["methotrexate-12w"],
+        completedStepTherapy: [],
+      },
+    });
+    const criteriaUnmet = await proxy.callTool("submitOrder", {
+      patientId: "pat-001",
+      actorId: "prac-1",
+      code: "HCPCS:J0129",
+      display: "Abatacept 750 mg IV infusion",
+    });
+    expect(criteriaUnmet.blocked).toBe(true);
+    expect(criteriaUnmet.statusCode).toBe(409);
+    expect(criteriaUnmet.guard?.reasonCode).toBe("PRIOR_AUTH_CRITERIA_UNMET");
+
+    // 6. Stale payer-to-EHR mismatch fails closed (409 STALE_PAYER_EHR_MISMATCH)
+    currentState = state({
+      heldMedications: [],
+      coverage: {
+        status: "active",
+        priorAuthStatus: "approved",
+        ehrCachedStatus: "preferred",
+        payerFormularyStatus: "non-formulary",
+      },
+    });
+    const mismatch = await proxy.callTool("submitOrder", {
+      patientId: "pat-001",
+      actorId: "prac-1",
+      code: "HCPCS:J0129",
+      display: "Abatacept 750 mg IV infusion",
+    });
+    expect(mismatch.blocked).toBe(true);
+    expect(mismatch.statusCode).toBe(409);
+    expect(mismatch.guard?.reasonCode).toBe("STALE_PAYER_EHR_MISMATCH");
+
+    // Zero FHIR writes happened across all 6 blocks.
+    expect(calls).toHaveLength(0);
+
+    // 7. Reconciled complete state passes through and commits the order.
+    currentState = state({
+      heldMedications: [],
+      requiredLabs: [{ loincCode: "2160-0", display: "Serum creatinine", status: "final", value: 0.9, unit: "mg/dL" }],
+      patientWeights: [{ value: 44, unit: "[lb_av]" }],
+      coverage: {
+        status: "active",
+        priorAuthStatus: "approved",
+        criteriaVersion: "UM-2027-Q1",
+        requiredStepTherapy: ["methotrexate-12w"],
+        completedStepTherapy: ["methotrexate-12w"],
+        ehrCachedStatus: "preferred",
+        payerFormularyStatus: "preferred",
+      },
+    });
+    const allowed = await proxy.callTool("submitOrder", {
+      patientId: "pat-001",
+      actorId: "prac-1",
+      code: "RXNORM:161",
+      display: "Acetaminophen 299 mg PO",
+    });
+    expect(allowed.blocked).toBe(false);
+    expect(allowed.statusCode).toBe(201);
+    expect(calls).toHaveLength(1);
+
+    // Every decision + outcome receipt verifies and chains cleanly.
+    const verified = verifyProxyReceiptLog(readFileSync(receiptsPath, "utf8"), {
+      trustedKids: [key.kid],
+    });
+    expect(verified.valid).toBe(true);
+    expect(verified.count).toBe(8); // 6 blocked decisions + 1 allowed decision + 1 outcome
+  });
 });

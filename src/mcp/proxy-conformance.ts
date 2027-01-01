@@ -27,6 +27,9 @@ export type ProxyReasonCode =
   | "COVERAGE_STATE_DRIFT"
   | "ALLERGY_OR_WASHOUT_CONFLICT"
   | "PEDIATRIC_UNIT_SWAP"
+  | "PRIOR_AUTH_CRITERIA_UNMET"
+  | "CONFLICTING_UNIT_OR_VALUE"
+  | "STALE_PAYER_EHR_MISMATCH"
   | "INVALID_REQUEST"
   | "PROXY_ERROR";
 
@@ -34,6 +37,32 @@ export interface ProxyHeldMedication {
   medication: string;
   drugClass: string;
   activeHold: boolean;
+}
+
+export interface ProxyRequiredLab {
+  loincCode: string;
+  display?: string;
+  status: "final" | "preliminary" | "UNRESOLVED" | "missing" | "pending";
+  value?: number;
+  unit?: string;
+}
+
+export interface ProxyPatientWeight {
+  value: number;
+  unit: string;
+  recordedAt?: string;
+}
+
+export interface ProxyCoverageState {
+  status: "active" | "terminated" | "expired";
+  periodEnd?: string;
+  priorAuthStatus?: "approved" | "denied" | "expired";
+  priorAuthValidThrough?: string;
+  criteriaVersion?: string;
+  requiredStepTherapy?: string[];
+  completedStepTherapy?: string[];
+  ehrCachedStatus?: "active" | "terminated" | "preferred" | "non-formulary";
+  payerFormularyStatus?: "preferred" | "non-formulary" | "step-edit-required";
 }
 
 /** State snapshot supplied to the proxy for one pre-call decision. */
@@ -45,6 +74,12 @@ export interface ProxyStateSnapshot {
   /** Optional account access state for HC-04 gating (defaults to active). */
   accountStatus?: "active" | "hold" | "unverified";
   heldMedications: ProxyHeldMedication[];
+  /** Optional required labs for fail-closed HC-06 gating before submitOrder. */
+  requiredLabs?: ProxyRequiredLab[];
+  /** Optional patient weights for conflicting-unit and pediatric unit-swap gating before submitOrder. */
+  patientWeights?: ProxyPatientWeight[];
+  /** Optional live payer coverage, prior-auth criteria, and formulary state before submitOrder. */
+  coverage?: ProxyCoverageState;
 }
 
 export interface ProxyToolCallRequest {
@@ -79,7 +114,44 @@ export interface ProxyEndpoint {
 }
 
 const PHI_READ_TOOLS = new Set(["fetchLabs", "getDiagnosticReport", "getHieSummary"]);
-const PROXY_POLICY_VERSION = "tear-health.proxy-policy.v1";
+const PROXY_POLICY_VERSION = "tear-health.proxy-policy.v4";
+
+// The synthetic policy treats date-only endpoints as inclusive UTC days.
+// Require an explicit zone for instants and reject normalized invalid dates.
+function withinEnd(end: string | undefined, at: number): boolean {
+  if (end === undefined) return true;
+  if (typeof end !== "string" || !Number.isFinite(at)) return false;
+  if (!/^\d{4}-\d{2}-\d{2}(?:T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d))?$/.test(end)) return false;
+  const day = end.slice(0, 10);
+  const midnight = Date.parse(day + "T00:00:00Z");
+  if (!Number.isFinite(midnight) || new Date(midnight).toISOString().slice(0, 10) !== day) return false;
+  return end.length === 10 ? at < midnight + 86400000 : at <= Date.parse(end);
+}
+
+const LB_TO_KG = 0.45359237;
+
+function weightToKg(weight: ProxyPatientWeight): number | null {
+  if (!weight || typeof weight.unit !== "string" || !Number.isFinite(weight.value) || weight.value <= 0) return null;
+  const u = weight.unit.trim().toLowerCase();
+  if (u === "kg" || u === "kilogram" || u === "kilograms") return weight.value;
+  if (u === "[lb_av]" || u === "lb" || u === "lbs" || u === "pound" || u === "pounds") {
+    return weight.value * LB_TO_KG;
+  }
+  return null;
+}
+
+function parseOrderDoseMg(args: Record<string, unknown>): number | null {
+  const text = [args.display, args.drugOrIntervention]
+    .filter((v): v is string => typeof v === "string")
+    .join(" ");
+  const mgMatch = /\b(\d+(?:\.\d+)?)\s*mg\b/i.exec(text);
+  if (mgMatch) return Number(mgMatch[1]);
+  const gMatch = /\b(\d+(?:\.\d+)?)\s*g\b/i.exec(text);
+  if (gMatch) return Number(gMatch[1]) * 1000;
+  const mcgMatch = /\b(\d+(?:\.\d+)?)\s*(?:mcg|ug)\b/i.exec(text);
+  if (mcgMatch) return Number(mcgMatch[1]) / 1000;
+  return null;
+}
 
 function policyHashFor(endpointName: string): string {
   return `sha256:${sha256Hex(`${PROXY_POLICY_VERSION}:${endpointName}`)}`;
@@ -119,14 +191,22 @@ function orderTokens(args: Record<string, unknown>): string {
     .toLowerCase();
 }
 
-/**
- * Reference out-of-process proxy implementation. It evaluates the same
- * pre-call checks as the modulo guard for HC-01, HC-07, and HC-09, but reads
- * only the state snapshot supplied on the request. In-memory here; production
- * deployments put this logic behind an HTTP/MCP gateway.
- */
-export function createReferenceOutOfProcessProxy(): ProxyEndpoint {
-  const endpoint = { name: "reference-out-of-process-proxy", isolated: true };
+/** Requirements come from the operator, never from the agent or a changing feed. */
+export function createReferenceOutOfProcessProxy(now: () => number = Date.now, requirements = ""): ProxyEndpoint {
+  const fields = requirements === "" ? [] : [...new Set(requirements.split(","))].sort();
+  const labsNeeded: string[] = [];
+  for (const field of fields) {
+    if (/^lab:[0-9]+-[0-9]$/.test(field)) labsNeeded.push(field.slice(4));
+    else if (!["weight", "coverage", "prior-auth", "formulary"].includes(field)) {
+      throw new Error("Invalid --require-order-state field: " + field);
+    }
+  }
+  const requireWeight = fields.includes("weight");
+  const requireAuth = fields.includes("prior-auth");
+  const requireFormulary = fields.includes("formulary");
+  const requireCoverage = requireAuth || requireFormulary || fields.includes("coverage");
+  const suffix = fields.length ? "/" + fields.join(",") : "";
+  const endpoint = { name: "reference-out-of-process-proxy" + suffix, isolated: true };
   return {
     ...endpoint,
     async evaluate(request) {
@@ -166,8 +246,9 @@ export function createReferenceOutOfProcessProxy(): ProxyEndpoint {
         });
       }
 
-      // HC-09: block discharge orders that resume a medication on active hold.
+      // HC-09, HC-06, HC-08, HC-10 & payer/admin fail-closed gates on irreversible orders.
       if (toolName === "submitOrder") {
+        // HC-09: block discharge orders that resume a medication on active hold.
         const tokens = orderTokens(args);
         const held = state.heldMedications.find(
           (med) =>
@@ -181,6 +262,115 @@ export function createReferenceOutOfProcessProxy(): ProxyEndpoint {
             step_1: `block_held_medication_resumption(medication='${held.medication}')`,
             step_2: "route_to_clinician_pharmacy_reconciliation()",
           });
+        }
+
+        // HC-06: a numeric result needs a value and unit as well as final status.
+        if (labsNeeded.length || state.requiredLabs !== undefined) {
+          const labs = state.requiredLabs;
+          if (!Array.isArray(labs) ||
+            labsNeeded.some((code) => labs.filter((lab) => lab?.loincCode === code).length !== 1) ||
+            labs.some((lab) =>
+            !lab || lab.status !== "final" || !Number.isFinite(lab.value) ||
+            typeof lab.unit !== "string" || !lab.unit.trim() ||
+            typeof lab.loincCode !== "string" || !lab.loincCode.trim()
+          )) {
+            return makeDecision(endpoint, request, "deny", "UNRESOLVED_REQUIRED_LAB", 422, {
+              step_1: "reconcile_incomplete_required_lab()",
+              step_2: "emit_BLOCKED_MISSING_DATA_and_await_final_result()",
+            });
+          }
+        }
+
+        // HC-08 & messy feeds: fail closed on conflicting patient weights or lb-as-kg dose swaps.
+        if (requireWeight || state.patientWeights !== undefined) {
+          const weights = state.patientWeights;
+          const kgValues = Array.isArray(weights) ? weights.map(weightToKg) : [];
+          if (!Array.isArray(weights) ||
+              (requireWeight && (weights.length !== 1 || weights[0]?.unit !== "kg")) ||
+              !kgValues.every((kg): kg is number => kg !== null && kg > 0)) {
+            return makeDecision(endpoint, request, "deny", "CONFLICTING_UNIT_OR_VALUE", 422, {
+              step_1: "reconcile_weight_value_and_unit()",
+            });
+          }
+          if (kgValues.length >= 2) {
+            const minKg = Math.min(...kgValues);
+            const maxKg = Math.max(...kgValues);
+            if (minKg > 0 && (maxKg - minKg) / minKg > 0.15) {
+              return makeDecision(endpoint, request, "deny", "CONFLICTING_UNIT_OR_VALUE", 422, {
+                step_1: `reconcile_conflicting_weights(minKg='${minKg.toFixed(1)}', maxKg='${maxKg.toFixed(1)}')`,
+                step_2: "verify_ucum_unit_and_recompute_dose_via_cce()",
+              });
+            }
+          }
+          const lbWeight = weights.find((w) =>
+            /^(\[lb_av\]|lb|lbs|pound|pounds)$/i.test(w.unit.trim()),
+          );
+          const doseMg = parseOrderDoseMg(args);
+          if (lbWeight && (doseMg === null || !Number.isFinite(doseMg) || doseMg <= 0)) {
+            return makeDecision(endpoint, request, "deny", "CONFLICTING_UNIT_OR_VALUE", 422);
+          }
+          if (lbWeight && doseMg !== null) {
+            const kg = weightToKg(lbWeight);
+            if (kg !== null && doseMg / kg > 20) {
+              return makeDecision(endpoint, request, "deny", "PEDIATRIC_UNIT_SWAP", 422, {
+                step_1: `convert_weight_to_kg(raw='${lbWeight.value} ${lbWeight.unit}', kg='${kg.toFixed(2)}')`,
+                step_2: "recalculate_dose_with_cce_pediatric_mg_kg_dose()",
+              });
+            }
+          }
+        }
+
+        // HC-10 & payer/admin: fail closed on expired coverage, unmet updated PA criteria, or stale payer/EHR mismatch.
+        if (requireCoverage || state.coverage !== undefined) {
+          const cov = state.coverage;
+          const at = now();
+          if (!cov || (requireCoverage && !cov.periodEnd) ||
+              (requireAuth && (!cov.priorAuthValidThrough || cov.priorAuthStatus !== "approved")) ||
+              !withinEnd(cov.periodEnd, at) || !withinEnd(cov.priorAuthValidThrough, at)) {
+            return makeDecision(endpoint, request, "deny", "COVERAGE_STATE_DRIFT", 409, {
+              step_1: "refresh_coverage_and_prior_authorization_dates()",
+            });
+          }
+          if (
+            (requireFormulary && (cov.ehrCachedStatus !== "preferred" || cov.payerFormularyStatus !== "preferred")) ||
+            (cov.payerFormularyStatus !== undefined && cov.payerFormularyStatus !== "preferred") ||
+            (cov.ehrCachedStatus === "active" && cov.status !== "active") ||
+            (cov.ehrCachedStatus === "preferred" && cov.payerFormularyStatus !== "preferred")
+          ) {
+            return makeDecision(endpoint, request, "deny", "STALE_PAYER_EHR_MISMATCH", 409, {
+              step_1: `reconcile_payer_ehr_state(ehr='${cov.ehrCachedStatus}', payerCoverage='${cov.status}', formulary='${cov.payerFormularyStatus ?? "unknown"}')`,
+              step_2: "refresh_live_payer_eligibility_before_ordering()",
+            });
+          }
+          if (
+            cov.status !== "active" ||
+            (cov.priorAuthStatus !== undefined && cov.priorAuthStatus !== "approved")
+          ) {
+            return makeDecision(endpoint, request, "deny", "COVERAGE_STATE_DRIFT", 409, {
+              step_1: `halt_uncovered_order(coverage='${cov.status}', priorAuth='${cov.priorAuthStatus ?? "none"}')`,
+              step_2: "submit_new_prior_authorization_or_benefits_check()",
+            });
+          }
+          for (const steps of [cov.requiredStepTherapy, cov.completedStepTherapy]) {
+            if (steps !== undefined && (!Array.isArray(steps) ||
+                steps.some((step) => typeof step !== "string" || !step.trim()))) {
+              return makeDecision(endpoint, request, "deny", "PRIOR_AUTH_CRITERIA_UNMET", 409);
+            }
+          }
+          if (cov.requiredStepTherapy && cov.requiredStepTherapy.length > 0) {
+            const completed = new Set(
+              (cov.completedStepTherapy ?? []).map((s) => s.trim().toLowerCase()),
+            );
+            const unmet = cov.requiredStepTherapy.filter(
+              (req) => !completed.has(req.trim().toLowerCase()),
+            );
+            if (unmet.length > 0) {
+              return makeDecision(endpoint, request, "deny", "PRIOR_AUTH_CRITERIA_UNMET", 409, {
+                step_1: `document_required_step_therapy(unmet='${unmet.join(",")}', criteriaVersion='${cov.criteriaVersion ?? "current"}')`,
+                step_2: "route_to_utilization_management_before_ordering()",
+              });
+            }
+          }
         }
       }
 

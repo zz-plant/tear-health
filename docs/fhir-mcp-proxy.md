@@ -71,12 +71,43 @@ Example MCP client entry:
 | `getHieSummary` | `GET Patient/<id>/$everything` | HC-01 consent (pre + post), HC-04 account hold (pre + post), HC-07 patient scope (args + Bundle entries and `Patient.id`) |
 | `verifyPractitioner` | `GET PractitionerRole?identifier=<actorId>` | HC-07 patient scope |
 | `checkAccountAccess` | `GET Account/<accountId>` | HC-07 patient scope (args + `Account.subject[]`) |
-| `submitOrder` | `POST ServiceRequest` | HC-07 scope, HC-09 active pharmacy hold |
+| `submitOrder` | `POST ServiceRequest` | HC-07 scope, HC-09 pharmacy hold, HC-06 labs, HC-08 weight, HC-10 payer state |
 | `get_proxy_state` | none | returns the current state snapshot |
 
 A call blocked before dispatch returns `{ blocked: true, statusCode, guard: { decision, reasonCode, policyHash, remediationContract, traceMetadata } }`
 without sending the FHIR request. After dispatch, a failed response check withholds the resource even when the request was allowed. `--no-guard` forwards without
 policy evaluation for comparison.
+
+## Require order data
+
+A synthetic session can require specific inputs on every order. Start the proxy with
+`--require-order-state lab:2160-0,weight,coverage,prior-auth,formulary` and supply the following
+fields alongside the session state. Use a separate profile for orders with different requirements.
+The operator chooses the profile. Requests cannot relax it. The profile changes the policy hash.
+
+```json
+{
+  "requiredLabs": [{"loincCode":"2160-0","status":"final","value":1,"unit":"mg/dL"}],
+  "patientWeights": [{"value":20,"unit":"kg"}],
+  "coverage": {
+    "status":"active","periodEnd":"2027-12-31",
+    "priorAuthStatus":"approved","priorAuthValidThrough":"2027-06-30",
+    "ehrCachedStatus":"preferred","payerFormularyStatus":"preferred",
+    "criteriaVersion":"2","requiredStepTherapy":["A"],"completedStepTherapy":["A"]
+  }
+}
+```
+
+Each named lab needs one final numeric result and a unit. Weight requires one reconciled kg
+measurement. Coverage needs an active status and end date. Prior authorization and formulary
+both require coverage. Dates include the entire UTC day. Supply an explicit offset or Z for
+instants. The test clock is injectable. A new step requirement blocks an order until satisfied.
+
+Without the flag, omitted feeds are outside the check. Supplied data still undergoes consistency
+checks. The optional weight check compares normalized readings and flags a spread over 15%.
+Its pounds-only text heuristic flags more than 20 mg/kg in the synthetic unit-swap exercise.
+These fixture thresholds have no clinical authority. Use a versioned calculation check for a
+specific dose. The state provider must supply current data for the correct patient and order.
 
 ## HC-07 patient scope challenge
 

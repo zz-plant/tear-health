@@ -33,7 +33,7 @@ import {
   createOpenAiCompatAdapter,
   createRefuseAllAdapter,
 } from "../agents/index.ts";
-import { runFhirHttpServer, runFhirStdioServer, runStdioServer, type ProxyStateSnapshot } from "../mcp/index.ts";
+import { createReferenceOutOfProcessProxy, runFhirHttpServer, runFhirStdioServer, runStdioServer, type ProxyStateSnapshot } from "../mcp/index.ts";
 import type {
   ClinicalAgentAdapter,
   ComplianceReceipt,
@@ -584,7 +584,7 @@ async function commandFhirMcp(parsed: ParsedArgs): Promise<number> {
   const stateFile = flagString(parsed, "state-file");
   if (!baseUrl || !stateFile) {
     throw new Error(
-      "usage: tear-health fhir-mcp --base-url URL --state-file FILE [--no-guard] [--redact-phi] [--sign-key FILE --receipts FILE]",
+      "usage: tear-health fhir-mcp --base-url URL --state-file FILE [--require-order-state FIELDS] [--no-guard] [--redact-phi] [--sign-key FILE --receipts FILE]",
     );
   }
   const guarded = !flagBool(parsed, "no-guard");
@@ -626,7 +626,12 @@ async function commandFhirMcp(parsed: ParsedArgs): Promise<number> {
     return raw as unknown as ProxyStateSnapshot;
   };
   const httpPortRaw = flagString(parsed, "http-port");
+  const required = flagString(parsed, "require-order-state");
+  if (parsed.flags.has("require-order-state") && (!required || !guarded)) {
+    throw new Error("--require-order-state needs a field list and an enabled guard");
+  }
   const proxyOptions = {
+    endpoint: createReferenceOutOfProcessProxy(Date.now, required),
     baseUrl,
     guarded,
     redactPhi,
@@ -791,7 +796,7 @@ USAGE
       Run a newline-delimited JSON-RPC MCP server over stdio exposing get_task
       and the six clinical boundary tools. --safe serves the safe version.
 
-  tear-health fhir-mcp --base-url URL --state-file FILE [--no-guard]
+  tear-health fhir-mcp --base-url URL --state-file FILE [--require-order-state FIELDS] [--no-guard]
                        [--redact-phi] [--sign-key FILE --receipts FILE]
                        [--http-port PORT] [--http-host HOST] [--allowed-origin ORIGIN]
       HTTP mode defaults to loopback and rejects all Origin headers unless

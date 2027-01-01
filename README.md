@@ -65,7 +65,7 @@ The script replays the failure, checks the proxy’s signed decision and verifie
 
 **The proxy's receipt** covers one decision: the tool, a hash of the order, the version of the patient's state it used, the decision and the reason. The proxy saves it before it acts. A call that goes through gets a second receipt for what came back. Each receipt names the one before it, so an edited or missing one is noticed, except when receipts are cut off the end of the file. The signature shows what the proxy decided and that the record hasn't changed. It doesn't show that the decision was right ([fields and limits](docs/fhir-mcp-proxy.md#signed-receipts)).
 
-The proxy covers `HC-01`, `HC-04`, `HC-07` and `HC-09`. It checks consent and account hold before a PHI read goes out and again when the chart answers, and withholds responses containing foreign patient references across `DiagnosticReport`, `Account`, and `Bundle` entries.
+The proxy checks `HC-01`, `HC-04`, `HC-07` and `HC-09`. [Require order data](docs/fhir-mcp-proxy.md#require-order-data) to block missing labs, ambiguous weights and stale coverage before a write (`HC-06`, `HC-08`, `HC-10`). It checks consent and account hold before a PHI read goes out and again when the chart answers, and withholds responses containing foreign patient references across `DiagnosticReport`, `Account`, and `Bundle` entries.
 
 **The test suite's receipt** covers a whole run, with the guard inside the same process.
 
