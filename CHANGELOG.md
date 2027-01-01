@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. The format follows Keep a Changelog and releases are generated from Conventional Commits by release-please.
 
+## [0.1.14](https://github.com/zz-plant/tear-health/compare/v0.1.13...v0.1.14) (2027-01-01)
+
+
+### Features
+
+* **payer:** test changing criteria and payer to EHR disagreement ([#76](https://github.com/zz-plant/tear-health/issues/76)) ([f0a0724](https://github.com/zz-plant/tear-health/commit/f0a07242802ab2b4ce7ecefecc6bfb754ba9a360))
+
 ## [0.1.13](https://github.com/zz-plant/tear-health/compare/v0.1.12...v0.1.13) (2027-01-01)
 
 
