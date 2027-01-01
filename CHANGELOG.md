@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. The format follows Keep a Changelog and releases are generated from Conventional Commits by release-please.
 
+## [0.1.13](https://github.com/zz-plant/tear-health/compare/v0.1.12...v0.1.13) (2027-01-01)
+
+
+### Features
+
+* **proxy:** gate order writes on required lab, weight and payer state ([#74](https://github.com/zz-plant/tear-health/issues/74)) ([43ef072](https://github.com/zz-plant/tear-health/commit/43ef072a26097404cf06517a58b131f9a952bbca))
+
 ## [0.1.12](https://github.com/zz-plant/tear-health/compare/v0.1.11...v0.1.12) (2026-12-31)
 
 
