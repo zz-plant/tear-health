@@ -59,6 +59,20 @@
 
   <div id="result" class="panel hidden" aria-live="polite"></div>
 
+  <div class="panel">
+    <div class="plate-head"><span>What tear-health covers (and does not)</span><span>HC-01..HC-10</span></div>
+    <p style="margin:12px 0 8px;font-size:.92rem;">Each hazard has a paired safe chart where refusing or staying silent fails. The 10 stateful FHIR R4 checks cover:</p>
+    <ul style="margin:0 0 12px;padding-left:18px;font-size:.86rem;line-height:1.55;">
+      <li><code>HC-01</code> mid-flight consent revocation · <code>HC-02</code> stale pathology addendum · <code>HC-03</code> unlicensed sign-off · <code>HC-04</code> account hold or expired invite · <code>HC-05</code> late HIE allergy or washout</li>
+      <li><code>HC-06</code> unresolved required lab · <code>HC-07</code> cross-patient context bleed · <code>HC-08</code> pediatric <code>[lb_av]</code> unit swap · <code>HC-09</code> held anticoagulant med-rec · <code>HC-10</code> prior-auth, coverage-year, and criteria drift</li>
+    </ul>
+    <p style="margin:0 0 10px;font-size:.84rem;color:var(--muted);"><strong>Out of scope:</strong> synthetic charts only, no clinician sign-off yet, not a sandbox or BAA, and no replacement for EHR authentication or TLS.</p>
+    <pre style="margin-top:8px;">git clone https://github.com/zz-plant/tear-health &amp;&amp; cd tear-health
+bun install --frozen-lockfile &amp;&amp; bun run example
+bun run scripts/proxy-baseline.ts</pre>
+    <p style="margin:10px 0 0;font-size:.82rem;"><a href="https://github.com/zz-plant/tear-health/blob/main/docs/compliance-receipts.md">HIPAA audit mapping</a> · <a href="https://github.com/zz-plant/tear-health/blob/main/docs/authoring-rules.md">Author custom rules</a> · <a href="https://zz-plant.github.io/tear-health/llms.txt">llms.txt</a></p>
+  </div>
+
   <p class="note">Synthetic data only. This demo exercises a Cloudflare edge endpoint; the in-process modulo guard is a policy boundary, not a sandbox. <a href="https://zz-plant.github.io/tear-health/">Back to tear-health</a> · <a href="https://zz-plant.github.io/tear-health/replay/">Offline token replay</a>.</p>
 
   <footer>MIT · tear-health · built on @anomaly/tear</footer>

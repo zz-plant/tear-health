@@ -1,0 +1,46 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.zz-plant/tear-health",
+  "description": "Deterministic stateful evaluation harness and out-of-process FHIR R4 MCP policy proxy with Ed25519 signed decision receipts.",
+  "repository": {
+    "url": "https://github.com/zz-plant/tear-health",
+    "source": "github"
+  },
+  "version": "0.1.15",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "tear-health",
+      "version": "0.1.15",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "fhir-mcp"
+        },
+        {
+          "type": "named",
+          "name": "--base-url",
+          "description": "FHIR R4 base URL (synthetic or sandbox only)",
+          "isRequired": true
+        },
+        {
+          "type": "named",
+          "name": "--state-file",
+          "description": "Path to JSON session state snapshot (consent, account, holds, labs, weights, coverage)",
+          "isRequired": true
+        }
+      ],
+      "environmentVariables": [
+        {
+          "name": "TEAR_HEALTH_FHIR_TOKEN",
+          "description": "Optional OAuth2 Bearer token for authenticated FHIR R4 sandboxes",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}
