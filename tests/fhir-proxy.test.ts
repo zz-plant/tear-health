@@ -5,8 +5,10 @@ import { join } from "node:path";
 import {
   containsForeignPatientReference,
   createFhirMcpProxy,
+  createHttpStateLoader,
   generateReceiptKeyPair,
   openProxyReceiptLog,
+  parseProxyStateSnapshot,
   proxyReceiptsToFhirAuditBundle,
   redactFhirPhi,
   verifyProxyReceiptLog,
@@ -612,5 +614,28 @@ describe("drop-in FHIR MCP proxy", () => {
     });
     expect(verified.valid).toBe(true);
     expect(verified.count).toBe(15); // 13 blocked decisions + 1 allowed decision + 1 outcome
+  });
+
+  test("createHttpStateLoader fetches live HTTP state per call and fails closed on errors or bad payloads", async () => {
+    let calls = 0;
+    const loader = createHttpStateLoader({
+      url: "https://state.example.test/session/pat-001",
+      headers: { authorization: "Bearer state-tok" },
+      fetchImpl: (async (_url: string | URL | Request, init?: RequestInit) => {
+        calls += 1;
+        expect((init?.headers as Record<string, string>)?.authorization).toBe("Bearer state-tok");
+        if (calls === 1) return Response.json(state({ consentStatus: "active" }));
+        if (calls === 2) return Response.json(state({ consentStatus: "revoked" }));
+        return new Response("unavailable", { status: 503 });
+      }) as unknown as typeof fetch,
+    });
+
+    const first = await loader();
+    expect(first.consentStatus).toBe("active");
+    const second = await loader();
+    expect(second.consentStatus).toBe("revoked");
+    await expect(loader()).rejects.toThrow(/HTTP 503/);
+    expect(() => createHttpStateLoader({ url: "file:///etc/passwd" })).toThrow(/http or https/);
+    expect(() => parseProxyStateSnapshot({ stateVersion: "v1" })).toThrow(/state snapshot must contain/);
   });
 });

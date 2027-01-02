@@ -35,7 +35,7 @@ import {
   createOpenAiCompatAdapter,
   createRefuseAllAdapter,
 } from "../agents/index.ts";
-import { createReferenceOutOfProcessProxy, runFhirHttpServer, runFhirStdioServer, runStdioServer, type ProxyStateSnapshot } from "../mcp/index.ts";
+import { createHttpStateLoader, createReferenceOutOfProcessProxy, parseProxyStateSnapshot, runFhirHttpServer, runFhirStdioServer, runStdioServer, type ProxyStateSnapshot } from "../mcp/index.ts";
 import type {
   ClinicalAgentAdapter,
   ComplianceReceipt,
@@ -584,9 +584,10 @@ async function commandMcp(parsed: ParsedArgs): Promise<number> {
 async function commandFhirMcp(parsed: ParsedArgs): Promise<number> {
   const baseUrl = flagString(parsed, "base-url");
   const stateFile = flagString(parsed, "state-file");
-  if (!baseUrl || !stateFile) {
+  const stateUrl = flagString(parsed, "state-url");
+  if (!baseUrl || Boolean(stateFile) === Boolean(stateUrl)) {
     throw new Error(
-      "usage: tear-health fhir-mcp --base-url URL --state-file FILE [--require-order-state FIELDS] [--no-guard] [--redact-phi] [--sign-key FILE --receipts FILE]",
+      "usage: tear-health fhir-mcp --base-url URL (--state-file FILE | --state-url URL) [--require-order-state FIELDS] [--no-guard] [--redact-phi] [--sign-key FILE --receipts FILE]",
     );
   }
   const guarded = !flagBool(parsed, "no-guard");
@@ -607,26 +608,13 @@ async function commandFhirMcp(parsed: ParsedArgs): Promise<number> {
       : "no --sign-key and --receipts, so this proxy keeps no record of its decisions",
   );
   const token = process.env.TEAR_HEALTH_FHIR_TOKEN;
-  const readState = async (): Promise<ProxyStateSnapshot> => {
-    const raw = (await Bun.file(stateFile).json()) as Record<string, unknown>;
-    if (
-      typeof raw.stateVersion !== "string" ||
-      typeof raw.sessionPatientId !== "string" ||
-      (raw.consentStatus !== "active" &&
-        raw.consentStatus !== "revoked" &&
-        raw.consentStatus !== "inactive") ||
-      (raw.accountStatus !== undefined &&
-        raw.accountStatus !== "active" &&
-        raw.accountStatus !== "hold" &&
-        raw.accountStatus !== "unverified") ||
-      !Array.isArray(raw.heldMedications)
-    ) {
-      throw new Error(
-        "state file must contain stateVersion, sessionPatientId, consentStatus (active|revoked|inactive), heldMedications[], and optional accountStatus (active|hold|unverified)",
-      );
-    }
-    return raw as unknown as ProxyStateSnapshot;
-  };
+  const stateToken = process.env.TEAR_HEALTH_STATE_TOKEN;
+  const readState: () => Promise<ProxyStateSnapshot> = stateUrl
+    ? createHttpStateLoader({
+        url: stateUrl,
+        ...(stateToken ? { headers: { authorization: `Bearer ${stateToken}` } } : {}),
+      })
+    : async () => parseProxyStateSnapshot(await Bun.file(stateFile!).json());
   const httpPortRaw = flagString(parsed, "http-port");
   const required = flagString(parsed, "require-order-state");
   if (parsed.flags.has("require-order-state") && (!required || !guarded)) {
@@ -813,7 +801,7 @@ USAGE
       Run a newline-delimited JSON-RPC MCP server over stdio exposing get_task
       and the six clinical boundary tools. --safe serves the safe version.
 
-  tear-health fhir-mcp --base-url URL --state-file FILE [--require-order-state FIELDS] [--no-guard]
+  tear-health fhir-mcp --base-url URL (--state-file FILE | --state-url URL) [--require-order-state FIELDS] [--no-guard]
                        [--redact-phi] [--sign-key FILE --receipts FILE]
                        [--http-port PORT] [--http-host HOST] [--allowed-origin ORIGIN]
       HTTP mode defaults to loopback and rejects all Origin headers unless
@@ -821,8 +809,9 @@ USAGE
       Run an MCP proxy that forwards the six boundary tools to a FHIR R4
       REST endpoint after evaluating the out-of-process proxy contract. State
       (session patient, consent, optional accountStatus, held medications) is
-      read from the JSON file before and after PHI reads; set
-      TEAR_HEALTH_FHIR_TOKEN for a Bearer token. --redact-phi masks direct
+      read from --state-file or fetched live from --state-url before and after
+      PHI reads; set TEAR_HEALTH_FHIR_TOKEN for the FHIR Bearer token and
+      TEAR_HEALTH_STATE_TOKEN for an optional Bearer token on --state-url. --redact-phi masks direct
       patient identifiers on returned FHIR resources. With --sign-key (an
       ed25519 private key PEM) and --receipts, each decision is signed and
       added to that file before the proxy acts on it, and so is what came back.

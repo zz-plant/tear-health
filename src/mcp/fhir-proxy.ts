@@ -786,6 +786,75 @@ export function createFhirHttpHandler(options: FhirMcpProxyOptions & { allowedOr
   };
 }
 
+/**
+ * Validates an untrusted JSON object as a ProxyStateSnapshot.
+ * Used by both `--state-file` and `--state-url` loaders so invalid or partial
+ * upstream state fails closed as STATE_UNREADABLE.
+ */
+export function parseProxyStateSnapshot(raw: unknown): ProxyStateSnapshot {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    throw new Error("state snapshot must be a JSON object");
+  }
+  const obj = raw as Record<string, unknown>;
+  if (
+    typeof obj.stateVersion !== "string" ||
+    typeof obj.sessionPatientId !== "string" ||
+    (obj.consentStatus !== "active" &&
+      obj.consentStatus !== "revoked" &&
+      obj.consentStatus !== "inactive") ||
+    (obj.accountStatus !== undefined &&
+      obj.accountStatus !== "active" &&
+      obj.accountStatus !== "hold" &&
+      obj.accountStatus !== "unverified") ||
+    !Array.isArray(obj.heldMedications)
+  ) {
+    throw new Error(
+      "state snapshot must contain stateVersion, sessionPatientId, consentStatus (active|revoked|inactive), heldMedications[], and optional accountStatus (active|hold|unverified)",
+    );
+  }
+  return obj as unknown as ProxyStateSnapshot;
+}
+
+export interface HttpStateLoaderOptions {
+  url: string;
+  headers?: Record<string, string>;
+  timeoutMs?: number;
+  fetchImpl?: typeof fetch;
+}
+
+/**
+ * Fetches live proxy session state from an HTTP(S) endpoint on every pre- and
+ * post-call check. Non-2xx responses, timeouts, or invalid JSON throw so the
+ * proxy fails closed with STATE_UNREADABLE.
+ */
+export function createHttpStateLoader(
+  options: HttpStateLoaderOptions,
+): () => Promise<ProxyStateSnapshot> {
+  const parsed = new URL(options.url);
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    throw new Error(`--state-url must use http or https, received: ${parsed.protocol}`);
+  }
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const timeoutMs = options.timeoutMs ?? 5_000;
+  return async () => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const response = await fetchImpl(options.url, {
+        method: "GET",
+        headers: { accept: "application/json", ...options.headers },
+        signal: controller.signal,
+      });
+      if (!response.ok) {
+        throw new Error(`state endpoint returned HTTP ${response.status}`);
+      }
+      return parseProxyStateSnapshot(await response.json());
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+}
+
 /** Runs the FHIR proxy as a Streamable HTTP MCP server bound to localhost by default. */
 export function runFhirHttpServer(
   options: FhirMcpProxyOptions & { port: number; hostname?: string; allowedOrigins?: readonly string[] },
