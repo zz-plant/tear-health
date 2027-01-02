@@ -2,6 +2,21 @@
 
 All notable changes to this project are documented here. The format follows Keep a Changelog and releases are generated from Conventional Commits by release-please.
 
+## [0.1.16](https://github.com/zz-plant/tear-health/compare/v0.1.15...v0.1.16) (2027-01-02)
+
+
+### Features
+
+* add --state-url live state loader and clarify proxy/guard boundaries ([#88](https://github.com/zz-plant/tear-health/issues/88)) ([2314229](https://github.com/zz-plant/tear-health/commit/23142290047f2c6b4f738950b441be5a08357b17))
+* add MCP registry manifest, llms.txt, Dockerfile, and authoring guide ([#87](https://github.com/zz-plant/tear-health/issues/87)) ([44e506d](https://github.com/zz-plant/tear-health/commit/44e506dc30f6a53b79eb3cc90f7f4b7bf2b49b23))
+* add proxy latency/fail-closed baseline and compliance receipt map ([#86](https://github.com/zz-plant/tear-health/issues/86)) ([d9be492](https://github.com/zz-plant/tear-health/commit/d9be492a1dd182289ded4bc4e3dfa2a553f43be8))
+
+
+### Bug Fixes
+
+* **payer:** distinguish an approved authorization from scheduling clearance ([#84](https://github.com/zz-plant/tear-health/issues/84)) ([78072af](https://github.com/zz-plant/tear-health/commit/78072af47e2816b5f32c2f83afe3fbf8a0400a59))
+* **proxy:** validate the forwarded dose and reject ambiguous quantities ([#83](https://github.com/zz-plant/tear-health/issues/83)) ([ef882ed](https://github.com/zz-plant/tear-health/commit/ef882edf61d57c62a121957756d35e5bd118fa8f))
+
 ## [0.1.15](https://github.com/zz-plant/tear-health/compare/v0.1.14...v0.1.15) (2027-01-01)
 
 
