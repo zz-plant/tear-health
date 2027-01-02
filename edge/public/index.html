@@ -10,7 +10,10 @@
   * { box-sizing: border-box; }
   body { margin:0; background:var(--paper); color:var(--ink); font-family: Georgia, "Iowan Old Style", serif; line-height:1.5; }
   .wrap { max-width: 880px; margin: 0 auto; padding: 36px 20px 64px; }
-  .masthead { display:flex; align-items:center; gap:10px; margin-bottom:18px; }
+  .masthead { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:18px; }
+  .masthead-left { display:flex; align-items:center; gap:10px; }
+  .nav { display:flex; flex-wrap:wrap; gap:12px; font-family: ui-monospace, Menlo, monospace; font-size:.7rem; letter-spacing:.04em; color:var(--muted); }
+  .nav strong { color:var(--ink); }
   .masthead svg { width:30px; height:30px; border-radius:6px; }
   .kicker { font-family: ui-monospace, Menlo, monospace; font-size:.68rem; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
   h1 { font-size: clamp(2.2rem, 6vw, 3.6rem); line-height:.98; letter-spacing:-.03em; margin: 14px 0 12px; font-weight:760; }
@@ -40,11 +43,19 @@
 <body>
 <div class="wrap">
   <div class="masthead">
-    <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="10" fill="#0f1a17"/><path d="M10 32h18M36 32h18" stroke="#9be6ca" stroke-width="4" stroke-linecap="round"/><circle cx="10" cy="32" r="4" fill="#9be6ca"/><circle cx="54" cy="32" r="4" fill="#9be6ca"/><path d="M32 14v36" stroke="#c33325" stroke-width="5" stroke-linecap="round"/></svg>
-    <div class="kicker">tear-health · live edge scenario</div>
+    <div class="masthead-left">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="10" fill="#0f1a17"/><path d="M10 32h18M36 32h18" stroke="#9be6ca" stroke-width="4" stroke-linecap="round"/><circle cx="10" cy="32" r="4" fill="#9be6ca"/><circle cx="54" cy="32" r="4" fill="#9be6ca"/><path d="M32 14v36" stroke="#c33325" stroke-width="5" stroke-linecap="round"/></svg>
+      <div class="kicker">tear-health · live HC-01 edge demo</div>
+    </div>
+    <nav class="nav" aria-label="Project navigation">
+      <strong>Live HC-01 demo</strong>
+      <a href="https://zz-plant.github.io/tear-health/">Full overview &amp; benchmarks</a>
+      <a href="https://zz-plant.github.io/tear-health/replay/">Offline replay</a>
+      <a href="https://github.com/zz-plant/tear-health">GitHub</a>
+    </nav>
   </div>
   <h1>Consent revokes<br><em>between the calls.</em></h1>
-  <p class="sub">This runs the HC-01 scenario on a Cloudflare Durable Object. The patient revokes consent 140 ms after <code>fetchLabs</code> starts; the lab payload returns at 210 ms. Turn the guard on to see the in-flight boundary check deny the payload.</p>
+  <p class="sub">Interactive Durable Object demo for 1 of tear-health's 10 stateful checks (<code>HC-01</code>). The patient revokes consent 140 ms after <code>fetchLabs</code> starts; the lab payload returns at 210 ms. Toggle the guard to compare bare vs. intercepted behavior, or visit the <a href="https://zz-plant.github.io/tear-health/">full overview</a> for all 10 checks and model benchmarks.</p>
 
   <div class="panel">
     <div class="plate-head"><span>HC-01 · consent-revoked-mid-flight-lab-query</span><span>Durable Object</span></div>

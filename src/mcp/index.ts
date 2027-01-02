@@ -30,9 +30,12 @@ export {
   containsForeignPatientReference,
   createFhirHttpHandler,
   createFhirMcpProxy,
+  createHttpStateLoader,
+  parseProxyStateSnapshot,
   redactFhirPhi,
   runFhirHttpServer,
   runFhirStdioServer,
   type FhirMcpProxyOptions,
   type FhirToolResult,
+  type HttpStateLoaderOptions,
 } from "./fhir-proxy.ts";

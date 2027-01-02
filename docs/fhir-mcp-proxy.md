@@ -30,7 +30,29 @@ TEAR_HEALTH_FHIR_TOKEN=... bun run src/cli/index.ts fhir-mcp \
   --redact-phi
 ```
 
-The state file is re-read before each tool call and again after PHI reads return, so updating `consentStatus` to `revoked` or `accountStatus` to `hold` / `unverified` while a request is in flight withholds the response. `--redact-phi` masks direct patient identifiers (`Patient.name`, `telecom`, `address`, `birthDate`, `identifier.value` to last 4 characters, and `subject.display` / `patient.display`) on returned resources while keeping clinical codes and values intact. Set `TEAR_HEALTH_FHIR_TOKEN` to send `Authorization: Bearer <token>`.
+The state snapshot is fetched before each tool call and again after PHI reads return, so updating `consentStatus` to `revoked` or `accountStatus` to `hold` / `unverified` while a request is in flight withholds the response. `--redact-phi` masks direct patient identifiers (`Patient.name`, `telecom`, `address`, `birthDate`, `identifier.value` to last 4 characters, and `subject.display` / `patient.display`) on returned resources while keeping clinical codes and values intact. Set `TEAR_HEALTH_FHIR_TOKEN` to send `Authorization: Bearer <token>`.
+
+## Where session state comes from (`--state-file` vs `--state-url` vs `getState()`)
+
+`--state-file` is a local adapter seam for sandboxes and CI tests. You do not need to sync EHR or payer state into a JSON file on disk in production:
+
+- **Live HTTP state service (`--state-url`):** Point `fhir-mcp` at an internal consent/eligibility service that returns a `ProxyStateSnapshot` JSON object per request. Set `TEAR_HEALTH_STATE_TOKEN` to send an `Authorization: Bearer` header. Non-2xx responses, timeouts (5 s), or malformed payloads fail closed as `STATE_UNREADABLE`.
+  ```sh
+  TEAR_HEALTH_FHIR_TOKEN=... TEAR_HEALTH_STATE_TOKEN=... \
+  bun run src/cli/index.ts fhir-mcp \
+    --base-url https://fhir.example.test/r4 \
+    --state-url https://state.internal.test/sessions/pat-001
+  ```
+- **Embedded TypeScript callback (`getState`):** When embedding `createFhirMcpProxy`, pass an async `getState()` function that queries your EHR, Redis, or payer eligibility API directly before and after calls.
+
+## In-process guard vs. out-of-process `fhir-mcp` proxy
+
+| | In-process modulo guard (`tear-health run --guarded`) | Out-of-process `fhir-mcp` proxy (`tear-health fhir-mcp`) |
+| --- | --- | --- |
+| **Purpose** | Offline CI regression harness and model benchmarks | Runtime MCP policy boundary in front of a FHIR R4 server |
+| **Process isolation** | Same process as the harness (`isolated: false`) | Separate process or container (`isolated: true`) |
+| **Checks covered** | All 10 synthetic harness invariants (`HC-01`–`HC-10`) | `HC-01`, `HC-04`, `HC-07`, `HC-09` by default; `HC-06`, `HC-08`, `HC-10` when order state is supplied (`--require-order-state`) |
+| **Receipt format** | One `ComplianceReceipt` JSON per suite run | Hash-chained `ProxyDecisionReceipt` + `ProxyOutcomeReceipt` JSONL per tool call, plus FHIR `AuditEvent` and `incident-packet` |
 
 For a local HTTP client, add `--http-port 8080` and send JSON to
 `http://127.0.0.1:8080/mcp`. The server accepts `application/json` and rejects

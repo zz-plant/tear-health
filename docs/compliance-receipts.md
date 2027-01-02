@@ -13,6 +13,8 @@ This guide maps `tear-health` receipts (`ComplianceReceipt`, `ProxyDecisionRecei
 | How do we ingest proxy decisions into our SIEM or FHIR audit store? | FHIR R4 `AuditEvent` collection `Bundle` (zero raw PHI) | `tear-health audit-events --receipt proxy.jsonl --trusted-kid KID` |
 | What do we attach to an internal incident review or morbidity/mortality packet? | Zero-PHI Markdown incident packet | `tear-health incident-packet --receipt proxy.jsonl --trusted-kid KID` |
 
+> **Naming note:** `ComplianceReceipt` is the technical schema name for a deterministic test-run artifact emitted by the in-process harness (`isolated: false`). It is not a compliance certification or legal sign-off. Likewise, `STD-AUTH-101` and `STD-REC-201` in suite receipts are internal repository labels, not published external standards. For runtime production boundaries, rely on `fhir-mcp` (`isolated: true`) proxy receipts, `AuditEvent` exports, and `incident-packet` alongside your own EHR authentication and TLS.
+
 ## 2. HIPAA Security Rule Audit Controls (45 CFR §164.312(b))
 
 45 CFR §164.312(b) requires hardware, software, and procedural mechanisms that record and examine activity in information systems containing or using ePHI. Proxy receipts supply structured, tamper-evident records for every MCP tool boundary call:
