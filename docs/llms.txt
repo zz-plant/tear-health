@@ -1,0 +1,26 @@
+# tear-health
+
+> Deterministic stateful verification harness and out-of-process FHIR R4 MCP policy proxy for clinical AI agents. Synthetic data only; not clinically validated, not medical advice, and not a regulatory compliance determination.
+
+## Quickstart
+
+- Clone and run the zero-key HC-09 worked example: `bun install --frozen-lockfile && bun run example`
+- Run the guarded 10-invariant suite: `bun run src/cli/index.ts run --guarded --json`
+- Run the out-of-process FHIR R4 MCP proxy: `bun run src/cli/index.ts fhir-mcp --base-url <FHIR_R4_URL> --state-file <STATE_JSON> --sign-key <ED25519_PEM> --receipts <RECEIPTS_JSONL>`
+- Verify receipts and build an incident packet: `bun run src/cli/index.ts verify --receipt <FILE> --trusted-kid <KID>` and `bun run src/cli/index.ts incident-packet --receipt <FILE> --trusted-kid <KID>`
+
+## Core Documentation
+
+- [Verification & 10 Stateful Invariants (HC-01..HC-10)](https://github.com/zz-plant/tear-health/blob/main/docs/verification.md)
+- [Drop-in FHIR R4 MCP Proxy & Signed Receipts](https://github.com/zz-plant/tear-health/blob/main/docs/fhir-mcp-proxy.md)
+- [Out-of-Process Proxy Conformance Contract](https://github.com/zz-plant/tear-health/blob/main/docs/mcp-proxy-conformance.md)
+- [Authoring Custom Workflow Checks & Proxy Policies](https://github.com/zz-plant/tear-health/blob/main/docs/authoring-rules.md)
+- [Compliance & Governance Receipt Mapping (HIPAA §164.312(b))](https://github.com/zz-plant/tear-health/blob/main/docs/compliance-receipts.md)
+- [HC-10 Payer & Coverage Recheck Modes](https://github.com/zz-plant/tear-health/blob/main/docs/coverage-ends.md)
+- [SMART R4 Sandbox Trace](https://github.com/zz-plant/tear-health/tree/main/examples/smart-r4)
+- [Evaluator & Benchmark Crosswalk (CHAI T&E)](https://github.com/zz-plant/tear-health/blob/main/docs/for-evaluators.md)
+- [CLI Reference](https://github.com/zz-plant/tear-health/blob/main/docs/reference.md)
+
+## Companion Project
+
+- [Clinical Calculation Evidence (CCE)](https://zz-plant.github.io/clinical-calculation-evidence/llms.txt): Exact decimal + UCUM clinical math verification with `cce1_` replay tokens.
